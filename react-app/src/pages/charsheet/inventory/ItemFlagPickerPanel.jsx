@@ -2,10 +2,9 @@ import { useMemo } from 'react';
 import { adapterRegistry } from '../../../adapters/registry.js';
 import { useSheetActions } from '../state/SheetActionsContext.jsx';
 import ItemPickToggle from './ItemPickToggle.jsx';
-import DetailPanel, { DetailNote } from '../layout/DetailPanel.jsx';
+import DetailPanel from '../layout/DetailPanel.jsx';
 import { hasItemFlag, itemFlagFitsItem, toggleItemFlag } from '../../../shared/character/inventory/itemFlags.js';
 import { itemPickKey, itemPickOptions } from '../../../shared/character/inventory/replicateMagicItem.js';
-import { isWeaponItem } from '../../../shared/character/inventory/itemKinds.js';
 
 // The card of a feature that marks one inventory item (Arcane Firearm): its
 // adapter names the item flag (`itemFlag`), and the card picks the item that
@@ -41,7 +40,6 @@ export default function ItemFlagPickerPanel({ action, sheet }) {
     if (next !== inventory) onUpdateInventory(next);
   };
 
-  const dice = def.weaponDamageDice;
   return (
     <DetailPanel title={def.label} meta={picked ? picked.label : 'None'}>
       <ItemPickToggle
@@ -52,13 +50,6 @@ export default function ItemFlagPickerPanel({ action, sheet }) {
         disabled={readOnly}
         emptyText="No item in your inventory can take it."
       />
-      {picked && dice ? (
-        <DetailNote>
-          {isWeaponItem(picked.item)
-            ? `+${dice} joins this weapon's damage roll, on its card and through True Strike.`
-            : `+${dice} to one damage roll of an Artificer spell cast through it.`}
-        </DetailNote>
-      ) : null}
     </DetailPanel>
   );
 }

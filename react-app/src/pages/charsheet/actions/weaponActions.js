@@ -25,7 +25,7 @@ import {
 } from '../../../shared/character/sheet/effectBonuses.js';
 import { withModifier } from '../../../shared/ui/numberFormat.js';
 import { isMeleeWeapon, isRangedWeapon, isWeaponItem, itemBaseType } from '../../../shared/character/inventory/itemKinds.js';
-import { hasItemFlag, itemFlagWeaponDice } from '../../../shared/character/inventory/itemFlags.js';
+import { hasItemFlag } from '../../../shared/character/inventory/itemFlags.js';
 
 // Action cards for weapons: one per wielded weapon (main hand, off hand,
 // thrown, two-handed), with ability, proficiency, mastery, fighting-style and
@@ -120,16 +120,15 @@ function strMeleeDamage(ctx, ability, melee) {
 // The numbers of one attack with a weapon, the same on its card, its off-hand
 // card and through a spell (True Strike). Attack: ability modifier + magic
 // bonus + style bonus (proficiency is the caller's). Damage, one roll: the
-// weapon's dice, the dice its flags add (Arcane Firearm's 1d8), the spell's
-// own dice, then ability modifier (`damageAbilityMod` when the off hand drops
-// it) + magic bonus + Rage + style bonus.
+// weapon's dice, the spell's own dice, then ability modifier
+// (`damageAbilityMod` when the off hand drops it) + magic bonus + Rage + style
+// bonus.
 function weaponAttackNumbers(C, item, { ability, dice, extraDice = '', damageAbilityMod, info, ctx }) {
   const mod = getMod(getFinal(C, ability));
   const enhancement = weaponEnhancement(item);
   const style = getWeaponEffectBonuses(C, info);
   const rage = strMeleeDamage(ctx, ability, !isRangedWeapon(item));
-  const flagDice = dice ? itemFlagWeaponDice(item, adapterRegistry.getAllItemFlagDefs(), C) : '';
-  const allDice = [dice, flagDice, extraDice].filter(Boolean).join('+');
+  const allDice = [dice, extraDice].filter(Boolean).join('+');
   const flat = (damageAbilityMod ?? mod) + enhancement.damage + rage + style.damage;
   return {
     enhancement,
@@ -174,7 +173,7 @@ export function spellWeaponOptions(C, inventory, profSets) {
 // Dexterity for the spellcasting ability (True Strike). Everything else is the
 // weapon's own (weaponAttackNumbers) plus the Heavy property's Disadvantage.
 // `extraDamage` is the spell's own dice, added to the one damage roll of the
-// hit: weapon die + flag dice + spell dice + modifier.
+// hit: weapon die + spell dice + modifier.
 export function spellWeaponAttack(C, item, { ability, inventory, extraDamage = '' } = {}) {
   if (!item) return null;
   const ctx = weaponContext(C, inventory);

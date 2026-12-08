@@ -17,13 +17,16 @@ import { ABILITIES, SPELL_SCHOOL_NAMES } from '../../../shared/content/rulesVoca
  * Riders are registered by adapters (class/subclass/species/feat) as factories
  * `(ctx) => rider | null`, so the feature logic lives in the adapter layer and
  * adding a new rider never touches this collector or `SpellEntry`. The ctx
- * carries the character, the spell-shape flags, and the granting entity's level.
+ * carries the character, the spell-shape flags, the items the spell may be
+ * cast through and the granting entity's level.
  *
  * @param {object} C    character
- * @param {object} opts { hasHeal, hasDamage, entry } spell-shape context
+ * @param {object} opts { hasHeal, hasDamage, entry, castingItems } spell-shape
+ *   context; `castingItems` are the items the spell may be cast through: the
+ *   weapon it attacks with (True Strike), else everything carried (a focus).
  * @returns {Array<{ id, tag?: {label,color}, rollers?: Array, modifierDetails?: Array }>}
  */
-export function collectSpellRiders(C, { hasHeal = false, hasDamage = false, entry = null } = {}) {
+export function collectSpellRiders(C, { hasHeal = false, hasDamage = false, entry = null, castingItems = [] } = {}) {
   if (!C) return [];
   const out = [];
   const seen = new Set();
@@ -47,6 +50,7 @@ export function collectSpellRiders(C, { hasHeal = false, hasDamage = false, entr
       hasHeal,
       hasDamage,
       entry,
+      castingItems,
       ownerLevel: owner.level,
       ownerClassName: owner.className || null,
       ownerSubclassShortName: owner.entity?.subclassShortName || null,

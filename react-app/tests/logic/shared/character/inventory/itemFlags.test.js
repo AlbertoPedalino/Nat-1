@@ -4,7 +4,6 @@ import {
   availableItemFlagDefs,
   itemFlagFitsItem,
   itemFlagOwnerKind,
-  itemFlagWeaponDice,
   toggleItemFlag,
 } from '../../../../../src/shared/character/inventory/itemFlags.js';
 
@@ -68,18 +67,6 @@ test('a flag can test the item itself instead of a type list', () => {
   assert.equal(itemFlagFitsItem(ranged, { type: 'R' }), true);
   assert.equal(itemFlagFitsItem(ranged, { type: 'M' }), false);
   assert.deepEqual(toggleItemFlag([{ type: 'R' }], 0, ranged), [{ type: 'R', flags: ['mark'] }]);
-});
-
-test('a flagged weapon adds its dice only while the character can still use the flag', () => {
-  const FIREARM = {
-    key: 'arcaneFirearm', weaponDamageDice: '1d8', maxCount: 1,
-    requireClass: 'Artificer', requireSubclass: 'Artillerist', requireMinLevel: 5,
-  };
-  const crossbow = { name: 'Heavy Crossbow', type: 'R', flags: ['arcaneFirearm'] };
-  const artillerist = { className: 'Artificer', classLevel: 5, subclassShortName: 'Artillerist' };
-  assert.equal(itemFlagWeaponDice(crossbow, [FIREARM, PACT], artillerist), '1d8');
-  assert.equal(itemFlagWeaponDice({ ...crossbow, flags: [] }, [FIREARM], artillerist), '');
-  assert.equal(itemFlagWeaponDice(crossbow, [FIREARM], { ...artillerist, subclassShortName: 'Armorer' }), '');
 });
 
 test('a flag takes the colour of where its feature comes from', () => {

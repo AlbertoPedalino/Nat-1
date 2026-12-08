@@ -31,7 +31,6 @@ test('the card offers only the items that can take the sigils, the carved one li
   expect(screen.queryByRole('button', { name: 'Light Crossbow' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Heavy Crossbow' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByRole('button', { name: 'Wand' })).toHaveAttribute('aria-pressed', 'false');
-  expect(screen.getByText(/\+1d8 joins this weapon's damage roll/)).toBeInTheDocument();
 });
 
 test('carving the sigils on another item moves them; pressing the lit one clears them', () => {

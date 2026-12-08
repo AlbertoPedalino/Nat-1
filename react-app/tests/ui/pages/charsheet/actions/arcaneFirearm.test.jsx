@@ -2,14 +2,15 @@ import { expect, test } from 'vitest';
 import { adapterRegistry } from '../../../../../src/adapters/registry.js';
 import installArtillerist from '../../../../../src/adapters/classes/artificer/artillerist.js';
 import { makeWeaponActions, spellWeaponAttack } from '../../../../../src/pages/charsheet/actions/weaponActions.js';
+import { collectSpellRiders } from '../../../../../src/pages/charsheet/spells/spellModifiers.js';
 import { collectEquipmentProficiencySets } from '../../../../../src/shared/character/proficiency/equipmentSets.js';
 
 installArtillerist(adapterRegistry);
 const fitsArcaneFirearm = (item) => adapterRegistry.getItemFlagDef('arcaneFirearm').fits(item);
 
-// Artillerist's Arcane Firearm: the weapon carrying the sigils rolls an extra
-// 1d8 in its damage roll, and True Strike made with it adds its own dice to
-// that same roll.
+// Artillerist's Arcane Firearm: an Artificer spell cast through the item
+// carrying the sigils gets its own 1d8 button, added by hand to one damage
+// roll. The weapon's own attacks never roll it.
 const artillerist = (level) => ({
   className: 'Artificer',
   subclassShortName: 'Artillerist',
@@ -41,32 +42,36 @@ test('the sigils go on a rod, staff, wand or martial ranged weapon only', () => 
   expect(fitsArcaneFirearm({ name: 'Quarterstaff', type: 'M', weaponCategory: 'simple' })).toBe(false);
 });
 
-test('the firearm rolls its 1d8 in the weapon damage roll', () => {
-  expect(crossbowDamage(artillerist(5), firearm)).toBe('1d10+1d8+2');
-  expect(crossbowDamage(artillerist(5), heavyCrossbow)).toBe('1d10+2');
-});
-
-test('before level 5 the sigils add nothing', () => {
-  expect(crossbowDamage(artillerist(4), firearm)).toBe('1d10+2');
-});
-
-test('True Strike through the firearm adds its dice to the same roll', () => {
+test("the weapon's own attacks never roll the 1d8", () => {
+  expect(crossbowDamage(artillerist(5), firearm)).toBe('1d10+2');
   const strike = spellWeaponAttack(artillerist(5), firearm, { ability: 'int', inventory: [firearm], extraDamage: '1d6' });
-  expect(strike.damageFormula).toBe('1d10+1d8+1d6+3');
+  expect(strike.damageFormula).toBe('1d10+1d6+3');
 });
 
-test('a firearm held in the off hand rolls its 1d8 there too', () => {
-  const C = artillerist(5);
-  const handCrossbow = {
-    name: 'Hand Crossbow', source: 'XPHB', type: 'R', weaponCategory: 'martial',
-    property: ['A', 'L', 'LD'], dmg1: '1d6', dmgType: 'P', equipped: true, equippedSlot: 'offHand', flags: ['arcaneFirearm'],
-  };
-  const dagger = {
-    name: 'Dagger', source: 'XPHB', type: 'M', weaponCategory: 'simple',
-    property: ['F', 'L', 'T'], dmg1: '1d4', dmgType: 'P', equipped: true, equippedSlot: 'mainHand',
-  };
-  const inventory = [dagger, handCrossbow];
-  const off = makeWeaponActions(C, inventory, inventory, [], collectEquipmentProficiencySets(C))
-    .find((action) => action.name === 'Hand Crossbow');
-  expect(off.rollers[0].formula).toBe('1d6+1d8');
+const wand = { name: 'Wand', type: 'WD', flags: ['arcaneFirearm'] };
+const firearmRider = (C, { entry, hasDamage = true, castingItems = [wand] }) => (
+  collectSpellRiders(C, { hasDamage, entry, castingItems }).find((rider) => rider.id === 'arcane-firearm') || null
+);
+const fireball = { name: 'Fireball', level: 3, ownerClassName: 'Artificer' };
+
+test('an Artificer spell cast through the firearm gets a 1d8 button of its own', () => {
+  const rider = firearmRider(artillerist(5), { entry: fireball });
+  expect(rider.rollers).toEqual([
+    { key: 'arcane-firearm', kind: 'damage', formula: '1d8', verb: 'Firearm', title: 'Arcane Firearm' },
+  ]);
+  expect(rider.modifierDetails[0].detailTitle).toBe('Cast through Wand');
+});
+
+test("no 1d8 without damage, before level 5, without the sigils or for another class's spell", () => {
+  expect(firearmRider(artillerist(5), { entry: fireball, hasDamage: false })).toBeNull();
+  expect(firearmRider(artillerist(4), { entry: fireball })).toBeNull();
+  expect(firearmRider(artillerist(5), { entry: fireball, castingItems: [{ name: 'Wand', type: 'WD' }] })).toBeNull();
+  expect(firearmRider(artillerist(5), { entry: { ...fireball, ownerClassName: 'Wizard' } })).toBeNull();
+  expect(firearmRider(artillerist(5), { entry: { ...fireball, ownerClassName: null } })).toBeNull();
+});
+
+test('True Strike rolls it only when made with the firearm itself', () => {
+  const trueStrike = { name: 'True Strike', level: 0, ownerClassName: 'Artificer' };
+  expect(firearmRider(artillerist(5), { entry: trueStrike, castingItems: [firearm] })).not.toBeNull();
+  expect(firearmRider(artillerist(5), { entry: trueStrike, castingItems: [heavyCrossbow] })).toBeNull();
 });

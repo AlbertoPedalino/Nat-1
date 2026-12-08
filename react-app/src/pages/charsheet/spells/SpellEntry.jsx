@@ -110,30 +110,7 @@ export default function SpellEntry({
     ? damages.map(d => ({ ...d, formula: computeScaledFormula(d.formula, upcastStepDie, steps) }))
     : damages;
 
-  // Conditional, character-driven extras (e.g. Stars Druid Chalice): each rider
-  // contributes an optional roller, tag, and description. Generic — the logic
-  // lives in collectSpellRiders, this component just renders the parts.
-  const spellRiders = collectSpellRiders(C, { hasHeal, hasDamage, entry });
-
   const cantripData = baseLevel === 0 ? getResolvedCantripData(C, entry.name) : null;
-  const entryData = cantripData || spellData;
-  const utilityDie = entryData?.utilityDie || null;
-  const utilityKind = entryData?.utilityKind || 'utility';
-  const utilityLabel = entryData?.utilityLabel;
-  const modifierDetails = normalizeModifierDetails({
-    ...(cantripData || {}),
-    grantModifiers: [
-      ...(entry.grantModifiers || []),
-      ...spellRiders.flatMap((rider) => rider.modifierDetails || []),
-    ],
-  });
-  const modifierDetailGroups = groupModifierDetails(modifierDetails);
-  const detailTagLabels = modifierDetails.map((item) => item.tagLabel).filter(Boolean);
-  const modifierTags = Array.from(new Set([...(cantripData?.modifierTags || []), ...detailTagLabels]));
-  const beamCount = typeof cantripData?.beamCount === 'function'
-    ? Math.max(1, Number(cantripData.beamCount(characterLevel) || 1))
-    : 1;
-  const beamBonus = resolveDmgBonusValue(C, cantripData?.dmgBonusPerBeam, getMod, getFinal);
 
   // A spell made as an attack with a weapon (True Strike): the weapon picked in
   // the expanded card rolls its own attack and damage with the spellcasting
@@ -155,6 +132,37 @@ export default function SpellEntry({
   const weaponStrikeRoll = weaponStrike
     ? describeAttackRoll(activeConditions, { extraDisadv: weaponStrike.disadvantage })
     : null;
+
+  // Conditional, character-driven extras (e.g. Stars Druid Chalice, Arcane
+  // Firearm): each rider contributes an optional roller, tag, and description.
+  // Generic — the logic lives in collectSpellRiders, this component just
+  // renders the parts. A weapon spell is cast through its weapon; any other
+  // through whatever the character carries (a focus). A scroll is cast from
+  // the scroll itself.
+  const spellRiders = collectSpellRiders(C, {
+    hasHeal,
+    hasDamage: weaponAttack ? Boolean(weaponStrike?.damageFormula) : hasDamage,
+    entry,
+    castingItems: entry.scroll ? [] : (weaponAttack ? [pickedWeapon?.item].filter(Boolean) : inventory),
+  });
+  const entryData = cantripData || spellData;
+  const utilityDie = entryData?.utilityDie || null;
+  const utilityKind = entryData?.utilityKind || 'utility';
+  const utilityLabel = entryData?.utilityLabel;
+  const modifierDetails = normalizeModifierDetails({
+    ...(cantripData || {}),
+    grantModifiers: [
+      ...(entry.grantModifiers || []),
+      ...spellRiders.flatMap((rider) => rider.modifierDetails || []),
+    ],
+  });
+  const modifierDetailGroups = groupModifierDetails(modifierDetails);
+  const detailTagLabels = modifierDetails.map((item) => item.tagLabel).filter(Boolean);
+  const modifierTags = Array.from(new Set([...(cantripData?.modifierTags || []), ...detailTagLabels]));
+  const beamCount = typeof cantripData?.beamCount === 'function'
+    ? Math.max(1, Number(cantripData.beamCount(characterLevel) || 1))
+    : 1;
+  const beamBonus = resolveDmgBonusValue(C, cantripData?.dmgBonusPerBeam, getMod, getFinal);
 
   const expandedBeams = baseScaledDamages.flatMap((dmg, idx) => {
     const baseLabel = dmg.title || (baseScaledDamages.length > 1 ? `Damage ${idx + 1}` : 'Damage');
@@ -204,12 +212,13 @@ export default function SpellEntry({
 
   const levelLabel = castLevel > baseLevel ? ` (Lv.${castLevel})` : '';
   const hasFreeCasts = Array.isArray(entry.freeCasts) && entry.freeCasts.length > 0;
+  const riderRollers = spellRiders.flatMap((rider) => rider.rollers || []);
   const spellRollers = weaponAttack ? (weaponStrike?.damageFormula ? [{
     key: 'weapon-damage',
     kind: 'damage',
     formula: weaponStrike.damageFormula,
     title: `Damage (${weaponStrike.damageType ? `${weaponStrike.damageType} or ` : ''}radiant)`,
-  }, ...weaponStrike.extraRollers] : []) : [
+  }, ...weaponStrike.extraRollers, ...riderRollers] : []) : [
     ...scaledDamages.map((damage, index) => ({
       key: `damage-${index}`,
       kind: 'damage',
@@ -220,7 +229,7 @@ export default function SpellEntry({
     ...(hasHeal && healDisplayFormula
       ? [{ key: 'heal', kind: 'heal', formula: healDisplayFormula }]
       : []),
-    ...spellRiders.flatMap((rider) => rider.rollers || []),
+    ...riderRollers,
     ...(utilityDie && !hasDamage && !hasHeal
       ? [{
           key: 'utility',
