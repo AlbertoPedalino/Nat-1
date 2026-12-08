@@ -244,6 +244,12 @@ function themeOptions(chosen, styleId) {
             // to 0.52, a little larger than the sans it replaced. The roles in
             // other faces set their own (TEXT_STYLES), so only Alegreya grows.
             fontSizeAdjust: FONT_FITS.body,
+            // No grey flash where a phone is tapped (inherited: a tile, a row,
+            // a gem too, not only the buttons, which turn it off themselves).
+            // Laid over what is tapped and faded out on a layer of its own,
+            // it had the browser lift what was painted around it onto layers
+            // and back, a fraction of a pixel off: banners and figures shook.
+            WebkitTapHighlightColor: 'transparent',
             backgroundColor: UI_COLORS.page,
             // As the root (html, below): a gripping drawing cut at the side.
             overflowX: 'var(--gb-page-overflow-x)',

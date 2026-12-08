@@ -388,7 +388,22 @@ class's name and the class stops matching (tested).
 It moves at its own `motion`: `pace` scales every time (`--gb-motion-pace`;
 0 is no motion), so a time is always `motionTime(DURATIONS.fast)`, never a
 constant followed by `ms` (guarded); `hop` is how far a pressed thing hops
-and squashes (`PRESS_MOTION_SX`).
+and squashes (`pressMotionSx`, `PRESS_MOTION_SX`).
+
+On a phone nothing may move or flash where it is tapped. Something moving on
+a layer of its own makes the browser lift what is painted around it onto
+layers and back, a fraction of a pixel off, and text, figures and drawings
+nearby shake (in every style). So the cure is never a layer added by hand
+(`will-change` on a drawing: each one lifts its neighbours too, and it got
+worse); it is the trigger taken away, in one place each:
+- a press does not hop or squash where `PRESS_STILL` holds (reduced motion
+  or a touch screen: `pressMotionSx`, `HOVER_GROW_SX`, `pressable.js`);
+- no tap highlight (`WebkitTapHighlightColor` on `body`, `app/theme.js`);
+- what moves inside a small thing is clipped to it (a gem's relit, spent and
+  sparks: `GemPip.jsx`, `overflow: clip` with room for the sparks);
+- no theme value first drawn as a roll shows (the sheet's `DiceToast` is
+  always mounted, so `warmRolls` runs as the sheet opens): a new one rewrites
+  `:root` and restyles the page.
 
 | File (`shared/ui/`) | What it decides |
 | --- | --- |
@@ -398,7 +413,7 @@ and squashes (`PRESS_MOTION_SX`).
 | `shapes.js` | the styles (`SHAPE_STYLES`) and every cut shape: a panel bar's ribbon, the seal (badges, counts, a radio, a slider's thumb), the ability crest, the bookmark tab and mark, the gems' cuts, a meter's segments, a roll's moments (`moments`: its bursts, motion and effect), a switch, a checkbox, the ornament, the focus ring, a formula's die |
 | `ornament.js`, `ruleText.js`, `rollToken.js` | the ornament drawn once (card rules, page and section titles, a rule's list); a rule's list, boxed text and table in both renderers; a dice formula in the rules' text |
 | `gameIcons.js` | every drawing of the game's world: roles, tools (`TOOL_ICONS`), classes — each role drawn in the chosen style's set (comic: game-icons.net and lucide; sci-fi: Tabler line icons), the same role keys in every set (`ICON_SETS`, tested); a role is a component that picks its drawing by `useStyleId()` |
-| `motion.js` | how long things move (`motionTime`: at the style's pace), and an animation left out for whoever asked for less motion (`STILL_WHEN_REDUCED`) |
+| `motion.js` | how long things move (`motionTime`: at the style's pace), an animation left out for whoever asked for less motion (`STILL_WHEN_REDUCED`), and where a press stays still (`PRESS_STILL`) |
 | `app/theme.js` | how MUI's own components take the above (tabs, switches, checkboxes and radios via `ChoiceMarks`, sliders, dialogs, links, menus and chosen rows, focused fields, the focus ring, scrollbars, text selection, chips) |
 
 ## Page features
