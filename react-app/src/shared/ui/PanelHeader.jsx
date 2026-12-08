@@ -167,8 +167,8 @@ export const panelTitleSx = {
 // moving board doubled the dropped frames of a pan. The one switch, on the
 // document root while that page is open.
 const PANEL_LAYER_VAR = '--gb-panel-layer';
-// A layer, unless the page turns panel layers off. A drawn ability score
-// takes it on every screen (StatTile).
+// A layer, unless the page turns panel layers off. A panel's banner
+// (PanelBanner) and a drawn ability score (StatTile) take it on every screen.
 export const PANEL_LAYER = `var(${PANEL_LAYER_VAR}, transform)`;
 
 export function usePanelsWithoutLayers() {
@@ -387,7 +387,7 @@ export default function PanelHeader({ icon: Icon, title, tone = UI_COLORS.accent
   return (
     <Box sx={[panelTitleBarSx(tone), lettering && BANNER_BAR_SX, gripped && GRIPPED_BAR_SX]}>
       {gripped ? <PanelGrip kind={grip} /> : null}
-      {lettering ? <Box sx={BANNER_ZONE_SX}><PanelBanner kind={banner} seed={typeof title === 'string' ? title : ''} />{heading}</Box> : heading}
+      {lettering ? <Box sx={BANNER_ZONE_SX}><PanelBanner kind={banner} seed={typeof title === 'string' ? title : ''} layer={PANEL_LAYER} />{heading}</Box> : heading}
       {action ? <Box data-panel-action sx={PANEL_ACTION_SX}>{action}</Box> : null}
     </Box>
   );
