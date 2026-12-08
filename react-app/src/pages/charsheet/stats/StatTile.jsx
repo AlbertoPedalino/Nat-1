@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material';
 import { UI_COLORS } from '../../../shared/ui/colors.js';
 import { inkOn, PRESS_MOTION_SX } from '../../../shared/ui/pressable.js';
-import { panelFrameSx, panelTitleSx, STAT_TILE_SIZE, statValueSx, TileBar } from '../../../shared/ui/PanelHeader.jsx';
+import { PANEL_LAYER, panelFrameSx, panelTitleSx, STAT_TILE_SIZE, statValueSx, TileBar } from '../../../shared/ui/PanelHeader.jsx';
 import { inkCutShadow } from '../../../shared/ui/shadows.js';
 import { CREST } from '../../../shared/ui/shapes.js';
 import { PANEL_TONES } from '../../../shared/ui/entityColors.js';
@@ -94,7 +94,10 @@ const bodyBaseSx = {
 
 // A drawn score: its drawing behind it (a layer of its own), its name and
 // figures stacked on it, leaning and sunk as its place has it (the individual
-// transform properties, so a press still hops it).
+// transform properties, so a press still hops it). Painted once on a layer
+// of its own (PANEL_LAYER): a leaning tile repainted by the page around it (a
+// toast landing, on a phone where the panels are no layers) was drawn again
+// with its edges smoothed another way, and its drawing and name shimmered.
 const DRAWN_SX = {
   position: 'relative',
   isolation: 'isolate',
@@ -105,6 +108,7 @@ const DRAWN_SX = {
   minWidth: Math.round(STAT_TILE_SIZE * 0.8),
   px: 0.25,
   transformOrigin: '50% 100%',
+  willChange: PANEL_LAYER,
 };
 
 const DRAWN_CLICKABLE_SX = { ...PRESS_MOTION_SX, cursor: 'pointer' };
