@@ -6,8 +6,7 @@ import { useStoreValue } from '../../../shared/valueStore.js';
 // A sheet that leaves its rolls to the map's toast still shows its notices.
 // Always there, showing nothing until a roll: what a roll draws is worked
 // out while the sheet opens (DiceToast's warmRolls), not as the first roll
-// shows, when it restyled the whole page and the leaning ability scores
-// shook.
+// shows, when it rewrote :root and restyled the whole page.
 export default function SheetDiceToast({ toastStore, showOwnRollToast }) {
   const toast = useStoreValue(toastStore);
   const shown = toast && (showOwnRollToast || toast.notice) ? toast : null;

@@ -24,11 +24,8 @@ export function motionSquash(amount) {
 }
 
 // Where a touched thing does not hop or squash: for whoever asked their
-// system for less motion, and on a touch screen. There a press is a tap, the
-// hover a finger left on it, and a thing moving under it made the phone lift
-// everything painted after it onto a layer of its own and back, a fraction of
-// a pixel off: the text and buttons around it shook.
-export const PRESS_STILL = '@media (prefers-reduced-motion: reduce), (hover: none)';
+// system for less motion (pressMotionSx, HOVER_GROW_SX, a gem).
+export const PRESS_STILL = '@media (prefers-reduced-motion: reduce)';
 
 // An animation left out for whoever asked their system for less motion: what
 // it animates stands as it rests. Spread last in the sx that animates.

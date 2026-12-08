@@ -391,17 +391,8 @@ function gemBoxSx(px, interactive, selected) {
     } : null),
     // Where presses are still, the chosen gem's lift is not eased either.
     [PRESS_STILL]: { transition: 'none', '&:hover, &:active': { transform: 'none' } },
-    // What moves in it (relit, spent, its sparks) is painted inside it, with
-    // room for the sparks: a gem growing and flying sparks with nothing to
-    // hold them made the browser lift all that was painted after them (the
-    // card below) onto a layer of its own and back, and it shook.
-    '@supports (overflow-clip-margin: 1px)': { overflow: 'clip', overflowClipMargin: `${Math.round(px * SPARK_REACH)}px` },
   };
 }
-
-// How far past its box a relit gem's sparks fly, as a fraction of its size
-// (SPARKS, at most 0.95 from the centre, plus half a spark).
-const SPARK_REACH = 0.75;
 
 const svgSx = { width: '100%', height: '100%', display: 'block', overflow: 'visible' };
 
