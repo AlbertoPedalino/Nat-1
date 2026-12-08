@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import { useSheetActions } from '../state/SheetActionsContext.jsx';
 import { getPB } from '../../../shared/character/sheet/sheetStats.js';
@@ -8,7 +8,6 @@ import {
   lowestAvailableSlotLevel,
 } from '../../../shared/character/spells/spellSlots.js';
 import { classLevel } from '../../../shared/character/progression/classLevel.js';
-import HpPoolBar from '../../../shared/character/combat/HpPoolBar.jsx';
 import {
   findSummonedCreature,
   normalizeSummonedCreature,
@@ -21,22 +20,23 @@ import {
   SHARE_SPELLS_LEVEL,
   applyPrimalCompanionTraits,
   getPrimalCompanion,
-  primalCompanionHp,
   primalStrikeDamageTypes,
   restorePrimalCompanionPatch,
   setPrimalCompanionHpPatch,
   setPrimalDamageTypePatch,
   summonPrimalBeastPatch,
 } from '../../../shared/character/forms/primalCompanionForm.js';
-import { BeastTitle, BeastStatBlock, CreatureOptionRow, creatureHpBoxSx, subSx } from './BeastStatBlock.jsx';
+import { currentCreatureHp } from '../../../shared/character/forms/creatureHp.js';
+import { BeastTitle, BeastStatBlock, CreatureOptionRow, creatureActionButtonSx, subSx } from './BeastStatBlock.jsx';
+import CreatureHpBox from './CreatureHpBox.jsx';
+import { useCharacterPatch } from './useCharacterPatch.js';
 import { useSummonedCreatureRecords } from './useSummonedCreatureRecords.js';
 import { useCreatureRolls } from './useCreatureRolls.js';
 import { UI_COLORS } from '../../../shared/ui/colors.js';
 import { spellcastingNumbers } from '../../../shared/character/spells/spellcastingNumbers.js';
-import { FONT_SIZES, FONT_WEIGHTS } from '../../../shared/ui/fonts.js';
+import { FONT_WEIGHTS } from '../../../shared/ui/fonts.js';
 import DetailPanel, { DetailNote, detailStatus } from '../layout/DetailPanel.jsx';
 import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
-import { actionButtonToneSx } from '../../../shared/ui/actionButton.js';
 import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 
 // Sheet panel for the Beast Master's Primal Companion (XPHB 2024), in the
@@ -45,9 +45,9 @@ import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 // 0 HP, and roll from its stat block (scaled to the Ranger, Primal Bond applied).
 export default function PrimalCompanionPanel({ character, sheet }) {
   const { onUpdateCharacter, onUpdateSheet } = useSheetActions();
+  const patchCharacter = useCharacterPatch();
   const { records, status } = useSummonedCreatureRecords();
   const { rollCheck, rollFormulaToast } = useCreatureRolls();
-  const [hpAmt, setHpAmt] = useState('1');
   const C = character;
 
   const rangerLevel = classLevel(C, 'Ranger');
@@ -70,29 +70,21 @@ export default function PrimalCompanionPanel({ character, sheet }) {
   ), [record, rangerLevel, wisMod, spellAttack, spellDc, pb, companion.damageType]);
 
   const maxHp = Math.max(1, Number(creature?.hp?.average) || 1);
-  const currentHp = primalCompanionHp(companion, maxHp);
+  const currentHp = currentCreatureHp(companion.hpCurrent, maxHp);
   const dead = currentHp <= 0;
   const regularSlots = useMemo(() => getSpellSlots(C)?.regular || [], [C]);
   const reviveSlot = lowestAvailableSlotLevel(regularSlots, sheet);
   const damageTypes = primalStrikeDamageTypes(companion.beast, rangerLevel);
   const rules = companionRules(rangerLevel);
 
-  // `patchFor(prev)` builds the patch from the latest character.
-  const update = (patchFor) => {
-    onUpdateCharacter?.((prev) => {
-      const patch = patchFor(prev);
-      return patch ? { ...prev, ...patch } : prev;
-    });
-  };
-  const save = (patch) => { if (patch) update(() => patch); };
-  const summon = (beastName) => update((prev) => summonPrimalBeastPatch(prev, beastName, rangerLevel));
+  const summon = (beastName) => patchCharacter?.((prev) => summonPrimalBeastPatch(prev, beastName, rangerLevel));
   const applyHp = (delta) => {
     const next = currentHp + delta;
-    if (delta && next !== currentHp) save(setPrimalCompanionHpPatch(companion, next, maxHp));
+    if (delta && next !== currentHp) patchCharacter?.(setPrimalCompanionHpPatch(companion, next, maxHp));
   };
   const revive = () => {
     if (!reviveSlot || !consumeSlot(regularSlots, sheet, reviveSlot, onUpdateSheet, onUpdateCharacter)) return;
-    save(restorePrimalCompanionPatch(companion));
+    patchCharacter?.(restorePrimalCompanionPatch(companion));
   };
 
   const panelStatus = detailStatus(status, creature);
@@ -131,23 +123,20 @@ export default function PrimalCompanionPanel({ character, sheet }) {
             wrap
             stopPropagation
             value={companion.damageType}
-            onChange={(type) => save(setPrimalDamageTypePatch(companion, type))}
+            onChange={(type) => patchCharacter?.(setPrimalDamageTypePatch(companion, type))}
             options={damageTypes.map((type) => ({ value: type, label: type }))}
           />
         </CreatureOptionRow>
       ) : null}
 
-      <Box sx={creatureHpBoxSx}>
-        <HpPoolBar
-          current={currentHp}
-          max={maxHp}
-          onDelta={applyHp}
-          amount={hpAmt}
-          onAmount={setHpAmt}
-          plusLabel="Heal beast"
-          minusLabel="Damage beast"
-          stateLabel="dead"
-        />
+      <CreatureHpBox
+        current={currentHp}
+        max={maxHp}
+        onDelta={applyHp}
+        plusLabel="Heal beast"
+        minusLabel="Damage beast"
+        stateLabel="dead"
+      >
         {dead ? (
           <Box>
             <Button
@@ -156,7 +145,7 @@ export default function PrimalCompanionPanel({ character, sheet }) {
               variant="outlined"
               disabled={!reviveSlot}
               onClick={revive}
-              sx={reviveButtonSx}
+              sx={creatureActionButtonSx}
             >
               {reviveSlot ? `Revive (level ${reviveSlot} slot)` : 'Revive'}
             </Button>
@@ -167,7 +156,7 @@ export default function PrimalCompanionPanel({ character, sheet }) {
             </DetailNote>
           </Box>
         ) : null}
-      </Box>
+      </CreatureHpBox>
 
       <BeastStatBlock
         b={creature}
@@ -208,8 +197,3 @@ function companionRules(rangerLevel) {
   });
   return rules;
 }
-
-const reviveButtonSx = {
-  fontSize: FONT_SIZES.sm,
-  ...actionButtonToneSx(UI_COLORS.accentText),
-};

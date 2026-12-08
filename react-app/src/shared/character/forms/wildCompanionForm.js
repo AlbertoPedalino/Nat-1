@@ -1,4 +1,4 @@
-import { clamp } from '../../numbers.js';
+import { clampCreatureHp } from './creatureHp.js';
 // Druid Wild Companion (XPHB 2024) — active summoned familiar state.
 //
 // Wild Companion (Druid lv.2): as a Magic action you expend a use of Wild Shape
@@ -39,7 +39,7 @@ export function getWildCompanionHp(C) {
   const wc = getActiveWildCompanion(C);
   if (!wc) return null;
   const max = beastMaxHp(wc.beast);
-  return { current: clamp(Number(wc.currentHP) || 0, 0, max), max };
+  return { current: clampCreatureHp(wc.currentHP, max), max };
 }
 
 // Patch that sets the familiar's current HP, clamped to [0, max]. Preserves the
@@ -47,9 +47,7 @@ export function getWildCompanionHp(C) {
 export function setWildCompanionHpPatch(C, nextCurrent) {
   const wc = getActiveWildCompanion(C);
   if (!wc) return null;
-  const max = beastMaxHp(wc.beast);
-  const clamped = clamp(Math.round(Number(nextCurrent) || 0), 0, max);
-  return { wildCompanion: { ...wc, currentHP: clamped } };
+  return { wildCompanion: { ...wc, currentHP: clampCreatureHp(nextCurrent, beastMaxHp(wc.beast)) } };
 }
 
 // Patch for dismissing the familiar — manual dismissal or the Long Rest cleanup

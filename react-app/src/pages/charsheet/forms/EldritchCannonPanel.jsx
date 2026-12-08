@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Box, Button, Stack, Typography } from '@mui/material';
 import { useSheetActions } from '../state/SheetActionsContext.jsx';
-import HpPoolBar from '../../../shared/character/combat/HpPoolBar.jsx';
 import ACDisplay from '../stats/ACDisplay.jsx';
 import DefensesPanel from '../stats/DefensesPanel.jsx';
-import { creatureHpBoxSx, dismissButtonSx } from './BeastStatBlock.jsx';
+import { creatureActionButtonSx, dismissButtonSx } from './BeastStatBlock.jsx';
+import CreatureHpBox from './CreatureHpBox.jsx';
+import { useCharacterPatch } from './useCharacterPatch.js';
 import { ACTION_COLORS } from '../../../shared/ui/entityColors.js';
 import {
   CANNON_AC,
@@ -20,19 +21,17 @@ import {
   updateCannonHpPatch,
 } from '../../../shared/character/forms/eldritchCannonForm.js';
 import { withModifier } from '../../../shared/ui/numberFormat.js';
-import { UI_COLORS } from '../../../shared/ui/colors.js';
 import { FONT_SIZES } from '../../../shared/ui/fonts.js';
 import { SIZE_NAMES } from '../../../shared/content/rulesVocabulary.js';
 import { spellcastingNumbers } from '../../../shared/character/spells/spellcastingNumbers.js';
 import { CannonRulesSummary, CannonActionRow } from './EldritchCannonParts.jsx';
-import { clamp } from '../../../shared/numbers.js';
+import { clampCreatureHp, currentCreatureHp } from '../../../shared/character/forms/creatureHp.js';
 import DetailPanel, { DetailNote, detailTitleSx } from '../layout/DetailPanel.jsx';
 import { TEXT_STYLES } from '../../../shared/ui/textStyles.js';
 import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
 import { useCostMode } from './useCostMode.js';
 import CostModeToggle from './CostModeToggle.jsx';
 import { INK_EDGE } from '../../../shared/ui/shadows.js';
-import { actionButtonToneSx } from '../../../shared/ui/actionButton.js';
 
 // Sheet panel for the Artillerist's Eldritch Cannon (EFA 2024). Mirrors the
 // Wild Shape / Wild Companion panels: an "Activate" control creates a cannon
@@ -46,10 +45,10 @@ import { actionButtonToneSx } from '../../../shared/ui/actionButton.js';
 const CANNON_DEFENSES = CANNON_DAMAGE_IMMUNITIES.map((type) => ({ kind: 'Immune', type }));
 
 export default function EldritchCannonPanel({ action, character, sheet, resources, onResChange }) {
-  const { onUpdateCharacter, onRoll, onShowToast } = useSheetActions();
+  const { onRoll, onShowToast } = useSheetActions();
+  const patchCharacter = useCharacterPatch();
   const C = character;
   const [size, setSize] = useState('S');
-  const [hpAmt, setHpAmt] = useState({}); // per-cannon step amount
 
   const lv = artificerLevel(C);
   const { abilityModifier: intMod, attack: spellAtk, dc } = spellcastingNumbers(C, 'int');
@@ -110,24 +109,18 @@ export default function EldritchCannonPanel({ action, character, sheet, resource
   }, [dc, dmgDice, thpFormula, spellAtk, lv]);
 
   const activate = () => {
-    if (!canAddMore || !onUpdateCharacter || !costMode.spend()) return;
-    onUpdateCharacter((prev) => ({
-      ...prev,
-      ...addCannonPatch(prev, { size, hpCurrent: cannonMaxHp(artificerLevel(prev)) }),
-    }));
+    if (!canAddMore || !patchCharacter || !costMode.spend()) return;
+    patchCharacter((prev) => addCannonPatch(prev, { size, hpCurrent: cannonMaxHp(artificerLevel(prev)) }));
   };
 
-  const dismiss = (index) => {
-    if (!onUpdateCharacter) return;
-    onUpdateCharacter((prev) => ({ ...prev, ...removeCannonPatch(prev, index) }));
-  };
+  const dismiss = (index) => patchCharacter?.((prev) => removeCannonPatch(prev, index));
 
   const applyHp = (index, delta) => {
-    if (!onUpdateCharacter || !delta) return;
-    const cur = Number(cannons[index]?.hpCurrent ?? maxHp);
-    const next = clamp(cur + delta, 0, maxHp);
+    if (!patchCharacter || !delta) return;
+    const cur = currentCreatureHp(cannons[index]?.hpCurrent, maxHp);
+    const next = clampCreatureHp(cur + delta, maxHp);
     if (next === cur) return;
-    onUpdateCharacter((prev) => ({ ...prev, ...updateCannonHpPatch(prev, index, next) }));
+    patchCharacter((prev) => updateCannonHpPatch(prev, index, next));
   };
 
   return (
@@ -138,7 +131,7 @@ export default function EldritchCannonPanel({ action, character, sheet, resource
       {/* Active cannon boards */}
       <Stack spacing={0.75}>
         {cannons.map((cannon, index) => {
-          const cur = Math.min(Number(cannon?.hpCurrent ?? maxHp), maxHp);
+          const cur = currentCreatureHp(cannon?.hpCurrent, maxHp);
           return (
             <Box key={index} sx={cannonBoardSx}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -160,18 +153,15 @@ export default function EldritchCannonPanel({ action, character, sheet, resource
               </Box>
 
               {/* HP editor — the shared creature HP box (readout + heal/damage stepper) */}
-              <Box sx={{ ...creatureHpBoxSx, mb: 0 }}>
-                <HpPoolBar
-                  current={cur}
-                  max={maxHp}
-                  onDelta={(d) => applyHp(index, d)}
-                  amount={hpAmt[index] ?? '1'}
-                  onAmount={(v) => setHpAmt((prev) => ({ ...prev, [index]: v }))}
-                  plusLabel="Repair cannon"
-                  minusLabel="Damage cannon"
-                  stateLabel="destroyed"
-                />
-              </Box>
+              <CreatureHpBox
+                current={cur}
+                max={maxHp}
+                onDelta={(d) => applyHp(index, d)}
+                plusLabel="Repair cannon"
+                minusLabel="Damage cannon"
+                stateLabel="destroyed"
+                sx={{ mb: 0 }}
+              />
 
               {/* Firing options grouped by action economy */}
               {['bonus', 'reaction'].map((cat) => {
@@ -214,7 +204,7 @@ export default function EldritchCannonPanel({ action, character, sheet, resource
             variant="outlined"
             disabled={!canCreate}
             onClick={activate}
-            sx={{ fontSize: FONT_SIZES.md, ...actionButtonToneSx(UI_COLORS.accentText) }}
+            sx={creatureActionButtonSx}
           >
             Activate Cannon
           </Button>

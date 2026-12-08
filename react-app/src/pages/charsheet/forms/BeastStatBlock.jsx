@@ -33,7 +33,7 @@ const SKILL_LABEL = Object.fromEntries(
 // Beast name rendered as a link to its 5e.tools bestiary page (opens in a new
 // tab). Falls back to plain text if the URL can't be built. stopPropagation keeps
 // the click from toggling the surrounding action card.
-export function BeastNameLink({ name, source, sx }) {
+function BeastNameLink({ name, source, sx }) {
   const url = get5eToolsBestiaryUrl(name, source);
   if (!url) return <Typography noWrap sx={{ color: 'text.primary', ...sx }}>{name}</Typography>;
   return (
@@ -201,7 +201,7 @@ export function BeastPickerRow({
               variant="outlined"
               disabled={actionDisabled}
               onClick={(e) => { e.stopPropagation(); onAction(); }}
-              sx={{ fontSize: FONT_SIZES.sm, flexShrink: 0, ...actionButtonToneSx(UI_COLORS.accentText) }}
+              sx={{ ...creatureActionButtonSx, flexShrink: 0 }}
             >
               {actionLabel}
             </Button>
@@ -332,16 +332,11 @@ export const dismissButtonSx = {
   ...actionButtonToneSx(UI_COLORS.dangerMuted),
 };
 
-// The box holding a summon's HP bar (and, at 0 HP, what brings it back):
-// a row panel stacked vertically, set off from the stat block below it.
-export const creatureHpBoxSx = {
-  ...SURFACES.panel,
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'stretch',
-  gap: 0.5,
-  p: 0.75,
-  mb: 0.75,
+// The button that brings a creature to the field or back (Create Cannon,
+// Summon, Revive): the panel's call to act, in the accent's ink.
+export const creatureActionButtonSx = {
+  fontSize: FONT_SIZES.sm,
+  ...actionButtonToneSx(UI_COLORS.accentText),
 };
 
 export const rowSx = {

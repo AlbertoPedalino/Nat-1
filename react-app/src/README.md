@@ -477,10 +477,15 @@ pieces; Primal Companion is a complete example:
 3. **Panel:** `pages/charsheet/forms/<Feature>Panel.jsx`, registered under that
    `detailType` in `pages/charsheet/actions/actionDetailRenderers.js`. It
    receives `{ action, character, sheet, resources, onResChange, resMax }`,
-   writes through `useSheetActions()`, and spends slots with
+   saves its module's patches with `useCharacterPatch()` (forms/), and spends slots with
    `shared/character/spells/spellSlots.js` (`consumeSlot`,
    `lowestAvailableSlotLevel`). Creature panels reuse
-   `useSummonedCreatureRecords`, `useCreatureRolls` and `BeastStatBlock.jsx`.
+   `useSummonedCreatureRecords`, `useCreatureRolls` and `BeastStatBlock.jsx`;
+   a creature's HP is shown with `CreatureHpBox.jsx` and clamped and stored
+   (null = full) with `shared/character/forms/creatureHp.js`. A creature a
+   spell leaves on the field needs no panel of its own: its spell adapter marks
+   the `summonedCreature` `tracked` (Find Steed), and `SummonedCreaturePanel`
+   keeps it in `C.summons` (`summonState.js`) with its form, slot and HP.
 4. **Rest:** a state that ends or resets on a Long Rest adds one line to
    `shared/character/resources/longRest.js`.
 5. **Export:** the state field joins `CHARACTER_PLAY_STATE_FIELDS` in

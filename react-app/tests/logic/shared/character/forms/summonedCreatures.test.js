@@ -112,3 +112,20 @@ test('a summon with an independent creature-type choice exposes and applies it',
   assert.deepEqual(getSummonedCreatureTypeChoices(record), ['celestial', 'fey', 'fiend']);
   assert.equal(normalizeSummonedCreature(record, { creatureType: 'fey' }).type, 'fey');
 });
+
+// Find Steed (XPHB): AC and HP grow with the slot, its Hit Dice are d10s.
+test('a steed stated per spell level scales with the slot it is cast with', () => {
+  const steed = {
+    name: 'Otherworldly Steed', source: 'XPHB', summonedBySpellLevel: 2,
+    ac: [{ special: '10 + 1 per spell level' }],
+    hp: { special: "5 + 10 per spell level (the steed has a number of Hit Dice [d10s] equal to the spell's level)" },
+    action: [{ name: 'Otherworldly Slam', entries: ['{@damage 1d8 + summonSpellLevel} Radiant damage.'] }],
+  };
+  const atTwo = normalizeSummonedCreature(steed, { spellLevel: 2 });
+  assert.equal(atTwo.ac, 12);
+  assert.deepEqual(atTwo.hp, { average: 25, formula: '2d10' });
+  const atFour = normalizeSummonedCreature(steed, { spellLevel: 4 });
+  assert.equal(atFour.ac, 14);
+  assert.deepEqual(atFour.hp, { average: 45, formula: '4d10' });
+  assert.equal(atFour.actions[0].entries[0], '{@damage 1d8 + 4} Radiant damage.');
+});

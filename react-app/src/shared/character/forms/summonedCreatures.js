@@ -7,7 +7,7 @@ import { cachedLoader } from '../../content/cachedLoader.js';
 import { applyCopyMods } from '../../content/copyRecords.js';
 // Bestiary files holding creatures a spell or class feature summons (their
 // records carry `summonedBySpell` / `summonedByClass`). XPHB has the Ranger's
-// primal beasts.
+// primal beasts and Find Steed's Otherworldly Steed.
 const SUMMONED_CREATURE_FILES = ['bestiary-au.json', 'bestiary-xphb.json'];
 // The ability a stat block scales with is named in prose: "13 plus your Wisdom
 // modifier", "{@damage 1d8 + 2} plus your Charisma modifier".
@@ -20,6 +20,11 @@ const DICE_PLUS_ABILITY = new RegExp(String.raw`\{@dice ([^}]+)\}\s*(?:plus|\+) 
 const LEVEL_SCALED_DAMAGE = /\{@damage ([^}]+)\}([^.]*?)\.(\s*(?:This|The extra) damage increases by \{@damage [^}]+\} when you reach \w+ levels ([^.]+?)\.)/gi;
 const SKILL_ABILITIES = Object.fromEntries(SKILLS.map((skill) => [skill.name.toLowerCase().replace(/[^a-z]/g, ''), skill.ability]));
 const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+// "10 + 1 per spell level", "5 + 10 per spell level": a base and a step for
+// every level of the slot the spell is cast with.
+const PER_SPELL_LEVEL = /^(\d+)\s*\+\s*(\d+)\s+per spell level/i;
+// The Hit Dice a stat block names in its HP rule ("[d10s]", "[d8s]").
+const HIT_DIE = /\[d(\d+)s?\]/i;
 
 const clone = (value) => {
   if (value == null) return value;
@@ -78,6 +83,8 @@ function typeLabel(type) {
 function resolveAc(ac, { spellLevel, abilityMod }) {
   const { value, special } = armorClassEntry(ac);
   if (value != null) return value;
+  const perLevel = special.match(PER_SPELL_LEVEL);
+  if (perLevel) return Number(perLevel[1]) + Number(perLevel[2]) * spellLevel;
   const base = Number(special.match(/^(\d+)/)?.[1]);
   if (Number.isFinite(base) && /spell's level/i.test(special)) return base + spellLevel;
   if (Number.isFinite(base) && ABILITY_MODIFIER.test(special)) return base + abilityMod;
@@ -95,10 +102,19 @@ function resolveHp(hp, { spellLevel, classLevel }) {
     const per = NUMBER_WORDS[timesClassLevel[1].toLowerCase()] ?? Number(timesClassLevel[1]);
     if (Number.isFinite(per)) return { average: per * classLevel, formula: '', temporary: Boolean(hp?.isTemporary) };
   }
+  // "5 + 10 per spell level (… Hit Dice [d10s] equal to the spell's level)"
+  const perLevel = special.match(PER_SPELL_LEVEL);
+  if (perLevel) {
+    const hitDie = special.match(HIT_DIE)?.[1];
+    return {
+      average: Number(perLevel[1]) + Number(perLevel[2]) * spellLevel,
+      formula: hitDie && spellLevel ? `${spellLevel}d${hitDie}` : '',
+    };
+  }
   const scaled = special.match(/^(\d+)\s*\+\s*(\d+)\s+for each spell level above\s+(\d+)/i);
   if (scaled) {
-    const [, base, perLevel, minimum] = scaled.map(Number);
-    return { average: base + perLevel * Math.max(0, spellLevel - minimum), formula: '' };
+    const [, base, step, minimum] = scaled.map(Number);
+    return { average: base + step * Math.max(0, spellLevel - minimum), formula: '' };
   }
   if (/^4\s*\+\s*four times your warlock level/i.test(special)) {
     return { average: 4 + (4 * classLevel), formula: `${classLevel}d6` };
@@ -108,7 +124,7 @@ function resolveHp(hp, { spellLevel, classLevel }) {
   if (perClassLevel) {
     const per = NUMBER_WORDS[perClassLevel[2].toLowerCase()] ?? Number(perClassLevel[2]);
     if (Number.isFinite(per)) {
-      const hitDie = special.match(/\[d(\d+)s?\]/i)?.[1];
+      const hitDie = special.match(HIT_DIE)?.[1];
       return {
         average: Number(perClassLevel[1]) + per * classLevel,
         formula: hitDie && classLevel ? `${classLevel}d${hitDie}` : '',

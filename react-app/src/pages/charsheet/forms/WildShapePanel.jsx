@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Button, Stack } from '@mui/material';
 import { useSheetActions } from '../state/SheetActionsContext.jsx';
+import { useCharacterPatch } from './useCharacterPatch.js';
 import { beastSummary, findBeast, parseBeastRef } from '../../../shared/character/forms/beasts.js';
 import { BeastTitle, BeastStatBlock, BeastPickerRow, dismissButtonSx } from './BeastStatBlock.jsx';
 import { useBeastsDb, useFeatureForms } from './useBeastsDb.js';
@@ -36,7 +37,8 @@ function knownFormRefs(C) {
 }
 
 export default function WildShapePanel({ action, character, sheet, resources, onResChange }) {
-  const { onUpdateCharacter, onUpdateSheet } = useSheetActions();
+  const { onUpdateSheet } = useSheetActions();
+  const patchCharacter = useCharacterPatch();
   const beastsDb = useBeastsDb();
   const featureForms = useFeatureForms();
   const resKey = action?.resKey;
@@ -56,23 +58,22 @@ export default function WildShapePanel({ action, character, sheet, resources, on
     .filter((entry) => entry.snapshot), [featureForms, character]);
 
   const transform = (beast) => {
-    if (!beast || !onUpdateCharacter) return;
+    if (!beast || !patchCharacter) return;
     // Wild Shape costs one use unless you're already shaped (switching forms is
     // re-casting Wild Shape, so it also spends a use). Block when none are left.
     if (resKey && typeof onResChange === 'function') {
       if (usesLeft <= 0) return;
       onResChange(resKey, -1);
     }
-    onUpdateCharacter((prev) => ({ ...prev, ...enterWildShapePatch(prev, beast, wildShapeTempHp(prev, beast, druidLevel(prev))) }));
+    patchCharacter((prev) => enterWildShapePatch(prev, beast, wildShapeTempHp(prev, beast, druidLevel(prev))));
     // The HP block reads Temp HP from sheet state, which isn't re-derived from the
     // character patch — mirror the Druid-level grant so it shows immediately.
     const granted = wildShapeTempHp(character, beast, druidLevel(character));
     onUpdateSheet?.({ tempHP: tempHpAfter(sheet?.tempHP, 'grantTempHp', granted) });
   };
   const revert = () => {
-    if (!onUpdateCharacter) return;
     // Temp HP persists after reverting, so only the form is ended here.
-    onUpdateCharacter((prev) => ({ ...prev, ...exitWildShapePatch() }));
+    patchCharacter?.(exitWildShapePatch());
   };
 
   if (active) {

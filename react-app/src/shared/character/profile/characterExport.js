@@ -29,6 +29,8 @@ const CHARACTER_PLAY_STATE_FIELDS = [
   'spellWeapons',
   // Class features with their own state (shared/character/forms/*Form.js).
   'wildShape', 'wildCompanion', 'eldritchCannons', 'primalCompanion',
+  // Creatures a spell leaves on the field (shared/character/forms/summonState.js).
+  'summons',
 ];
 
 const EXTRA_CLASS_DEFINITION_FIELDS = [

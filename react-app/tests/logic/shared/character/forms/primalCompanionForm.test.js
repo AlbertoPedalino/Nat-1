@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeSummonedCreature } from '../../../../../src/shared/character/forms/summonedCreatures.js';
+import { currentCreatureHp } from '../../../../../src/shared/character/forms/creatureHp.js';
 import {
   applyPrimalCompanionTraits,
   getPrimalCompanion,
-  primalCompanionHp,
   primalStrikeDamageTypes,
   restorePrimalCompanionPatch,
   setPrimalCompanionHpPatch,
@@ -95,7 +95,7 @@ test('changing the beast in the builder leaves the old beast state behind', () =
 
 test('HP is full until hurt, clamped, and full again when restored', () => {
   const companion = getPrimalCompanion({}, { rangerLevel: 5 });
-  assert.equal(primalCompanionHp(companion, 30), 30);
+  assert.equal(currentCreatureHp(companion.hpCurrent, 30), 30);
 
   const hurt = setPrimalCompanionHpPatch(companion, 12, 30).primalCompanion;
   assert.equal(hurt.hpCurrent, 12);

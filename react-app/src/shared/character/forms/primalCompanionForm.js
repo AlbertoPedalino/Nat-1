@@ -29,7 +29,7 @@
 import { getChoiceValue, setChoiceValuePatch } from '../progression/choiceUtils.js';
 import { abilityModifier } from '../progression/abilityModifier.js';
 import { ABILITIES } from '../../content/rulesVocabulary.js';
-import { clamp } from '../../numbers.js';
+import { storedCreatureHp } from './creatureHp.js';
 
 export const PRIMAL_BEASTS = Object.freeze([
   { name: 'Beast of the Land', short: 'Land', damageTypes: ['Bludgeoning', 'Piercing', 'Slashing'] },
@@ -37,7 +37,7 @@ export const PRIMAL_BEASTS = Object.freeze([
   { name: 'Beast of the Sky', short: 'Sky', damageTypes: ['Slashing'] },
 ]);
 export const PRIMAL_BEAST_SOURCE = 'XPHB';
-export const PRIMAL_COMPANION_CHOICE_KEY = 'subclass_beast_companion_type';
+const PRIMAL_COMPANION_CHOICE_KEY = 'subclass_beast_companion_type';
 export const EXCEPTIONAL_TRAINING_LEVEL = 7;
 export const BESTIAL_FURY_LEVEL = 11;
 export const SHARE_SPELLS_LEVEL = 15;
@@ -62,13 +62,6 @@ export function getPrimalCompanion(C, { rangerLevel = 0 } = {}) {
   return { beast, damageType, hpCurrent: Number.isFinite(hp) ? hp : null };
 }
 
-// Current HP clamped to [0, max]; full when never hurt.
-export function primalCompanionHp(companion, maxHp) {
-  const max = Math.max(0, Number(maxHp) || 0);
-  if (companion?.hpCurrent == null) return max;
-  return clamp(Math.round(companion.hpCurrent), 0, max);
-}
-
 // Summoning a beast (a different one after a Long Rest, or the same one again)
 // records it as the builder choice and brings it at full HP with the first
 // damage type it allows.
@@ -90,9 +83,7 @@ export function setPrimalDamageTypePatch(companion, damageType) {
 }
 
 export function setPrimalCompanionHpPatch(companion, nextCurrent, maxHp) {
-  const max = Math.max(0, Number(maxHp) || 0);
-  const clamped = clamp(Math.round(Number(nextCurrent) || 0), 0, max);
-  return { primalCompanion: { ...companion, hpCurrent: clamped >= max ? null : clamped } };
+  return { primalCompanion: { ...companion, hpCurrent: storedCreatureHp(nextCurrent, maxHp) } };
 }
 
 // Revived with a spell slot, or rested: back to full HP.

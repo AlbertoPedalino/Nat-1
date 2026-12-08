@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Box, Button, Stack } from '@mui/material';
+import { Button, Stack } from '@mui/material';
 import ScrollWell from '../../../shared/ui/ScrollWell.jsx';
-import { useSheetActions } from '../state/SheetActionsContext.jsx';
-import HpPoolBar from '../../../shared/character/combat/HpPoolBar.jsx';
+import { useCharacterPatch } from './useCharacterPatch.js';
 import SearchField from '../../../shared/ui/SearchField.jsx';
 import { filterOptions } from '../../../shared/content/searchText.js';
 import { beastSummary, findFamiliarBeasts } from '../../../shared/character/forms/beasts.js';
@@ -11,9 +10,9 @@ import {
   BeastTitle,
   BeastStatBlock,
   BeastPickerRow,
-  creatureHpBoxSx,
   dismissButtonSx,
 } from './BeastStatBlock.jsx';
+import CreatureHpBox from './CreatureHpBox.jsx';
 import { useBeastsDb } from './useBeastsDb.js';
 import { useCreatureRolls } from './useCreatureRolls.js';
 import {
@@ -37,13 +36,12 @@ import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 // C.wildCompanion for the stat block.
 
 export default function WildCompanionPanel({ character, sheet, resources, onResChange }) {
-  const { onUpdateCharacter } = useSheetActions();
+  const patchCharacter = useCharacterPatch();
   // The familiar is its own creature: its rolls never take the druid's
   // exhaustion penalty.
   const { rollCheck, rollFormulaToast } = useCreatureRolls();
   const beastsDb = useBeastsDb();
   const [query, setQuery] = useState('');
-  const [hpStep, setHpStep] = useState('1'); // persistent heal/damage step for the familiar HP tracker
 
   // Find Familiar is cast with a Wild Shape use or a spell slot.
   const costMode = useCostMode({
@@ -65,20 +63,16 @@ export default function WildCompanionPanel({ character, sheet, resources, onResC
   );
 
   const summon = (beast) => {
-    if (!beast || !onUpdateCharacter || !costMode.spend()) return;
-    onUpdateCharacter((prev) => ({ ...prev, ...summonWildCompanionPatch(beast) }));
+    if (!beast || !patchCharacter || !costMode.spend()) return;
+    patchCharacter(summonWildCompanionPatch(beast));
   };
-  const dismiss = () => {
-    if (!onUpdateCharacter) return;
-    onUpdateCharacter((prev) => ({ ...prev, ...dismissWildCompanionPatch() }));
-  };
+  const dismiss = () => patchCharacter?.(dismissWildCompanionPatch());
 
   // Apply a signed HP delta to the familiar, resolving/clamping against the latest
   // state so rapid clicks never race off a stale current value.
-  const applyHpDelta = (delta) => onUpdateCharacter?.((prev) => {
-    const cur = getWildCompanionHp(prev)?.current ?? 0;
-    return { ...prev, ...setWildCompanionHpPatch(prev, cur + delta) };
-  });
+  const applyHpDelta = (delta) => patchCharacter?.((prev) => (
+    setWildCompanionHpPatch(prev, (getWildCompanionHp(prev)?.current ?? 0) + delta)
+  ));
 
   if (active) {
     const b = active.beast;
@@ -95,18 +89,14 @@ export default function WildCompanionPanel({ character, sheet, resources, onResC
         )}
       >
         {hp ? (
-          <Box sx={creatureHpBoxSx}>
-            <HpPoolBar
-              current={hp.current}
-              max={hp.max}
-              onDelta={applyHpDelta}
-              amount={hpStep}
-              onAmount={setHpStep}
-              plusLabel="Heal familiar"
-              minusLabel="Damage familiar"
-              stateLabel="down"
-            />
-          </Box>
+          <CreatureHpBox
+            current={hp.current}
+            max={hp.max}
+            onDelta={applyHpDelta}
+            plusLabel="Heal familiar"
+            minusLabel="Damage familiar"
+            stateLabel="down"
+          />
         ) : null}
         <BeastStatBlock b={b} typeLabel="Fey" hpLabel="HP" onRoll={rollCheck} onRollFormula={rollFormulaToast} />
         <DetailNote>

@@ -8,9 +8,13 @@ import {
   getSummonedCreatureVersions,
   normalizeSummonedCreature,
 } from '../../../shared/character/forms/summonedCreatures.js';
+import { currentCreatureHp } from '../../../shared/character/forms/creatureHp.js';
+import { dismissSummonPatch, getSummon, setSummonHpPatch, summonPatch } from '../../../shared/character/forms/summonState.js';
+import { useCharacterPatch } from './useCharacterPatch.js';
 import { useSummonedCreatureRecords } from './useSummonedCreatureRecords.js';
 import { useCreatureRolls } from './useCreatureRolls.js';
-import { BeastTitle, BeastStatBlock, CreatureOptionRow } from './BeastStatBlock.jsx';
+import { BeastTitle, BeastStatBlock, CreatureOptionRow, creatureActionButtonSx, dismissButtonSx } from './BeastStatBlock.jsx';
+import CreatureHpBox from './CreatureHpBox.jsx';
 import { signed } from '../../../shared/ui/numberFormat.js';
 import { capitalize } from '../../../shared/ui/textCase.js';
 import { UI_COLORS, uiAlpha, OPACITY } from '../../../shared/ui/colors.js';
@@ -26,6 +30,13 @@ function variantToken(name) {
   return String(name || '').match(/\(([^)]+)\)\s*$/)?.[1] || String(name || '');
 }
 
+// The stat block of a creature a spell or a feature summons, scaled to the
+// slot (or the class level) and to the caster's numbers, with its form and
+// creature type to pick. A `tracked` one (summonState.js: Find Steed's
+// steed) stays on the field once summoned: the panel then shows it as it was
+// summoned, with its HP and a Dismiss, until it falls or is sent away; the
+// slot is the player's to mark, as for any spell cast.
+
 export default function SummonedCreaturePanel({
   action,
   character,
@@ -38,6 +49,8 @@ export default function SummonedCreaturePanel({
   onResChange,
 }) {
   const config = descriptor || action?.summonedCreature || {};
+  const patchCharacter = useCharacterPatch();
+  const summoned = config.tracked ? getSummon(character, config.name) : null;
   const { records, status } = useSummonedCreatureRecords();
   const { rollCheck, rollFormulaToast } = useCreatureRolls();
   const [selectedVersion, setSelectedVersion] = useState('');
@@ -55,14 +68,15 @@ export default function SummonedCreaturePanel({
   const choiceMatch = choiceValue
     ? versions.find((version) => variantToken(version.name).toLowerCase() === String(choiceValue).toLowerCase())
     : null;
-  const selected = versions.find((version) => version.name === selectedVersion);
+  const selected = versions.find((version) => version.name === (summoned ? summoned.form : selectedVersion));
   const activeVersion = choiceMatch || selected || versions[0] || null;
   const creatureTypeChoices = useMemo(
     () => getSummonedCreatureTypeChoices(activeVersion?.record),
     [activeVersion],
   );
-  const activeCreatureType = creatureTypeChoices.includes(selectedCreatureType)
-    ? selectedCreatureType
+  const pickedCreatureType = summoned ? summoned.creatureType : selectedCreatureType;
+  const activeCreatureType = creatureTypeChoices.includes(pickedCreatureType)
+    ? pickedCreatureType
     : (creatureTypeChoices[0] || '');
 
   const resolvedClassLevel = config.levelClass ? classLevel(character, config.levelClass) : 0;
@@ -77,7 +91,7 @@ export default function SummonedCreaturePanel({
   );
   const resolvedSpellLevel = config.levelClass
     ? incomingSpellLevel
-    : Math.max(Number(config.minimumSpellLevel || 0), Number(selectedSpellLevel || incomingSpellLevel));
+    : Math.max(Number(config.minimumSpellLevel || 0), Number(summoned?.spellLevel || selectedSpellLevel || incomingSpellLevel));
   const creature = useMemo(() => normalizeSummonedCreature(activeVersion?.record, {
     spellLevel: resolvedSpellLevel,
     classLevel: resolvedClassLevel,
@@ -115,9 +129,37 @@ export default function SummonedCreaturePanel({
   }
 
   const hasFixedChoice = Boolean(choiceMatch);
+  const maxHp = Math.max(1, Number(creature.hp?.average) || 1);
+  const summon = () => patchCharacter?.((prev) => summonPatch(prev, config.name, {
+    form: activeVersion?.name || '',
+    creatureType: activeCreatureType,
+    spellLevel: resolvedSpellLevel,
+  }));
+  const dismiss = () => patchCharacter?.((prev) => dismissSummonPatch(prev, config.name));
+  const applyHp = (delta) => patchCharacter?.((prev) => {
+    const now = getSummon(prev, config.name);
+    return now ? setSummonHpPatch(prev, config.name, currentCreatureHp(now.hpCurrent, maxHp) + delta, maxHp) : null;
+  });
+  const choosing = !summoned;
   return (
-    <DetailPanel icon={GAME_ICONS.beast} titleNode={<BeastTitle name={creature.name} source={creature.source} />}>
-      {versions.length > 1 ? (
+    <DetailPanel
+      icon={GAME_ICONS.beast}
+      titleNode={<BeastTitle name={creature.name} source={creature.source} />}
+      aside={summoned ? (
+        <Button size="small" variant="outlined" onClick={dismiss} sx={dismissButtonSx}>Dismiss</Button>
+      ) : null}
+    >
+      {summoned ? (
+        <CreatureHpBox
+          current={currentCreatureHp(summoned.hpCurrent, maxHp)}
+          max={maxHp}
+          onDelta={applyHp}
+          plusLabel={`Heal ${config.name}`}
+          minusLabel={`Damage ${config.name}`}
+          stateLabel="gone"
+        />
+      ) : null}
+      {choosing && versions.length > 1 ? (
         <CreatureOptionRow label="Form">
           <ChoiceToggle
             size="xs"
@@ -129,7 +171,7 @@ export default function SummonedCreaturePanel({
           />
         </CreatureOptionRow>
       ) : null}
-      {creatureTypeChoices.length > 1 ? (
+      {choosing && creatureTypeChoices.length > 1 ? (
         <CreatureOptionRow label="Creature Type">
           <ChoiceToggle
             size="xs"
@@ -141,7 +183,7 @@ export default function SummonedCreaturePanel({
           />
         </CreatureOptionRow>
       ) : null}
-      {!config.levelClass && config.minimumSpellLevel ? (
+      {choosing && !config.levelClass && config.minimumSpellLevel ? (
         <SelectField
           label="Spell Slot"
           value={resolvedSpellLevel}
@@ -154,6 +196,11 @@ export default function SummonedCreaturePanel({
           fullWidth={false}
           sx={{ mb: 0.75, minWidth: 130 }}
         />
+      ) : null}
+      {config.tracked && choosing ? (
+        <Button fullWidth size="small" variant="outlined" onClick={summon} sx={{ ...creatureActionButtonSx, mb: 0.75 }}>
+          Summon (level {resolvedSpellLevel} slot)
+        </Button>
       ) : null}
       <BeastStatBlock
         b={creature}

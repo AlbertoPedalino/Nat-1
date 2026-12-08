@@ -197,7 +197,7 @@ export function spellWeaponAttack(C, item, { ability, inventory, extraDamage = '
 // The extra damage a weapon's text adds on a hit (Frostmourne's +2d12 Cold),
 // one button each, rolled when it applies: on its attack card and on an
 // attack made with it through a spell (True Strike).
-export function weaponExtraDamageRollers(item) {
+function weaponExtraDamageRollers(item) {
   return weaponExtraDamage(item).map(({ formula, type }) => ({
     key: `extra-${formula}-${type}`, kind: 'damage', formula, label: `+${formula} ${type}`,
   }));
