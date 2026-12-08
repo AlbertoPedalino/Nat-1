@@ -3,7 +3,8 @@ import { Box } from '@mui/material';
 import { UI_COLORS, uiAlpha, uiDarken, uiLighten, OPACITY } from './colors.js';
 import { GEM_TONES, TRAINING_TONES } from './entityColors.js';
 import { focusRingSx } from './interactive.js';
-import { DURATIONS, GEM_MOTION, GONE_WHEN_REDUCED, STILL_WHEN_REDUCED, motionTime, motionShift, motionSquash } from './motion.js';
+import { DURATIONS, GEM_MOTION, GONE_WHEN_REDUCED, PRESS_STILL, STILL_WHEN_REDUCED, motionTime, motionShift } from './motion.js';
+import { pressMotionSx } from './pressable.js';
 import { PARTICLE_GLYPHS } from './momentParticles.js';
 import { useStyleId } from './themeIds.js';
 import { styleShapes } from './shapes.js';
@@ -384,14 +385,23 @@ function gemBoxSx(px, interactive, selected) {
     transition: `transform ${motionTime(DURATIONS.fast)} ease`,
     ...(selected ? { transform: motionShift(0, -2) } : null),
     ...(interactive ? {
-      '&:hover:not(:disabled)': { transform: motionShift(0, -1) },
-      '&:active:not(:disabled)': { transform: `${motionShift(0, 1)} ${motionSquash(0.06)}` },
+      ...pressMotionSx({ squash: 0.06, when: ':not(:disabled)' }),
       '&:disabled': { cursor: 'default' },
       ...focusRingSx({ tone: UI_COLORS.accentText }),
     } : null),
-    '@media (prefers-reduced-motion: reduce)': { transition: 'none', '&:hover, &:active': { transform: 'none' } },
+    // Where presses are still, the chosen gem's lift is not eased either.
+    [PRESS_STILL]: { transition: 'none', '&:hover, &:active': { transform: 'none' } },
+    // What moves in it (relit, spent, its sparks) is painted inside it, with
+    // room for the sparks: a gem growing and flying sparks with nothing to
+    // hold them made the browser lift all that was painted after them (the
+    // card below) onto a layer of its own and back, and it shook.
+    '@supports (overflow-clip-margin: 1px)': { overflow: 'clip', overflowClipMargin: `${Math.round(px * SPARK_REACH)}px` },
   };
 }
+
+// How far past its box a relit gem's sparks fly, as a fraction of its size
+// (SPARKS, at most 0.95 from the centre, plus half a spark).
+const SPARK_REACH = 0.75;
 
 const svgSx = { width: '100%', height: '100%', display: 'block', overflow: 'visible' };
 

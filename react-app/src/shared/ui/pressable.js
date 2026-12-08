@@ -2,7 +2,7 @@ import { getContrastRatio } from '@mui/material';
 import { UI_COLORS, OPACITY, panelScreentone, paletteOf, uiLighten, uiMix } from './colors.js';
 import { themedValue } from './themedValues.js';
 import { INK_EDGE, UI_SHADOWS } from './shadows.js';
-import { DURATIONS, ICON_MOTION, STILL_WHEN_REDUCED, motionTime, motionShift, motionSquash } from './motion.js';
+import { DURATIONS, ICON_MOTION, PRESS_STILL, STILL_WHEN_REDUCED, motionTime, motionShift, motionSquash } from './motion.js';
 import { LINE_HEIGHTS } from './fonts.js';
 
 // The drawn, raised button: an ink edge, a solid shadow under it, pushed down
@@ -11,14 +11,30 @@ import { LINE_HEIGHTS } from './fonts.js';
 // and a button of any colour (a roll on a card) takes pressableSx(fill).
 // It hops up a little under the cursor and squashes when pressed.
 // How anything pressed moves: a hop under the cursor, a squash while
-// pressed (none for reduced motion). The raised button below takes it with
-// its shadows; a pressed panel (a stat tile) takes it alone.
+// pressed, `squash` of its size (none where it is still: PRESS_STILL); `when`
+// narrows both (a gem: ':not(:disabled)'). As far as the style hops
+// (shapes.js motion.hop): 1px in the comic one.
+export function pressMotionSx({ squash = 0.03, when = '' } = {}) {
+  return {
+    [`&:hover${when}`]: { transform: motionShift(0, -1) },
+    [`&:active${when}`]: { transform: `${motionShift(0, 1)} ${motionSquash(squash)}` },
+    [PRESS_STILL]: { [`&:hover${when}, &:active${when}`]: { transform: 'none' } },
+  };
+}
+
+// What a pressed thing moves with, eased. The raised button below takes it
+// with its shadows; a pressed panel (a stat tile) takes it alone.
 export const PRESS_MOTION_SX = Object.freeze({
   transition: `transform ${motionTime(DURATIONS.fast)} ease, box-shadow ${motionTime(DURATIONS.fast)} ease, background-color ${motionTime(DURATIONS.fast)} ease, border-color ${motionTime(DURATIONS.fast)} ease`,
-  // As far as the style hops (shapes.js motion.hop): 1px and 3% in the comic one.
-  '&:hover': { transform: motionShift(0, -1) },
-  '&:active': { transform: `${motionShift(0, 1)} ${motionSquash(0.03)}` },
-  '@media (prefers-reduced-motion: reduce)': { '&:hover': { transform: 'none' }, '&:active': { transform: 'none' } },
+  ...pressMotionSx(),
+});
+
+// A small thing picked from a row (a swatch, a coin) grown a fifth under the
+// cursor; still where a press is (PRESS_STILL).
+export const HOVER_GROW_SX = Object.freeze({
+  transition: `transform ${motionTime(DURATIONS.fast)} ease`,
+  '&:hover': { transform: 'scale(1.2)' },
+  [PRESS_STILL]: { '&:hover': { transform: 'none' } },
 });
 
 // A bar of keys pressed one at a time (a button group as the Rest one, a

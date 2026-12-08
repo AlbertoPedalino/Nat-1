@@ -7,6 +7,7 @@ import { UI_COLORS } from './colors.js';
 import { TEXT_STYLES } from './textStyles.js';
 import CardSection from './CardSection.jsx';
 import { INK_EDGE, INK_SOLID, inkEdge } from './shadows.js';
+import { HOVER_GROW_SX } from './pressable.js';
 
 export default function IconColorPicker({ anchorEl, onClose, currentColor, onSelect, title = 'Icon Color' }) {
   const open = Boolean(anchorEl);
@@ -43,7 +44,7 @@ export default function IconColorPicker({ anchorEl, onClose, currentColor, onSel
               bgcolor: color, border: INK_EDGE,
               outline: (localColor || currentColor) === color ? inkEdge(2, UI_COLORS.accent) : 'none',
               outlineOffset: 1,
-              '&:hover': { transform: 'scale(1.2)', transition: 'transform 0.12s' },
+              ...HOVER_GROW_SX,
             }}
           />
         ))}
@@ -55,7 +56,7 @@ export default function IconColorPicker({ anchorEl, onClose, currentColor, onSel
             borderColor: localColor == null && currentColor == null ? UI_COLORS.white : 'divider',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: FONT_SIZES.xs, color: 'text.secondary',
-            '&:hover': { transform: 'scale(1.2)', transition: 'transform 0.12s' },
+            ...HOVER_GROW_SX,
           }}
           title="Default"
         >

@@ -9,6 +9,7 @@ import { ONE_LINE_SX } from '../../ui/textStyles.js';
 import CountStepper from '../../ui/CountStepper.jsx';
 import CornerCloseButton from '../../ui/CornerCloseButton.jsx';
 import { INK_EDGE, INK_SOLID } from '../../ui/shadows.js';
+import { HOVER_GROW_SX } from '../../ui/pressable.js';
 
 export function CurrencyCoinBox({
   coin,
@@ -103,8 +104,7 @@ export function CurrencyCoinBox({
                 borderColor: uiAlpha(UI_COLORS.white, OPACITY.strong),
                 cursor: 'pointer',
                 zIndex: 1,
-                transition: 'transform 0.12s',
-                '&:hover': { transform: 'scale(1.18)' },
+                ...HOVER_GROW_SX,
               }}
             />
           </Tooltip>
