@@ -1,12 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Stack } from '@mui/material';
-import ScrollWell from '../../../shared/ui/ScrollWell.jsx';
 import { useCharacterPatch } from './useCharacterPatch.js';
 import SearchField from '../../../shared/ui/SearchField.jsx';
 import { filterOptions } from '../../../shared/content/searchText.js';
 import { beastSummary, findFamiliarBeasts } from '../../../shared/character/forms/beasts.js';
 import { WILD_SHAPE_RESOURCE_KEY } from '../../../shared/character/forms/wildShapeForm.js';
-import { BeastStatBlock, BeastPickerRow } from './BeastStatBlock.jsx';
+import { BeastStatBlock, BeastPickerList, BeastPickerRow } from './BeastStatBlock.jsx';
 import CreaturePanel, { RuleLines } from './CreaturePanel.jsx';
 import { useBeastsDb } from './useBeastsDb.js';
 import { useCreatureRolls } from './useCreatureRolls.js';
@@ -19,7 +17,6 @@ import {
 } from '../../../shared/character/forms/wildCompanionForm.js';
 import { LoadingLine } from '../../../shared/ui/LoadStatus.jsx';
 import { filterByBooks } from '../../../shared/content/booksView.js';
-import EmptyLine from '../../../shared/ui/EmptyLine.jsx';
 import { useCostMode } from './useCostMode.js';
 import CostModeToggle from './CostModeToggle.jsx';
 
@@ -111,24 +108,21 @@ export default function WildCompanionPanel({ character, sheet, resources, onResC
           {!familiars.length ? (
             <LoadingLine label="Loading beasts…" />
           ) : (
-            <ScrollWell maxHeight={260} sx={{ p: 0.5 }}>
-              <Stack spacing={0.5}>
-                {visible.map((beast) => (
-                  <BeastPickerRow
-                    key={`${beast.name}|${beast.source}`}
-                    beast={beast}
-                    name={beast.name}
-                    source={beast.source}
-                    summary={beastSummary(beast)}
-                    actionLabel="Summon"
-                    onAction={() => summon(beast)}
-                    actionDisabled={!canSummon}
-                    typeLabel="Fey"
-                  />
-                ))}
-                {!visible.length ? <EmptyLine>No matches.</EmptyLine> : null}
-              </Stack>
-            </ScrollWell>
+            <BeastPickerList emptyText="No matches.">
+              {visible.map((beast) => (
+                <BeastPickerRow
+                  key={`${beast.name}|${beast.source}`}
+                  beast={beast}
+                  name={beast.name}
+                  source={beast.source}
+                  summary={beastSummary(beast)}
+                  actionLabel="Summon"
+                  onAction={() => summon(beast)}
+                  actionDisabled={!canSummon}
+                  typeLabel="Fey"
+                />
+              ))}
+            </BeastPickerList>
           )}
         </>
       )}

@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
-import { Stack } from '@mui/material';
 import { useSheetActions } from '../state/SheetActionsContext.jsx';
 import { useCharacterPatch } from './useCharacterPatch.js';
 import { beastSummary, findBeast, parseBeastRef } from '../../../shared/character/forms/beasts.js';
-import { BeastStatBlock, BeastPickerRow } from './BeastStatBlock.jsx';
+import { BeastStatBlock, BeastPickerList, BeastPickerRow } from './BeastStatBlock.jsx';
 import CreaturePanel, { RuleLines } from './CreaturePanel.jsx';
 import { useBeastsDb, useFeatureForms } from './useBeastsDb.js';
 import {
@@ -15,7 +14,6 @@ import { featureFormSnapshot, wildShapeTempHp } from '../../../shared/character/
 import { classLevel, hasClassFeature } from '../../../shared/character/progression/classLevel.js';
 import { UI_COLORS } from '../../../shared/ui/colors.js';
 import { baseChoiceKey } from '../../../shared/character/progression/choiceUtils.js';
-import EmptyLine from '../../../shared/ui/EmptyLine.jsx';
 import { tempHpAfter } from '../../../shared/character/combat/vitals.js';
 import { filterByBooks } from '../../../shared/content/booksView.js';
 
@@ -98,43 +96,37 @@ export default function WildShapePanel({ action, character, sheet, resources, on
     <CreaturePanel
       title="Known Beast Forms"
       choices={(
-        <>
-          {!forms.length && !extraForms.length ? (
-            <EmptyLine>No forms chosen yet — pick beasts in the character builder (Class Choices → Wild Shape).</EmptyLine>
-          ) : (
-            <Stack spacing={0.5}>
-              {forms.map(({ ref, beast, parsed }) => (
-                <BeastPickerRow
-                  key={ref}
-                  beast={beast}
-                  name={parsed.name}
-                  source={beast?.source || parsed.source}
-                  summary={beast ? beastSummary(beast) : 'Beast data unavailable'}
-                  summaryColor={beast ? undefined : UI_COLORS.dangerMuted}
-                  actionLabel="Transform"
-                  onAction={() => transform(beast)}
-                  actionDisabled={!beast || usesLeft <= 0}
-                  typeLabel="Beast"
-                  hpLabel="Form HP"
-                />
-              ))}
-              {extraForms.map(({ form, snapshot }) => (
-                <BeastPickerRow
-                  key={`${form.name}|${form.source}`}
-                  beast={snapshot}
-                  name={form.name}
-                  source={form.source}
-                  summary={`${form.requiresFeature} · ${snapshot.size} · AC ${snapshot.ac ?? '—'} · Temp HP ${snapshot.tempHpGrant ?? 0}`}
-                  actionLabel="Transform"
-                  onAction={() => transform(snapshot)}
-                  actionDisabled={usesLeft <= 0}
-                  typeLabel="Wild Shape form"
-                  hpLabel="Temp HP"
-                />
-              ))}
-            </Stack>
-          )}
-        </>
+        <BeastPickerList emptyText="No forms chosen yet — pick beasts in the character builder (Class Choices → Wild Shape).">
+          {forms.map(({ ref, beast, parsed }) => (
+            <BeastPickerRow
+              key={ref}
+              beast={beast}
+              name={parsed.name}
+              source={beast?.source || parsed.source}
+              summary={beast ? beastSummary(beast) : 'Beast data unavailable'}
+              summaryColor={beast ? undefined : UI_COLORS.dangerMuted}
+              actionLabel="Transform"
+              onAction={() => transform(beast)}
+              actionDisabled={!beast || usesLeft <= 0}
+              typeLabel="Beast"
+              hpLabel="Form HP"
+            />
+          ))}
+          {extraForms.map(({ form, snapshot }) => (
+            <BeastPickerRow
+              key={`${form.name}|${form.source}`}
+              beast={snapshot}
+              name={form.name}
+              source={form.source}
+              summary={`${form.requiresFeature} · ${snapshot.size} · AC ${snapshot.ac ?? '—'} · Temp HP ${snapshot.tempHpGrant ?? 0}`}
+              actionLabel="Transform"
+              onAction={() => transform(snapshot)}
+              actionDisabled={usesLeft <= 0}
+              typeLabel="Wild Shape form"
+              hpLabel="Temp HP"
+            />
+          ))}
+        </BeastPickerList>
       )}
       action={lv >= 2 ? {
         warn: usesLeft <= 0,

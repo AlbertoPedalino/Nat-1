@@ -1,4 +1,5 @@
-import { Box, Button, Link, Typography } from '@mui/material';
+import { Children } from 'react';
+import { Box, Button, Link, Stack, Typography } from '@mui/material';
 import { ExternalLink } from 'lucide-react';
 import { getMod } from '../../../shared/character/sheet/sheetStats.js';
 import { parseBeastActions, parseBeastActionsRich } from '../../../shared/character/forms/beasts.js';
@@ -18,6 +19,8 @@ import { actionButtonToneSx } from '../../../shared/ui/actionButton.js';
 import { ExpandableCard } from '../../../shared/ui/ExpandableCard.jsx';
 import RowExpandButton from '../../../shared/ui/RowExpandButton.jsx';
 import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
+import ScrollWell from '../../../shared/ui/ScrollWell.jsx';
+import EmptyLine from '../../../shared/ui/EmptyLine.jsx';
 
 // Shared presentational layer for a normalized beast snapshot, used by both the
 // Wild Shape and Wild Companion sheet panels. Renders a compact Monster-Manual
@@ -165,6 +168,21 @@ export function BeastStatBlock({
       {bonusActions.length ? <StatSection title="Bonus Actions" items={bonusActions} onRoll={onRoll} onRollFormula={onRollFormula} beastName={b.name} itemAccessory={bonusActionAccessory} /> : null}
       {reactions.length ? <StatSection title="Reactions" items={reactions} onRoll={onRoll} onRollFormula={onRollFormula} beastName={b.name} /> : null}
     </Box>
+  );
+}
+
+// The list a creature is picked from (Wild Shape's forms, Wild Companion's
+// familiars): its rows (BeastPickerRow) in a well that scrolls once it is
+// taller than PICKER_HEIGHT, or `emptyText` in their place.
+const PICKER_HEIGHT = 260;
+export function BeastPickerList({ emptyText, children }) {
+  const rows = Children.toArray(children);
+  return (
+    <ScrollWell maxHeight={PICKER_HEIGHT} sx={{ p: 0.5 }}>
+      {rows.length
+        ? <Stack spacing={0.5}>{rows}</Stack>
+        : <EmptyLine inList>{emptyText}</EmptyLine>}
+    </ScrollWell>
   );
 }
 
