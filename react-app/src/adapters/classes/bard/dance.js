@@ -10,7 +10,7 @@ registerSubclassAdapter("Bard_Dance", function (cls, lv, specs) {});
 registerSubclassSheetActions("Bard_Dance", [
   { name: "Agile Strikes",       cat: "attack",   minLevel: 3 },
   { name: "Inspiring Movement",  cat: "reaction", minLevel: 6 },
-  { name: "Tandem Footwork",     cat: "bonus",    minLevel: 6 },
+  { name: "Tandem Footwork",     cat: "special",    minLevel: 6 },
 ]);
 
 // Dazzling Footwork (XPHB 2024), while wearing no armor and wielding no

@@ -19,7 +19,7 @@ registerSubclassSheetActions("Ranger_Winter Walker", [
   },
   {
     "name": "Frozen Haunt",
-    "cat": "action",
+    "cat": "special",
     "resKey": "winter_walker_haunt",
     "minLevel": 15
   }

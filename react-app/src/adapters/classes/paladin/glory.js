@@ -11,7 +11,7 @@ export default function install(registry, context = {}) {
 registerSubclassAdapter("Paladin_Glory", function (cls, lv, specs) {});
 
 registerSubclassSheetActions("Paladin_Glory", [
-  { name: "Inspiring Smite", cat: "bonus", resKey: "paladin_channel_div" },
+  { name: "Inspiring Smite", cat: "special", resKey: "paladin_channel_div" },
   { name: "Peerless Athlete", cat: "bonus", resKey: "paladin_channel_div" },
   { name: "Glorious Defense", cat: "reaction", resKey: "glory_glorious_defense", minLevel: 15 },
   { name: "Living Legend", cat: "bonus", resKey: "glory_living_legend", minLevel: 20 },

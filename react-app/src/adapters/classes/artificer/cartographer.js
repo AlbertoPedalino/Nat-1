@@ -42,7 +42,7 @@ registerSubclassSheetActions("Artificer_Cartographer", [
   },
   {
     "name": "Superior Atlas",
-    "cat": "action",
+    "cat": "special",
     "resKey": "superior_atlas_path",
     "minLevel": 15
   }

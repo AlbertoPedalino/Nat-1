@@ -34,7 +34,7 @@ export default function install(registry, context = {}) {
 
   registerSubclassSheetActions("Bard_Moon", [
     { name: "Moon's Inspiration", cat: "bonus", minLevel: 3 },
-    { name: "Blessing of Moonlight", cat: "action", resKey: "moon_blessing", minLevel: 6,
+    { name: "Blessing of Moonlight", cat: "special", resKey: "moon_blessing", minLevel: 6,
       rollers: [{ kind: 'heal', formula: "2d4" }] },
   ]);
 

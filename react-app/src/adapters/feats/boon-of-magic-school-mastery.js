@@ -4,7 +4,7 @@ export default function install(registry, context = {}) {
   installFeatAdapter(registry, context, {
     name: 'Boon of Magic School Mastery',
     actions: [
-      { name: 'Rote Casting', cat: 'action',  },
+      { name: 'Rote Casting', cat: 'special',  },
       { name: 'Signature Arcanum', cat: 'special',  },
     ],
   });

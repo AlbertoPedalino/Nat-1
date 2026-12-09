@@ -11,7 +11,7 @@ export default function install(registry, context = {}) {
 registerSubclassAdapter("Bard_Glamour", function (cls, lv, specs) {});
 
 registerSubclassSheetActions("Bard_Glamour", [
-  { name: "Beguiling Magic", cat: "bonus", resKey: "glamour_beguiling", minLevel: 3 },
+  { name: "Beguiling Magic", cat: "special", resKey: "glamour_beguiling", minLevel: 3 },
   { name: "Mantle of Inspiration", cat: "bonus", minLevel: 3 },
   { name: "Mantle of Majesty", cat: "bonus", resKey: "glamour_majesty", minLevel: 6 },
   { name: "Unbreakable Majesty", cat: "bonus", resKey: "glamour_unbreakable", minLevel: 14 },

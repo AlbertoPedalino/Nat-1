@@ -1,4 +1,6 @@
 import { createAdapterBindings } from '../../adapterBindings.js';
+import { finalAbilityModifier } from '../../../shared/character/progression/abilityScores.js';
+import { withModifier } from '../../../shared/ui/numberFormat.js';
 
 export default function install(registry, context = {}) {
   const {
@@ -18,11 +20,13 @@ export default function install(registry, context = {}) {
       cat: 'bonus',
       minLevel: 3,
     },
+    // Hungering Might: once per turn, a hit while transformed and Bloodied
+    // heals 1d10 + WIS. Its Constitution save bonus stays in the feature text.
     {
-      name: 'Fortifying Soul',
-      cat: 'action',
-      resKey: 'hollow_fortify',
+      name: 'Hungering Might',
+      cat: 'attack',
       minLevel: 7,
+      rollers: [{ kind: 'heal', formula: ({ character }) => withModifier('1d10', finalAbilityModifier(character, 'wis')) }],
     },
     {
       name: 'Persistent Wrath',
@@ -33,13 +37,6 @@ export default function install(registry, context = {}) {
   ]);
 
   registerSubclassSheetResources('Ranger_Hollow Warden', [
-    {
-      key: 'hollow_fortify',
-      name: 'Fortifying Soul',
-      recharge: 'LR',
-      minLevel: 7,
-      max: 1,
-    },
     {
       key: 'hollow_persist',
       name: 'Persistent Wrath',

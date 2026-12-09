@@ -17,7 +17,7 @@ registerSubclassSheetActions("Sorcerer_Aberrant", [
   },
   {
     "name": "Psionic Sorcery",
-    "cat": "bonus",
+    "cat": "special",
     "resKey": "sorc_pts",
     "minLevel": 6
   },

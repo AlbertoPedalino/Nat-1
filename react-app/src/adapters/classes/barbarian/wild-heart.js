@@ -23,7 +23,7 @@ registerSubclassAdapter("Barbarian_Wild Heart", function (cls, lv, specs) {
 registerSubclassSheetActions("Barbarian_Wild Heart", [
   {
     name: "Animal Speaker",
-    cat: "action",
+    cat: "special",
     minLevel: 3
   },
   {
@@ -33,7 +33,7 @@ registerSubclassSheetActions("Barbarian_Wild Heart", [
   },
   {
     name: "Nature Speaker",
-    cat: "action",
+    cat: "special",
     minLevel: 10
   },
   {
