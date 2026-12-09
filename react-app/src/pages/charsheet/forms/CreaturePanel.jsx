@@ -17,11 +17,13 @@ import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 //    it otherwise: Wild Shape's revert).
 // 2. Choices: `choices` (forms, types, the slot, how it is paid), closed by
 //    `action` ({ label, onClick, disabled, note, warn }: Summon, Activate)
-//    and the note under it (what it spends).
+//    and the note under it (what it spends). Where every choice carries its
+//    own button (a list of beasts), the action is the note alone.
 // 3. On the field: `hp`, the CreatureHpBox's props; `hp.children` is what
 //    brings it back at 0 HP (a Revive).
 // 4. The stat block: `children` (BeastStatBlock, or a cannon's boards).
-// 5. Rules: `rules` (RuleLines, or a feature's own summary), then `note`.
+// 5. Rules: `rules` (RuleLines, or a feature's own summary), then `note`:
+//    the numbers it uses (attack, save DC), never a rule.
 //
 // While it loads, `status` (detailStatus) stands in for all of it.
 export default function CreaturePanel({
@@ -70,9 +72,11 @@ export default function CreaturePanel({
 export function PanelAction({ label, onClick, disabled = false, note, warn = false, sx }) {
   return (
     <Box sx={sx}>
-      <Button fullWidth size="small" variant="outlined" disabled={disabled} onClick={onClick} sx={creatureActionButtonSx}>
-        {label}
-      </Button>
+      {label ? (
+        <Button fullWidth size="small" variant="outlined" disabled={disabled} onClick={onClick} sx={creatureActionButtonSx}>
+          {label}
+        </Button>
+      ) : null}
       {note ? <DetailNote warn={warn}>{note}</DetailNote> : null}
     </Box>
   );

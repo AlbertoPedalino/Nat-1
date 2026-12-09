@@ -490,7 +490,9 @@ pieces; Primal Companion is a complete example:
    frame, its parts always in this order and left out when empty: header
    (name, what it scales with, Dismiss), choices closed by the `action`
    (`PanelAction`: Summon, Activate, Revive), HP, the stat block (or the
-   object's boards), rules (`RuleLines`) and a note; each choice a
+   object's boards), rules (`RuleLines`) and a note (the numbers it uses,
+   never a rule); what an action spends is the action's note, also where
+   each row of a list has its own button; each choice a
    `CreatureOptionRow` (label, value, options). A feature's panel only
    works out its data. Creature panels reuse
    `useSummonedCreatureRecords`, `useCreatureRolls` and `BeastStatBlock.jsx`;

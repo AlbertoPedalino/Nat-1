@@ -4,7 +4,7 @@ import { useSheetActions } from '../state/SheetActionsContext.jsx';
 import { useCharacterPatch } from './useCharacterPatch.js';
 import { beastSummary, findBeast, parseBeastRef } from '../../../shared/character/forms/beasts.js';
 import { BeastStatBlock, BeastPickerRow } from './BeastStatBlock.jsx';
-import CreaturePanel from './CreaturePanel.jsx';
+import CreaturePanel, { RuleLines } from './CreaturePanel.jsx';
 import { useBeastsDb, useFeatureForms } from './useBeastsDb.js';
 import {
   getActiveWildShape,
@@ -15,7 +15,7 @@ import { featureFormSnapshot, wildShapeTempHp } from '../../../shared/character/
 import { classLevel, hasClassFeature } from '../../../shared/character/progression/classLevel.js';
 import { UI_COLORS } from '../../../shared/ui/colors.js';
 import { baseChoiceKey } from '../../../shared/character/progression/choiceUtils.js';
-import { DetailNote } from '../layout/DetailPanel.jsx';
+import EmptyLine from '../../../shared/ui/EmptyLine.jsx';
 import { tempHpAfter } from '../../../shared/character/combat/vitals.js';
 import { filterByBooks } from '../../../shared/content/booksView.js';
 
@@ -84,7 +84,7 @@ export default function WildShapePanel({ action, character, sheet, resources, on
         meta="Wild Shape"
         onDismiss={revert}
         dismissLabel="Revert to normal form"
-        note="Your own HP, INT/WIS/CHA, features and proficiencies are kept; saves & skills use the higher of your bonus or the form's."
+        rules={<RuleLines rules={WILD_SHAPE_RULES} />}
       >
         {b.tempHpGrant != null
           ? <BeastStatBlock b={b} typeLabel="Wild Shape form" hpLabel="Temp HP" showCr={false} />
@@ -100,9 +100,7 @@ export default function WildShapePanel({ action, character, sheet, resources, on
       choices={(
         <>
           {!forms.length && !extraForms.length ? (
-            <DetailNote sx={{ mt: 0 }}>
-              No forms chosen yet — pick beasts in the character builder (Class Choices → Wild Shape).
-            </DetailNote>
+            <EmptyLine>No forms chosen yet — pick beasts in the character builder (Class Choices → Wild Shape).</EmptyLine>
           ) : (
             <Stack spacing={0.5}>
               {forms.map(({ ref, beast, parsed }) => (
@@ -136,16 +134,21 @@ export default function WildShapePanel({ action, character, sheet, resources, on
               ))}
             </Stack>
           )}
-          {lv >= 2 ? (
-            <DetailNote warn={usesLeft <= 0}>
-              {usesLeft <= 0
-                ? 'No Wild Shape uses left — finish a Short or Long Rest.'
-                : `Transform spends one Wild Shape use (${usesLeft} left).`}
-            </DetailNote>
-          ) : null}
         </>
       )}
+      action={lv >= 2 ? {
+        warn: usesLeft <= 0,
+        note: usesLeft <= 0
+          ? 'No Wild Shape uses left — finish a Short or Long Rest.'
+          : `Transform spends one Wild Shape use (${usesLeft} left).`,
+      } : null}
+      rules={<RuleLines rules={WILD_SHAPE_RULES} />}
     />
   );
 }
+
+// What a druid keeps in a beast's shape (XPHB Wild Shape).
+const WILD_SHAPE_RULES = [
+  { title: 'Kept', text: "Your own HP, INT/WIS/CHA, features and proficiencies; saves and skills use the higher of your bonus or the form's." },
+];
 

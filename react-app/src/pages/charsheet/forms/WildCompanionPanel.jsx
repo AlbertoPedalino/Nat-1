@@ -17,7 +17,7 @@ import {
   summonWildCompanionPatch,
   dismissWildCompanionPatch,
 } from '../../../shared/character/forms/wildCompanionForm.js';
-import { DetailNote } from '../layout/DetailPanel.jsx';
+import { LoadingLine } from '../../../shared/ui/LoadStatus.jsx';
 import { filterByBooks } from '../../../shared/content/booksView.js';
 import EmptyLine from '../../../shared/ui/EmptyLine.jsx';
 import { useCostMode } from './useCostMode.js';
@@ -109,7 +109,7 @@ export default function WildCompanionPanel({ character, sheet, resources, onResC
             sx={{ mb: 0.5 }}
           />
           {!familiars.length ? (
-            <DetailNote sx={{ mt: 0 }}>Loading beasts…</DetailNote>
+            <LoadingLine label="Loading beasts…" />
           ) : (
             <ScrollWell maxHeight={260} sx={{ p: 0.5 }}>
               <Stack spacing={0.5}>
@@ -130,13 +130,14 @@ export default function WildCompanionPanel({ character, sheet, resources, onResC
               </Stack>
             </ScrollWell>
           )}
-          <DetailNote warn={!canSummon}>
-            {!canSummon
-              ? 'No Wild Shape uses or spell slots left — finish a rest.'
-              : `Summoning spends ${cost === 'slot' ? `a level ${slotLevel} spell slot` : 'one Wild Shape use'}.`}
-          </DetailNote>
         </>
       )}
+      action={{
+        warn: !canSummon,
+        note: !canSummon
+          ? 'No Wild Shape uses or spell slots left — finish a rest.'
+          : `Summoning spends ${cost === 'slot' ? `a level ${slotLevel} spell slot` : 'one Wild Shape use'}.`,
+      }}
       rules={<RuleLines rules={FAMILIAR_RULES} />}
     />
   );
