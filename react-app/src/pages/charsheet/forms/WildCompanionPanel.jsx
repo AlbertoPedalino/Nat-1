@@ -1,18 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Button, Stack } from '@mui/material';
+import { Stack } from '@mui/material';
 import ScrollWell from '../../../shared/ui/ScrollWell.jsx';
 import { useCharacterPatch } from './useCharacterPatch.js';
 import SearchField from '../../../shared/ui/SearchField.jsx';
 import { filterOptions } from '../../../shared/content/searchText.js';
 import { beastSummary, findFamiliarBeasts } from '../../../shared/character/forms/beasts.js';
 import { WILD_SHAPE_RESOURCE_KEY } from '../../../shared/character/forms/wildShapeForm.js';
-import {
-  BeastTitle,
-  BeastStatBlock,
-  BeastPickerRow,
-  dismissButtonSx,
-} from './BeastStatBlock.jsx';
-import CreatureHpBox from './CreatureHpBox.jsx';
+import { BeastStatBlock, BeastPickerRow } from './BeastStatBlock.jsx';
+import CreaturePanel, { RuleLines } from './CreaturePanel.jsx';
 import { useBeastsDb } from './useBeastsDb.js';
 import { useCreatureRolls } from './useCreatureRolls.js';
 import {
@@ -22,12 +17,11 @@ import {
   summonWildCompanionPatch,
   dismissWildCompanionPatch,
 } from '../../../shared/character/forms/wildCompanionForm.js';
-import DetailPanel, { DetailNote } from '../layout/DetailPanel.jsx';
+import { DetailNote } from '../layout/DetailPanel.jsx';
 import { filterByBooks } from '../../../shared/content/booksView.js';
 import EmptyLine from '../../../shared/ui/EmptyLine.jsx';
 import { useCostMode } from './useCostMode.js';
 import CostModeToggle from './CostModeToggle.jsx';
-import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 
 // Sheet panel for the Druid's Wild Companion (XPHB 2024). Casts Find Familiar by
 // expending either a Wild Shape use or a spell slot: pick any Beast of CR 0 to
@@ -78,73 +72,80 @@ export default function WildCompanionPanel({ character, sheet, resources, onResC
     const b = active.beast;
     const hp = getWildCompanionHp(character);
     return (
-      <DetailPanel
-        icon={GAME_ICONS.beast}
-        title="Familiar —"
-        titleNode={<BeastTitle name={b.name} source={b.source} />}
-        aside={(
-          <Button size="small" variant="outlined" onClick={dismiss} sx={dismissButtonSx}>
-            Dismiss familiar
-          </Button>
-        )}
+      <CreaturePanel
+        creature={b}
+        meta="Familiar · Fey"
+        onDismiss={dismiss}
+        hp={hp ? {
+          current: hp.current,
+          max: hp.max,
+          onDelta: applyHpDelta,
+          plusLabel: 'Heal familiar',
+          minusLabel: 'Damage familiar',
+          stateLabel: 'down',
+        } : null}
+        rules={<RuleLines rules={FAMILIAR_RULES} />}
       >
-        {hp ? (
-          <CreatureHpBox
-            current={hp.current}
-            max={hp.max}
-            onDelta={applyHpDelta}
-            plusLabel="Heal familiar"
-            minusLabel="Damage familiar"
-            stateLabel="down"
-          />
-        ) : null}
         <BeastStatBlock b={b} typeLabel="Fey" hpLabel="HP" onRoll={rollCheck} onRollFormula={rollFormulaToast} />
-        <DetailNote>
-          A Fey spirit; rolls its own Initiative and acts on its own turn. It can't attack, but takes other actions normally. Vanishes when you finish a Long Rest.
-        </DetailNote>
-      </DetailPanel>
+      </CreaturePanel>
     );
   }
 
+  // Choosing: how it is paid, then the beasts to summon, each with its own
+  // Summon (the list is the choice and the action at once).
   return (
-    <DetailPanel icon={GAME_ICONS.beast} title="Summon Familiar — CR 0 Beast">
-      <CostModeToggle costMode={costMode} useLabel="Wild Shape" sx={{ mb: 0.5 }} />
-      <SearchField
-        value={query}
-        onChange={setQuery}
-        placeholder="Search beasts…"
-        stopPropagation
-        density="compact"
-        sx={{ mb: 0.5 }}
-      />
-      {!familiars.length ? (
-        <DetailNote sx={{ mt: 0 }}>Loading beasts…</DetailNote>
-      ) : (
-        <ScrollWell maxHeight={260} sx={{ p: 0.5 }}>
-          <Stack spacing={0.5}>
-            {visible.map((beast) => (
-              <BeastPickerRow
-                key={`${beast.name}|${beast.source}`}
-                beast={beast}
-                name={beast.name}
-                source={beast.source}
-                summary={beastSummary(beast)}
-                actionLabel="Summon"
-                onAction={() => summon(beast)}
-                actionDisabled={!canSummon}
-                typeLabel="Fey"
-              />
-            ))}
-            {!visible.length ? <EmptyLine>No matches.</EmptyLine> : null}
-          </Stack>
-        </ScrollWell>
+    <CreaturePanel
+      title="Familiar"
+      meta="CR 0 Beast · Fey"
+      choices={(
+        <>
+          <CostModeToggle costMode={costMode} useLabel="Wild Shape" sx={{ mb: 0.5 }} />
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            placeholder="Search beasts…"
+            stopPropagation
+            density="compact"
+            sx={{ mb: 0.5 }}
+          />
+          {!familiars.length ? (
+            <DetailNote sx={{ mt: 0 }}>Loading beasts…</DetailNote>
+          ) : (
+            <ScrollWell maxHeight={260} sx={{ p: 0.5 }}>
+              <Stack spacing={0.5}>
+                {visible.map((beast) => (
+                  <BeastPickerRow
+                    key={`${beast.name}|${beast.source}`}
+                    beast={beast}
+                    name={beast.name}
+                    source={beast.source}
+                    summary={beastSummary(beast)}
+                    actionLabel="Summon"
+                    onAction={() => summon(beast)}
+                    actionDisabled={!canSummon}
+                    typeLabel="Fey"
+                  />
+                ))}
+                {!visible.length ? <EmptyLine>No matches.</EmptyLine> : null}
+              </Stack>
+            </ScrollWell>
+          )}
+          <DetailNote warn={!canSummon}>
+            {!canSummon
+              ? 'No Wild Shape uses or spell slots left — finish a rest.'
+              : `Summoning spends ${cost === 'slot' ? `a level ${slotLevel} spell slot` : 'one Wild Shape use'}.`}
+          </DetailNote>
+        </>
       )}
-      <DetailNote warn={!canSummon}>
-        {!canSummon
-          ? 'No Wild Shape uses or spell slots left — finish a rest.'
-          : `Summoning spends ${cost === 'slot' ? `a level ${slotLevel} spell slot` : 'one Wild Shape use'}; the familiar is Fey and lasts until a Long Rest.`}
-      </DetailNote>
-    </DetailPanel>
+      rules={<RuleLines rules={FAMILIAR_RULES} />}
+    />
   );
 }
+
+// Find Familiar as Wild Companion casts it (XPHB).
+const FAMILIAR_RULES = [
+  { title: 'Fey spirit', text: "Rolls its own Initiative and acts on its own turn. It can't attack, but takes other actions normally." },
+  { title: 'Vanishes', text: 'When you finish a Long Rest.' },
+];
+
 

@@ -484,7 +484,13 @@ pieces; Primal Companion is a complete example:
    receives `{ action, character, sheet, resources, onResChange, resMax }`,
    saves its module's patches with `useCharacterPatch()` (forms/), and spends slots with
    `shared/character/spells/spellSlots.js` (`consumeSlot`,
-   `lowestAvailableSlotLevel`). Creature panels reuse
+   `lowestAvailableSlotLevel`). A creature's panel (or an object's in a
+   creature's place: the Eldritch Cannon) is a `CreaturePanel.jsx`: one
+   frame, its parts always in this order and left out when empty: header
+   (name, what it scales with, Dismiss), choices closed by the `action`
+   (`PanelAction`: Summon, Activate, Revive), HP, the stat block (or the
+   object's boards), rules (`RuleLines`) and a note. A feature's panel only
+   works out its data. Creature panels reuse
    `useSummonedCreatureRecords`, `useCreatureRolls` and `BeastStatBlock.jsx`;
    a creature's HP is shown with `CreatureHpBox.jsx` and clamped and stored
    (null = full) with `shared/character/forms/creatureHp.js`. A creature a

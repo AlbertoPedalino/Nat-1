@@ -3,7 +3,8 @@ import { Box, Button, Stack, Typography } from '@mui/material';
 import { useSheetActions } from '../state/SheetActionsContext.jsx';
 import ACDisplay from '../stats/ACDisplay.jsx';
 import DefensesPanel from '../stats/DefensesPanel.jsx';
-import { creatureActionButtonSx, dismissButtonSx } from './BeastStatBlock.jsx';
+import { dismissButtonSx } from './BeastStatBlock.jsx';
+import CreaturePanel from './CreaturePanel.jsx';
 import CreatureHpBox from './CreatureHpBox.jsx';
 import { useCharacterPatch } from './useCharacterPatch.js';
 import { ACTION_COLORS } from '../../../shared/ui/entityColors.js';
@@ -26,20 +27,19 @@ import { SIZE_NAMES } from '../../../shared/content/rulesVocabulary.js';
 import { spellcastingNumbers } from '../../../shared/character/spells/spellcastingNumbers.js';
 import { CannonRulesSummary, CannonActionRow } from './EldritchCannonParts.jsx';
 import { clampCreatureHp, currentCreatureHp } from '../../../shared/character/forms/creatureHp.js';
-import DetailPanel, { DetailNote, detailTitleSx } from '../layout/DetailPanel.jsx';
+import { detailTitleSx } from '../layout/DetailPanel.jsx';
 import { TEXT_STYLES } from '../../../shared/ui/textStyles.js';
 import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
 import { useCostMode } from './useCostMode.js';
 import CostModeToggle from './CostModeToggle.jsx';
 import { INK_EDGE } from '../../../shared/ui/shadows.js';
 
-// Sheet panel for the Artillerist's Eldritch Cannon (EFA 2024). Mirrors the
-// Wild Shape / Wild Companion panels: an "Activate" control creates a cannon
-// (spending the Long Rest use or a spell slot), and each active cannon renders a
-// board with an editable HP pool (styled like the sheet HP block) and its firing
-// options — Flamethrower / Force Ballista / Protector (Bonus Action) plus, from
-// level 9, Detonate (Reaction). Each row is tinted by the action-economy colour
-// of its type, not an arbitrary hue.
+// Sheet panel for the Artillerist's Eldritch Cannon (EFA 2024), in the
+// creature panels' frame (CreaturePanel): "Activate" creates a cannon
+// (spending the Long Rest use or a spell slot), and each active cannon has a
+// board with its HP, AC and defenses, and its firing options — Flamethrower /
+// Force Ballista / Protector (Bonus Action) plus, from level 9, Detonate
+// (Reaction), each row tinted by the action-economy colour of its type.
 
 // The cannon's defenses, as the character's Defenses box lists them.
 const CANNON_DEFENSES = CANNON_DAMAGE_IMMUNITIES.map((type) => ({ kind: 'Immune', type }));
@@ -123,16 +123,34 @@ export default function EldritchCannonPanel({ action, character, sheet, resource
     patchCharacter((prev) => updateCannonHpPatch(prev, index, next));
   };
 
+  // An object, not a creature: the creature panel's frame with no stat
+  // block; its fourth part is a board for each active cannon (its HP, AC,
+  // defenses and firing options).
   return (
-    <DetailPanel title="Eldritch Cannon" meta={`${cannons.length}/${capacity} active`}>
-
-      <CannonRulesSummary maxHp={maxHp} level={lv} />
-
-      {/* Active cannon boards */}
-      <Stack spacing={0.75}>
-        {cannons.map((cannon, index) => {
-          const cur = currentCreatureHp(cannon?.hpCurrent, maxHp);
-          return (
+    <CreaturePanel
+      icon={null}
+      title="Eldritch Cannon"
+      meta={`${cannons.length}/${capacity} active`}
+      choices={canAddMore ? (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap', mb: 0.5 }}>
+          <ChoiceToggle size="xs" stopPropagation value={size} onChange={setSize} options={[{ value: 'S', label: 'Small' }, { value: 'T', label: 'Tiny' }]} />
+          <CostModeToggle costMode={costMode} useLabel="Use" slotLabel="Slot" size="xs" />
+        </Box>
+      ) : null}
+      action={canAddMore ? {
+        label: 'Activate Cannon',
+        onClick: activate,
+        disabled: !canCreate,
+        warn: !canCreate,
+        note: !canCreate
+          ? 'No Long Rest use left and no spell slot to expend — finish a rest.'
+          : `Creating spends ${cost === 'slot' ? `a level ${slotLevel} spell slot` : 'the 1/Long Rest use'}.`,
+      } : null}
+      rules={<CannonRulesSummary maxHp={maxHp} level={lv} />}
+    >
+      {cannons.length ? (
+        <Stack spacing={0.75} sx={{ mb: 0.75 }}>
+          {cannons.map((cannon, index) => (
             <Box key={index} sx={cannonBoardSx}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <Typography sx={{ ...detailTitleSx, fontSize: FONT_SIZES.xs }}>
@@ -147,14 +165,8 @@ export default function EldritchCannonPanel({ action, character, sheet, resource
                   Dismiss
                 </Button>
               </Box>
-              <Box sx={cannonDefenseSx}>
-                <ACDisplay value={CANNON_AC} />
-                <DefensesPanel items={CANNON_DEFENSES} sx={{ flex: 1, minWidth: 140 }} />
-              </Box>
-
-              {/* HP editor — the shared creature HP box (readout + heal/damage stepper) */}
               <CreatureHpBox
-                current={cur}
+                current={currentCreatureHp(cannon?.hpCurrent, maxHp)}
                 max={maxHp}
                 onDelta={(d) => applyHp(index, d)}
                 plusLabel="Repair cannon"
@@ -162,7 +174,10 @@ export default function EldritchCannonPanel({ action, character, sheet, resource
                 stateLabel="destroyed"
                 sx={{ mb: 0 }}
               />
-
+              <Box sx={cannonDefenseSx}>
+                <ACDisplay value={CANNON_AC} />
+                <DefensesPanel items={CANNON_DEFENSES} sx={{ flex: 1, minWidth: 140 }} />
+              </Box>
               {/* Firing options grouped by action economy */}
               {['bonus', 'reaction'].map((cat) => {
                 const group = firingModes.filter((m) => m.cat === cat);
@@ -187,35 +202,10 @@ export default function EldritchCannonPanel({ action, character, sheet, resource
                 );
               })}
             </Box>
-          );
-        })}
-      </Stack>
-
-      {/* Activation control */}
-      {canAddMore ? (
-        <Box sx={{ mt: cannons.length ? 0.75 : 0 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap', mb: 0.5 }}>
-            <ChoiceToggle size="xs" stopPropagation value={size} onChange={setSize} options={[{ value: 'S', label: 'Small' }, { value: 'T', label: 'Tiny' }]} />
-            <CostModeToggle costMode={costMode} useLabel="Use" slotLabel="Slot" size="xs" />
-          </Box>
-          <Button
-            fullWidth
-            size="small"
-            variant="outlined"
-            disabled={!canCreate}
-            onClick={activate}
-            sx={creatureActionButtonSx}
-          >
-            Activate Cannon
-          </Button>
-          <DetailNote warn={!canCreate}>
-            {!canCreate
-              ? 'No Long Rest use left and no spell slot to expend — finish a rest.'
-              : `Creating spends ${cost === 'slot' ? `a level ${slotLevel} spell slot` : 'the 1/Long Rest use'}.`}
-          </DetailNote>
-        </Box>
+          ))}
+        </Stack>
       ) : null}
-    </DetailPanel>
+    </CreaturePanel>
   );
 }
 

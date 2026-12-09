@@ -13,18 +13,17 @@ import { dismissSummonPatch, getSummon, setSummonHpPatch, summonPatch } from '..
 import { useCharacterPatch } from './useCharacterPatch.js';
 import { useSummonedCreatureRecords } from './useSummonedCreatureRecords.js';
 import { useCreatureRolls } from './useCreatureRolls.js';
-import { BeastTitle, BeastStatBlock, CreatureOptionRow, creatureActionButtonSx, dismissButtonSx } from './BeastStatBlock.jsx';
-import CreatureHpBox from './CreatureHpBox.jsx';
+import { BeastStatBlock, CreatureOptionRow } from './BeastStatBlock.jsx';
+import CreaturePanel from './CreaturePanel.jsx';
 import { signed } from '../../../shared/ui/numberFormat.js';
 import { capitalize } from '../../../shared/ui/textCase.js';
 import { UI_COLORS, uiAlpha, OPACITY } from '../../../shared/ui/colors.js';
 import { tintedSurfaceSx } from '../../../shared/ui/surfaces.js';
 import { spellcastingNumbers } from '../../../shared/character/spells/spellcastingNumbers.js';
 import { FONT_SIZES, LINE_HEIGHTS } from '../../../shared/ui/fonts.js';
-import DetailPanel, { DetailNote, detailStatus } from '../layout/DetailPanel.jsx';
+import { detailStatus } from '../layout/DetailPanel.jsx';
 import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
 import SelectField from '../../../shared/ui/SelectField.jsx';
-import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 
 function variantToken(name) {
   return String(name || '').match(/\(([^)]+)\)\s*$/)?.[1] || String(name || '');
@@ -120,7 +119,7 @@ export default function SummonedCreaturePanel({
   const panelStatus = detailStatus(status, creature);
   if (panelStatus) {
     return (
-      <DetailPanel
+      <CreaturePanel
         status={panelStatus}
         loadingLabel="Loading summoned statblock…"
         unavailableText="Summoned statblock unavailable."
@@ -140,26 +139,12 @@ export default function SummonedCreaturePanel({
     const now = getSummon(prev, config.name);
     return now ? setSummonHpPatch(prev, config.name, currentCreatureHp(now.hpCurrent, maxHp) + delta, maxHp) : null;
   });
+  // A tracked summon on the field shows itself as it was summoned: its
+  // choices are made, and casting again replaces it.
   const choosing = !summoned;
-  return (
-    <DetailPanel
-      icon={GAME_ICONS.beast}
-      titleNode={<BeastTitle name={creature.name} source={creature.source} />}
-      aside={summoned ? (
-        <Button size="small" variant="outlined" onClick={dismiss} sx={dismissButtonSx}>Dismiss</Button>
-      ) : null}
-    >
-      {summoned ? (
-        <CreatureHpBox
-          current={currentCreatureHp(summoned.hpCurrent, maxHp)}
-          max={maxHp}
-          onDelta={applyHp}
-          plusLabel={`Heal ${config.name}`}
-          minusLabel={`Damage ${config.name}`}
-          stateLabel="gone"
-        />
-      ) : null}
-      {choosing && versions.length > 1 ? (
+  const choices = choosing ? (
+    <>
+      {versions.length > 1 ? (
         <CreatureOptionRow label="Form">
           <ChoiceToggle
             size="xs"
@@ -171,7 +156,7 @@ export default function SummonedCreaturePanel({
           />
         </CreatureOptionRow>
       ) : null}
-      {choosing && creatureTypeChoices.length > 1 ? (
+      {creatureTypeChoices.length > 1 ? (
         <CreatureOptionRow label="Creature Type">
           <ChoiceToggle
             size="xs"
@@ -183,7 +168,7 @@ export default function SummonedCreaturePanel({
           />
         </CreatureOptionRow>
       ) : null}
-      {choosing && !config.levelClass && config.minimumSpellLevel ? (
+      {!config.levelClass && config.minimumSpellLevel ? (
         <SelectField
           label="Spell Slot"
           value={resolvedSpellLevel}
@@ -197,11 +182,25 @@ export default function SummonedCreaturePanel({
           sx={{ mb: 0.75, minWidth: 130 }}
         />
       ) : null}
-      {config.tracked && choosing ? (
-        <Button fullWidth size="small" variant="outlined" onClick={summon} sx={{ ...creatureActionButtonSx, mb: 0.75 }}>
-          Summon (level {resolvedSpellLevel} slot)
-        </Button>
-      ) : null}
+    </>
+  ) : null;
+  return (
+    <CreaturePanel
+      creature={creature}
+      meta={config.levelClass ? `${config.levelClass} ${resolvedClassLevel}` : `Level ${resolvedSpellLevel} slot`}
+      onDismiss={summoned ? dismiss : null}
+      choices={choices}
+      action={config.tracked && choosing ? { label: `Summon (level ${resolvedSpellLevel} slot)`, onClick: summon } : null}
+      hp={summoned ? {
+        current: currentCreatureHp(summoned.hpCurrent, maxHp),
+        max: maxHp,
+        onDelta: applyHp,
+        plusLabel: `Heal ${config.name}`,
+        minusLabel: `Damage ${config.name}`,
+        stateLabel: 'gone',
+      } : null}
+      note={`Attack ${signed(resolvedAttack)}; save DC ${resolvedDc}.`}
+    >
       <BeastStatBlock
         b={creature}
         typeLabel={capitalize(creature.type || 'Creature')}
@@ -210,13 +209,7 @@ export default function SummonedCreaturePanel({
         onRollFormula={rollFormulaToast}
         bonusActionAccessory={divinePowerAccessory}
       />
-      <DetailNote>
-        {config.levelClass
-          ? `Scaled for ${config.levelClass} level ${resolvedClassLevel}.`
-          : `Scaled for a level ${resolvedSpellLevel} spell slot.`}
-        {' '}Attack {signed(resolvedAttack)}; save DC {resolvedDc}.
-      </DetailNote>
-    </DetailPanel>
+    </CreaturePanel>
   );
 }
 

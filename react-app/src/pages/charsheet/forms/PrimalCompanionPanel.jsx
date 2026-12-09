@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { Box, Button, Typography } from '@mui/material';
 import { useSheetActions } from '../state/SheetActionsContext.jsx';
 import { getPB } from '../../../shared/character/sheet/sheetStats.js';
 import { getSpellSlots } from '../../../shared/character/spells/spellcasting.js';
@@ -27,17 +26,14 @@ import {
   summonPrimalBeastPatch,
 } from '../../../shared/character/forms/primalCompanionForm.js';
 import { currentCreatureHp } from '../../../shared/character/forms/creatureHp.js';
-import { BeastTitle, BeastStatBlock, CreatureOptionRow, creatureActionButtonSx, subSx } from './BeastStatBlock.jsx';
-import CreatureHpBox from './CreatureHpBox.jsx';
+import { BeastStatBlock, CreatureOptionRow } from './BeastStatBlock.jsx';
+import CreaturePanel, { PanelAction, RuleLines } from './CreaturePanel.jsx';
 import { useCharacterPatch } from './useCharacterPatch.js';
 import { useSummonedCreatureRecords } from './useSummonedCreatureRecords.js';
 import { useCreatureRolls } from './useCreatureRolls.js';
-import { UI_COLORS } from '../../../shared/ui/colors.js';
 import { spellcastingNumbers } from '../../../shared/character/spells/spellcastingNumbers.js';
-import { FONT_WEIGHTS } from '../../../shared/ui/fonts.js';
-import DetailPanel, { DetailNote, detailStatus } from '../layout/DetailPanel.jsx';
+import { detailStatus } from '../layout/DetailPanel.jsx';
 import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
-import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 
 // Sheet panel for the Beast Master's Primal Companion (XPHB 2024), in the
 // family of the Eldritch Cannon and Wild Companion panels: pick the beast and
@@ -75,7 +71,6 @@ export default function PrimalCompanionPanel({ character, sheet }) {
   const regularSlots = useMemo(() => getSpellSlots(C)?.regular || [], [C]);
   const reviveSlot = lowestAvailableSlotLevel(regularSlots, sheet);
   const damageTypes = primalStrikeDamageTypes(companion.beast, rangerLevel);
-  const rules = companionRules(rangerLevel);
 
   const summon = (beastName) => patchCharacter?.((prev) => summonPrimalBeastPatch(prev, beastName, rangerLevel));
   const applyHp = (delta) => {
@@ -90,7 +85,7 @@ export default function PrimalCompanionPanel({ character, sheet }) {
   const panelStatus = detailStatus(status, creature);
   if (panelStatus) {
     return (
-      <DetailPanel
+      <CreaturePanel
         status={panelStatus}
         loadingLabel="Loading primal beast…"
         unavailableText="Primal beast stat block unavailable."
@@ -98,66 +93,59 @@ export default function PrimalCompanionPanel({ character, sheet }) {
     );
   }
 
+  // Always on the field: its choices stay (another beast after a Long Rest,
+  // the Beast's Strike damage type).
   return (
-    <DetailPanel
-      icon={GAME_ICONS.beast}
-      titleNode={<BeastTitle name={creature.name} source={creature.source} />}
+    <CreaturePanel
+      creature={creature}
       meta={`Ranger ${rangerLevel}`}
-    >
-
-      <CreatureOptionRow label="Beast">
-        <ChoiceToggle
-          size="xs"
-          wrap
-          stopPropagation
-          value={companion.beast}
-          onChange={summon}
-          options={PRIMAL_BEASTS.map((beast) => ({ value: beast.name, label: beast.short }))}
-        />
-      </CreatureOptionRow>
-
-      {damageTypes.length > 1 ? (
-        <CreatureOptionRow label="Beast's Strike damage">
-          <ChoiceToggle
-            size="xs"
-            wrap
-            stopPropagation
-            value={companion.damageType}
-            onChange={(type) => patchCharacter?.(setPrimalDamageTypePatch(companion, type))}
-            options={damageTypes.map((type) => ({ value: type, label: type }))}
+      choices={(
+        <>
+          <CreatureOptionRow label="Beast">
+            <ChoiceToggle
+              size="xs"
+              wrap
+              stopPropagation
+              value={companion.beast}
+              onChange={summon}
+              options={PRIMAL_BEASTS.map((beast) => ({ value: beast.name, label: beast.short }))}
+            />
+          </CreatureOptionRow>
+          {damageTypes.length > 1 ? (
+            <CreatureOptionRow label="Beast's Strike damage">
+              <ChoiceToggle
+                size="xs"
+                wrap
+                stopPropagation
+                value={companion.damageType}
+                onChange={(type) => patchCharacter?.(setPrimalDamageTypePatch(companion, type))}
+                options={damageTypes.map((type) => ({ value: type, label: type }))}
+              />
+            </CreatureOptionRow>
+          ) : null}
+        </>
+      )}
+      hp={{
+        current: currentHp,
+        max: maxHp,
+        onDelta: applyHp,
+        plusLabel: 'Heal beast',
+        minusLabel: 'Damage beast',
+        stateLabel: 'dead',
+        children: dead ? (
+          <PanelAction
+            label={reviveSlot ? `Revive (level ${reviveSlot} slot)` : 'Revive'}
+            onClick={revive}
+            disabled={!reviveSlot}
+            warn={!reviveSlot}
+            note={reviveSlot
+              ? 'Within an hour of its death: Magic action, touch it, expend a spell slot. It returns after 1 minute with all its HP.'
+              : 'No spell slot to expend — it can be summoned again after a Long Rest.'}
           />
-        </CreatureOptionRow>
-      ) : null}
-
-      <CreatureHpBox
-        current={currentHp}
-        max={maxHp}
-        onDelta={applyHp}
-        plusLabel="Heal beast"
-        minusLabel="Damage beast"
-        stateLabel="dead"
-      >
-        {dead ? (
-          <Box>
-            <Button
-              fullWidth
-              size="small"
-              variant="outlined"
-              disabled={!reviveSlot}
-              onClick={revive}
-              sx={creatureActionButtonSx}
-            >
-              {reviveSlot ? `Revive (level ${reviveSlot} slot)` : 'Revive'}
-            </Button>
-            <DetailNote warn={!reviveSlot}>
-              {reviveSlot
-                ? 'Within an hour of its death: Magic action, touch it, expend a spell slot. It returns after 1 minute with all its HP.'
-                : 'No spell slot to expend — it can be summoned again after a Long Rest.'}
-            </DetailNote>
-          </Box>
-        ) : null}
-      </CreatureHpBox>
-
+        ) : null,
+      }}
+      rules={<RuleLines rules={companionRules(rangerLevel)} />}
+    >
       <BeastStatBlock
         b={creature}
         typeLabel="Beast"
@@ -165,17 +153,7 @@ export default function PrimalCompanionPanel({ character, sheet }) {
         onRoll={rollCheck}
         onRollFormula={rollFormulaToast}
       />
-
-      {rules.length ? (
-        <Box sx={{ mt: 0.5 }}>
-          {rules.map((rule) => (
-            <Typography key={rule.title} sx={{ ...subSx, mt: 0.25 }}>
-              <Box component="span" sx={{ fontWeight: FONT_WEIGHTS.bold, color: UI_COLORS.accentText }}>{rule.title}.</Box> {rule.text}
-            </Typography>
-          ))}
-        </Box>
-      ) : null}
-    </DetailPanel>
+    </CreaturePanel>
   );
 }
 
