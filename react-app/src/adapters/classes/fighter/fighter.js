@@ -57,7 +57,7 @@ registerClassSheetActions("Fighter", [
   },
   {
     name: 'Action Surge',
-    cat: 'action',
+    cat: 'special',
     resKey: 'action_surge',
     minLevel: 2
   },
