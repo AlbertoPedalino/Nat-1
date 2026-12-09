@@ -1,10 +1,9 @@
 import { useCallback, useState } from 'react';
 import { Box, Typography, Tooltip } from '@mui/material';
 import { getInitiative, getPB } from '../../../shared/character/sheet/sheetStats.js';
-import { getArmorTrainingInfo } from '../../../shared/character/proficiency/proficiencyQueries.js';
 import { getInitiativeAdvantageFromEffects } from '../../../shared/character/sheet/effectBonuses.js';
 import { advantageVisual } from './advantageMark.jsx';
-import { computeBestArmorClass, getEquippedShield } from '../../../shared/character/combat/ac.js';
+import { sheetArmorClass } from '../../../shared/character/combat/ac.js';
 import {
   resolveInitiativeTriggeredResourceRecoveries,
 } from '../../../shared/character/combat/initiativeEffects.js';
@@ -74,14 +73,10 @@ export default function RightTop({ C, sheet, embedded = false, onRoll, onToggleC
   }, [C, resources, setResources, onShowToast, initMod]);
 
   const inv = sheet?.sheetInventory || [];
-  const equippedShield = getEquippedShield(C, inv);
   const profSets = useProficiencySets();
-  const shieldUnproficient = equippedShield ? !getArmorTrainingInfo(C, equippedShield, null, profSets).trained : false;
-  const shieldTrained = !shieldUnproficient;
-  const acResult = computeBestArmorClass(C, inv, shieldTrained);
-  const ac = acResult?.value ?? 10;
-  const acSource = acResult?.source;
-  const showAcBadge = acResult?.sourceType === 'formula';
+  const acResult = sheetArmorClass(C, inv, profSets);
+  const { shieldUnproficient, value: ac, source: acSource } = acResult;
+  const showAcBadge = acResult.sourceType === 'formula';
 
   // Two even columns on a wide sheet (one when embedded, its panel being
   // narrow): Conditions beside Reminders, then the stat tiles (AC, Initiative,

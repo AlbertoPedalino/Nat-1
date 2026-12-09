@@ -44,13 +44,21 @@ export function turnBase(fight) {
   };
 }
 
+// Whether a piece has a place in the turn order of the fight its scene shows
+// (the database's projection, `turn_order`): it is in that fight.
+export function inTurnOrder(token) {
+  const order = Number(token?.turnOrder);
+  return Number.isInteger(order) && order >= 1;
+}
+
 // The order as one viewer's pieces carry it. One entry per slot: a creature
 // with two pieces is still one turn.
 export function turnEntriesFromTokens(tokens) {
   const bySlot = new Map();
   for (const token of tokens || []) {
-    const order = Number(token?.turnOrder);
-    if (!Number.isInteger(order) || order < 1 || bySlot.has(order)) continue;
+    if (!inTurnOrder(token)) continue;
+    const order = Number(token.turnOrder);
+    if (bySlot.has(order)) continue;
     bySlot.set(order, {
       key: `slot:${order}`,
       order,

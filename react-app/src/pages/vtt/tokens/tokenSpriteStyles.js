@@ -309,6 +309,35 @@ export const badgeSx = {
   ...hiddenBelow(TOKEN_DETAIL.outside),
 };
 
+// A character's Armor Class while the piece is in a fight (ArmorClassShield,
+// the sheet's own) on the art's bottom-right corner, opposite the conditions'
+// count, a little past the edge. Sized once from the piece; the shield is a
+// container of its own, so the figure is a fixed fraction of it and stays
+// inside it at every zoom (sized apart, the two grew at different rates and
+// parted).
+const ARMOR_CLASS_SIZE = 'clamp(16px, 42cqmin, 60px)';
+
+export const armorClassBadgeSx = {
+  position: 'absolute',
+  right: 0,
+  bottom: 0,
+  // Past the edge by a share of the shield itself, so it stays as attached to
+  // the art at every zoom.
+  transform: 'translate(22%, 12%)',
+  width: ARMOR_CLASS_SIZE,
+  height: ARMOR_CLASS_SIZE,
+  containerType: 'size',
+  pointerEvents: 'none',
+  zIndex: 2,
+  ...hiddenBelow(TOKEN_DETAIL.outside),
+};
+
+export const armorClassValueSx = {
+  color: UI_COLORS.textPrimary,
+  fontSize: '44cqmin',
+  fontWeight: FONT_WEIGHTS.heavy,
+};
+
 // A character's piece is a cut-out laid on the map: inked round its own ring,
 // its solid shadow under it, both in fractions of the piece so a zoomed-out
 // board keeps them in proportion. Thick enough to stand off any map, as a

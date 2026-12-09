@@ -1,6 +1,6 @@
 import { deriveSheetState } from '../character/sheet/sheetState.js';
 import { getInitiative, passiveScore } from '../character/sheet/sheetStats.js';
-import { computeBestArmorClass } from '../character/combat/ac.js';
+import { sheetArmorClass } from '../character/combat/ac.js';
 import { pickCharacterVitals } from '../character/combat/vitals.js';
 
 // Quick combat-relevant summary from a stored character object. Best-effort:
@@ -15,8 +15,7 @@ export function summarizeCharacter(C) {
   if (!C) return null;
   try {
     const sheet = deriveSheetState(C);
-    const inv = Array.isArray(C.inventory) ? C.inventory : [];
-    const ac = computeBestArmorClass(C, inv, true)?.value ?? 10;
+    const ac = sheetArmorClass(C).value;
     const initiative = getInitiative(C, sheet);
     const passivePerception = passiveScore(C, 'Perception');
     return {

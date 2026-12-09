@@ -521,3 +521,18 @@ test('a GM-layer piece is faded until the GM works on the GM layer', () => {
   expect(opacity(gmPiece, { gmLayerActive: true })).toBe(1);
   expect(opacity(hiddenToken, { gmLayerActive: true })).toBeLessThan(1);
 });
+
+test('a character in the fight wears its Armor Class shield; out of it, or a creature, none', () => {
+  const hero = { id: 'hero-ac', characterId: 'c1', label: 'Aria', layer: 'tokens', armorClass: 17 };
+  const { rerender } = render(<TokenSprite token={{ ...hero, turnOrder: 2 }} size={64} />);
+  expect(screen.getByRole('img', { name: 'Armor Class 17' })).toHaveTextContent('17');
+
+  rerender(<TokenSprite token={{ ...hero, turnOrder: null }} size={64} />);
+  expect(screen.queryByRole('img', { name: /Armor Class/ })).toBeNull();
+
+  rerender(<TokenSprite token={{ ...hero, characterId: null, turnOrder: 2 }} size={64} />);
+  expect(screen.queryByRole('img', { name: /Armor Class/ })).toBeNull();
+
+  rerender(<TokenSprite token={{ ...hero, armorClass: null, turnOrder: 2 }} size={64} />);
+  expect(screen.queryByRole('img', { name: /Armor Class/ })).toBeNull();
+});

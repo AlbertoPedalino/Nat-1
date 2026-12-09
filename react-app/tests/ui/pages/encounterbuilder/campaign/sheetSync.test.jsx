@@ -18,6 +18,7 @@ vi.mock('../../../../../src/shared/cloud/api/characterDigests.js', async (origin
 }));
 vi.mock('../../../../../src/shared/campaign/characterVitals.js', () => ({
   readBaseMaxHp: async (rows) => new Map(rows.map((row) => [row.id, 30])),
+  readSheetCombatStats: async (rows) => new Map(rows.map((row) => [row.id, { baseMax: 30, armorClass: 15 }])),
 }));
 vi.mock('../../../../../src/shared/ui/ToastProvider.jsx', () => ({ useToast: () => ({ notify: cloud.notify }) }));
 vi.mock('../../../../../src/shared/cloud/auth/AuthProvider.jsx', () => ({ useAuth: () => ({ cloudEnabled: true, status: 'authed', cloudActive: true, user: { id: 'owner' } }) }));
@@ -85,7 +86,7 @@ test('mount reconciles saved HP and a user damage click sends the intent only', 
   // The command starts from the digest the builder follows and its base max: no sheet read.
   const [[commandId, command, context]] = cloud.command.mock.calls;
   expect(healthCommandRoute(commandId, command, context)).toBe('digest');
-  expect(context.base).toEqual({ hpBasis: 'basis-1', baseMax: 30 });
+  expect(context.base).toEqual({ hpBasis: 'basis-1', baseMax: 30, armorClass: 15 });
   expect(screen.getByTestId('A')).toHaveTextContent('20');
   await act(async () => publishCharacterVitals(vitalsAnswer(15, 2)));
   expect(screen.getByTestId('A')).toHaveTextContent('15');

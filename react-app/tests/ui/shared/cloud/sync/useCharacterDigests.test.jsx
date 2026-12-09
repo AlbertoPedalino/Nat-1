@@ -41,8 +41,11 @@ vi.mock('../../../../../src/shared/cloud/api/characterDigests.js', async (origin
   listCharacterDigestRevisions: (...args) => m.revisions(...args),
   readCharacterSheets: (...args) => m.sheets(...args),
 }));
+// The sheet read derives max HP and Armor Class together; every sheet here has AC 15.
 vi.mock('../../../../../src/shared/campaign/characterVitals.js', () => ({
-  readBaseMaxHp: (...args) => m.baseMax(...args),
+  readSheetCombatStats: async (...args) => new Map(
+    [...await m.baseMax(...args)].map(([id, baseMax]) => [id, { baseMax, armorClass: 15 }]),
+  ),
 }));
 
 import { useCharacterDigests } from '../../../../../src/shared/cloud/sync/useCharacterDigests.js';
@@ -107,7 +110,7 @@ describe('useCharacterDigests', () => {
     const { result } = await openCampaign();
     m.baseMax.mockImplementation(async (rows) => new Map(rows.map((row) => [row.id, 28])));
     await send({ eventType: 'UPDATE', new: digestRow('pc', 3, { hpBasis: 'h2' }) });
-    await waitFor(() => expect(result.current.baseMax.get('pc')).toEqual({ hpBasis: 'h2', baseMax: 28 }));
+    await waitFor(() => expect(result.current.baseMax.get('pc')).toEqual({ hpBasis: 'h2', baseMax: 28, armorClass: 15 }));
     expect(m.sheets).toHaveBeenCalledTimes(2);
     expect(m.sheets).toHaveBeenLastCalledWith(['pc']);
     expect(result.current.baseMax.get('npc').baseMax).toBe(20);
@@ -179,7 +182,7 @@ describe('useCharacterDigests', () => {
   test('a sheet the rules cannot read is not re-read on every tick; a network failure is retried', async () => {
     m.baseMax.mockImplementation(async () => new Map());
     const { result } = renderHook(() => useCharacterDigests({ campaignId: 'camp' }));
-    await waitFor(() => expect(result.current.baseMax.get('pc')).toEqual({ hpBasis: 'h1', baseMax: null }));
+    await waitFor(() => expect(result.current.baseMax.get('pc')).toEqual({ hpBasis: 'h1', baseMax: null, armorClass: null }));
     await act(async () => { await result.current.reconcile(); });
     expect(m.sheets).toHaveBeenCalledTimes(1);
 
@@ -189,7 +192,7 @@ describe('useCharacterDigests', () => {
     expect(m.sheets).toHaveBeenCalledTimes(2);
     m.baseMax.mockImplementation(async (rows) => new Map(rows.map((row) => [row.id, 11])));
     await act(async () => { await result.current.reconcile(); });
-    await waitFor(() => expect(result.current.baseMax.get('pc')).toEqual({ hpBasis: 'h3', baseMax: 11 }));
+    await waitFor(() => expect(result.current.baseMax.get('pc')).toEqual({ hpBasis: 'h3', baseMax: 11, armorClass: 15 }));
   });
 
   test('exact characters share one channel with an id filter; no scope opens nothing', async () => {
@@ -308,7 +311,7 @@ describe('useCharacterDigests recovery: events and the shared interval', () => {
     expect(result.current.baseMax.get('pc').hpBasis).toBe('h1');
     m.baseMax.mockImplementation(async (rows) => new Map(rows.map((row) => [row.id, 26])));
     await fire('online');
-    await waitFor(() => expect(result.current.baseMax.get('pc')).toEqual({ hpBasis: 'h2', baseMax: 26 }));
+    await waitFor(() => expect(result.current.baseMax.get('pc')).toEqual({ hpBasis: 'h2', baseMax: 26, armorClass: 15 }));
     expect(m.sheets).toHaveBeenCalledTimes(3);
     expect(m.sheets).toHaveBeenLastCalledWith(['pc']);
   });

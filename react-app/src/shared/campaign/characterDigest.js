@@ -99,9 +99,9 @@ export function sheetVitalsFromDigest(digest, baseMax) {
   return sheetVitals(digest || {}, baseMax);
 }
 
-// One roster entry for the battle map. Hit points stay null until the base
-// maximum is known; conditions, portrait and class show at once.
-export function rosterEntryFromDigest(digest, baseMax) {
+// One roster entry for the battle map. Hit points and Armor Class stay null
+// until the sheet has been derived; conditions, portrait and class show at once.
+export function rosterEntryFromDigest(digest, baseMax, armorClass = null) {
   const vitals = sheetVitalsFromDigest(digest, baseMax);
   return {
     characterId: digest.characterId,
@@ -116,6 +116,7 @@ export function rosterEntryFromDigest(digest, baseMax) {
     hpMax: vitals.maxHP,
     tempHp: vitals.tempHP,
     maxHpBonus: vitals.maxHPBonus,
+    armorClass,
     conditions: digest.activeConditions,
     effects: digest.activeEffects || [],
   };
@@ -123,6 +124,9 @@ export function rosterEntryFromDigest(digest, baseMax) {
 
 export function rosterFromDigests(digests, baseMax) {
   return [...(digests?.values?.() || [])]
-    .map((digest) => rosterEntryFromDigest(digest, baseMax?.get(digest.characterId)?.baseMax))
+    .map((digest) => {
+      const derived = baseMax?.get(digest.characterId);
+      return rosterEntryFromDigest(digest, derived?.baseMax, derived?.armorClass);
+    })
     .sort((a, b) => byName(a, b) || compareText(a.characterId, b.characterId));
 }

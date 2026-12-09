@@ -29,6 +29,10 @@ test('derived hit points are overlaid onto the pieces that stand for characters'
   ];
 
   const merged = withSheetVitals(tokens, roster);
+  assert.equal(merged[0].armorClass, null, 'no Armor Class until the sheet is derived');
+  assert.equal(withSheetVitals(tokens, [entry('c1', { armorClass: 15 })])[0].armorClass, 15);
+  assert.equal(withSheetVitals(tokens, [entry('c1', { hpMax: 22, armorClass: 15 })])[0].armorClass, 15);
+  assert.equal(merged[1].armorClass, undefined, 'a creature keeps its own');
   assert.equal(merged[0].hpCurrent, 9);
   assert.equal(merged[0].hpMax, 22);
   assert.equal(merged[0].tempHp, 4);

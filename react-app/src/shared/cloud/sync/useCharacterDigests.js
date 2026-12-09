@@ -5,7 +5,7 @@ import { openRealtimeChannel } from '../realtimeChannel.js';
 import {
   listCharacterDigestRevisions, listCharacterDigests, readCharacterSheets, safeCharacterIds,
 } from '../api/characterDigests.js';
-import { readBaseMaxHp } from '../../campaign/characterVitals.js';
+import { readSheetCombatStats } from '../../campaign/characterVitals.js';
 import { digestFromVitalsAnswer, isNewerDigest, toCharacterDigest } from '../../campaign/characterDigest.js';
 import { CHARACTER_RECHECK_EVENT, CHARACTER_VITALS_EVENT } from './characterEvents.js';
 import { watchRevisions } from './recoveryTriggers.js';
@@ -39,8 +39,8 @@ function mergeRecovered(held, fetched, diff, inScope) {
 //   - `campaignId`: every sheet of a campaign (characters may join or leave);
 //   - `characterIds`: exactly these sheets, from any campaign.
 //
-// Returns the digests and, per character, the base max HP derived for the
-// digest's `hpBasis`. A full sheet is read only when that basis is new; a
+// Returns the digests and, per character, the base max HP and Armor Class
+// derived for the digest's `hpBasis`. A full sheet is read only when that basis is new; a
 // digest that only moved hit points or conditions costs a few hundred bytes.
 //
 // Recovery reads versions first, like every synced list: ids and revisions,
@@ -132,14 +132,19 @@ export function useCharacterDigests({ campaignId = null, characterIds = null, en
       }
     };
     readCharacterSheets(wanted.map((digest) => digest.characterId))
-      .then(readBaseMaxHp)
+      .then(readSheetCombatStats)
       .then((derived) => {
         wanted.forEach(settle);
         if (scopeRef.current !== target) return;
         setBaseMax((current) => {
           const next = new Map(current);
           for (const digest of wanted) {
-            next.set(digest.characterId, { hpBasis: digest.hpBasis, baseMax: derived.get(digest.characterId) ?? null });
+            const stats = derived.get(digest.characterId);
+            next.set(digest.characterId, {
+              hpBasis: digest.hpBasis,
+              baseMax: stats?.baseMax ?? null,
+              armorClass: stats?.armorClass ?? null,
+            });
           }
           return next;
         });

@@ -4,6 +4,7 @@ import { RotateCw } from 'lucide-react';
 import { DEAD_CONDITION_KEY } from '../../../shared/character/combat/conditions.js';
 import { classIcon } from '../../../shared/character/profile/classIcon.js';
 import { isMapPiece } from '../../../shared/vtt/map/mapObjects.js';
+import ArmorClassShield from '../../../shared/ui/ArmorClassShield.jsx';
 import TokenArt from './TokenArt.jsx';
 import TokenVitalsStack from './TokenVitalsStack.jsx';
 import { TokenExpandedMarks, TokenReminderLine, splitReminders } from './TokenSpriteMarks.jsx';
@@ -18,11 +19,14 @@ import {
   pieceFrameSx,
   badgeSx,
   deadBadgeSx,
+  armorClassBadgeSx,
+  armorClassValueSx,
 } from './tokenSpriteStyles.js';
 import { isDying } from '../../../shared/character/combat/mortality.js';
 import { OPACITY } from '../../../shared/ui/colors.js';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 import { isSecretPiece } from '../../../shared/vtt/scene/scene.js';
+import { inTurnOrder } from '../../../shared/vtt/tokens/initiative.js';
 import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 
 // One piece on the map: the artwork, its name plate underneath, a hit point bar
@@ -115,6 +119,10 @@ export default function TokenSprite({
   const hasHp = Boolean(token.showHp) && token.hpMax != null && token.hpMax > 0;
   const current = token.hpCurrent ?? token.hpMax;
   const showDeathSaves = isDying({ player: isCharacter, hp: current, conditions });
+  // A character's AC is worth a glance only while the piece is in the fight
+  // the scene shows (it has a place in the turn order); read off its sheet.
+  const armorClass = isCharacter && !hasHandles && inTurnOrder(token)
+    && token.armorClass != null ? token.armorClass : null;
   // The label the GM typed in secret replaces the public one for them only; a
   // player never receives it in the first place.
   const name = token.secretLabel || token.label || '';
@@ -183,6 +191,16 @@ export default function TokenSprite({
           ) : null}
 
           {marks && !marksExpanded ? <Box sx={badgeSx}>{marks}</Box> : null}
+
+          {armorClass != null ? (
+            <ArmorClassShield
+              value={armorClass}
+              role="img"
+              aria-label={`Armor Class ${armorClass}`}
+              sx={armorClassBadgeSx}
+              valueSx={armorClassValueSx}
+            />
+          ) : null}
         </Box>
 
         {!isScenery && (hasHp || showDeathSaves || name) ? (

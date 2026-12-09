@@ -25,6 +25,7 @@ export function rosterVitals(roster) {
       hpMax: entry.hpMax,
       tempHp: entry.tempHp || 0,
       maxHpBonus: entry.maxHpBonus || 0,
+      armorClass: entry.armorClass ?? null,
       conditions: entry.conditions || [],
       effects: entry.effects || [],
       portraitPath: entry.portraitPath || null,
@@ -43,41 +44,32 @@ export function withSheetVitals(tokens, roster) {
   return (tokens || []).map((token) => {
     const sheet = token.characterId ? vitals.get(token.characterId) : null;
     if (!sheet) return token;
-    // Conditions come from the sheet even when the hit points cannot be derived
-    // yet: they are two independent reads, and gating one on the other left a
-    // character looking unafflicted until the adapters had loaded.
-    if (sheet.hpMax == null) {
-      return {
-        ...token,
-        conditions: sheet.conditions,
-        effects: sheet.effects,
-        portraitPath: sheet.portraitPath,
-        className: sheet.className,
-        deathSaves: sheet.deathSaves,
-        fromSheet: true,
-      };
-    }
-    return {
+    // What the sheet owns, the map shows and writes back, never keeping a copy:
+    // a character's face (changing it on the sheet changes the piece), class,
+    // death saves, Armor Class (shown while the piece is in a fight),
+    // conditions and reminders. `fromSheet` earns the piece the numbers inside
+    // its bar (a monster shows the bar alone); whether a bar appears at all is
+    // the token's own `showHp`.
+    const fromSheet = {
       ...token,
-      // A character's face comes from their sheet too, so changing it on the
-      // sheet changes the piece without anybody touching the map.
       portraitPath: sheet.portraitPath,
       className: sheet.className,
       deathSaves: sheet.deathSaves,
+      armorClass: sheet.armorClass,
+      conditions: sheet.conditions,
+      effects: sheet.effects,
+      fromSheet: true,
+    };
+    // The rest comes from the sheet even when the hit points cannot be derived
+    // yet: they are two independent reads, and gating one on the other left a
+    // character looking unafflicted until the adapters had loaded.
+    if (sheet.hpMax == null) return fromSheet;
+    return {
+      ...fromSheet,
       hpCurrent: sheet.hpCurrent,
       hpMax: sheet.hpMax,
       tempHp: sheet.tempHp,
       maxHpBonus: sheet.maxHpBonus,
-      // The sheet owns a character's conditions, exactly as it owns their hit
-      // points: the map shows them and writes back, it does not keep a copy.
-      conditions: sheet.conditions,
-      // Advantage/disadvantage too: the piece shows the sheet's list and never
-      // keeps one of its own.
-      effects: sheet.effects,
-      // Marks the piece as reading a sheet, which is what earns it the numbers
-      // inside the bar; a monster shows the bar alone. Whether any bar appears
-      // at all is the token's own `showHp`.
-      fromSheet: true,
     };
   });
 }

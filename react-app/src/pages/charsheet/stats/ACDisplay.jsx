@@ -4,9 +4,8 @@ import { UI_COLORS } from '../../../shared/ui/colors.js';
 import { statValueSx } from '../../../shared/ui/PanelHeader.jsx';
 import { FONT_SIZES, FONT_WEIGHTS, LINE_HEIGHTS } from '../../../shared/ui/fonts.js';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
-import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
-import { inkOutlineFilter } from '../../../shared/ui/shadows.js';
 import { PANEL_TONES } from '../../../shared/ui/entityColors.js';
+import ArmorClassShield from '../../../shared/ui/ArmorClassShield.jsx';
 import StatTile from './StatTile.jsx';
 
 // The Armor Class tile, the shield drawn behind its figure: the character's header uses it, and so
@@ -27,20 +26,9 @@ export default function ACDisplay({ value, shieldUnproficient, source, showBadge
             tone={shieldUnproficient ? UI_COLORS.penalty : PANEL_TONES.armorClass}
             label="AC"
             value={(
-              <Box sx={shieldSx}>
-                {/* A drawn shield behind the figure, inked; an untrained Shield
-                    turns it to the penalty colour. */}
-                <GAME_ICONS.armorClass
-                  size={ICON_SIZES.giant}
-                  style={{
-                    position: 'absolute', inset: 0, width: '100%', height: '100%',
-                    color: shieldUnproficient ? UI_COLORS.dangerSurface : UI_COLORS.surfaceRaised,
-                    filter: inkOutlineFilter(UI_COLORS.edge, shieldUnproficient ? UI_COLORS.penalty : UI_COLORS.edge),
-                  }}
-                />
-                <Typography sx={{ ...statValueSx, position: 'relative', zIndex: 1 }}>{value}</Typography>
+              <ArmorClassShield value={value} unproficient={shieldUnproficient} sx={shieldSx} valueSx={statValueSx}>
                 {shieldUnproficient && <AlertCircle size={ICON_SIZES.xs} style={{ position: 'absolute', top: 0, right: -4, color: UI_COLORS.penalty }} />}
-              </Box>
+              </ArmorClassShield>
             )}
           />
         </Box>
@@ -54,12 +42,5 @@ export default function ACDisplay({ value, shieldUnproficient, source, showBadge
   );
 }
 
-const shieldSx = {
-  position: 'relative',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: 48,
-  height: 52,
-  my: 0.5,
-};
+// The shield as large as it was drawn in its old 48 x 52 box, the tile as tall.
+const shieldSx = { width: 48, height: 48, my: 0.75 };

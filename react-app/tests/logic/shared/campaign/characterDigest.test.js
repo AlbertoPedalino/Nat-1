@@ -83,6 +83,16 @@ test('the roster is sorted and shows hit points only once the base maximum is kn
   assert.deepEqual(roster[1].conditions, ['prone']);
 });
 
+test('the roster carries the Armor Class derived with the base maximum, null until then', () => {
+  const digests = new Map([
+    ['a', toCharacterDigest(row({ character_id: 'a' }, { name: 'Aria' }))],
+    ['b', toCharacterDigest(row({ character_id: 'b' }, { name: 'Zed' }))],
+  ]);
+  const roster = rosterFromDigests(digests, new Map([['a', { hpBasis: 'h1', baseMax: 20, armorClass: 16 }]]));
+  assert.equal(roster[0].armorClass, 16);
+  assert.equal(roster[1].armorClass, null);
+});
+
 // The digest's vitals are the sheet's own (sheetVitals): the same clamps, so a
 // roster entry and the sheet never disagree on a number.
 test('digest vitals are clamped exactly as the sheet clamps them', () => {

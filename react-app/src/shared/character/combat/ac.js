@@ -6,6 +6,8 @@ import { aggregateMiscAcBonus, armorEnhancement } from '../inventory/itemBonus.j
 import { matchKey } from '../../content/nameKeys.js';
 import { wildShapeArmorClassWithRules } from '../forms/wildShapeRules.js';
 import { isBodyArmor, isShield, itemBaseType } from '../inventory/itemKinds.js';
+import { collectEquipmentProficiencySets } from '../proficiency/equipmentSets.js';
+import { getArmorTrainingInfo } from '../proficiency/proficiencyQueries.js';
 
 // The alternate AC formulas in force (Unarmored Defense, Draconic Resilience…):
 // sheet effects of type `acFormula`, gated like every other effect
@@ -118,3 +120,21 @@ export function computeBestArmorClass(character, items, shieldTrained) {
   return candidates[0] || { value: 10 + acBonus, source: 'Base AC', label: 'AC (Base)', formulaLabel: '10', shieldApplied: false, shieldBonus: 0, sourceType: 'base' };
 }
 
+// A sheet's Armor Class, the one every reader shows: the sheet's AC tile, the
+// battle map's pieces and the encounter builder. The best formula, and a
+// Shield the character is not trained with adds nothing (`shieldUnproficient`
+// flags it). `items` and `equipmentSets` default to the stored sheet's; an
+// open sheet passes its live inventory and its memoized sets. Readers without
+// the sheet open load the runtime adapters first, as for max HP.
+export function sheetArmorClass(
+  character,
+  items = character?.inventory,
+  equipmentSets = collectEquipmentProficiencySets(character),
+) {
+  const inventory = Array.isArray(items) ? items : [];
+  const shield = getEquippedShield(character, inventory);
+  const shieldUnproficient = shield
+    ? !getArmorTrainingInfo(character, shield, null, equipmentSets).trained
+    : false;
+  return { ...computeBestArmorClass(character, inventory, !shieldUnproficient), shieldUnproficient };
+}
