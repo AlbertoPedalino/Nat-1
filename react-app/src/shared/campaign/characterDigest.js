@@ -122,11 +122,11 @@ export function rosterEntryFromDigest(digest, baseMax, armorClass = null) {
   };
 }
 
-export function rosterFromDigests(digests, baseMax) {
+export function rosterFromDigests(digests, sheetStats) {
   return [...(digests?.values?.() || [])]
     .map((digest) => {
-      const derived = baseMax?.get(digest.characterId);
-      return rosterEntryFromDigest(digest, derived?.baseMax, derived?.armorClass);
+      const stats = sheetStats?.get(digest.characterId);
+      return rosterEntryFromDigest(digest, stats?.baseMax, stats?.armorClass);
     })
     .sort((a, b) => byName(a, b) || compareText(a.characterId, b.characterId));
 }

@@ -80,7 +80,7 @@ vi.mock('../../../../../src/pages/vtt/rolls/useVttRolls.js', () => ({
   }),
 }));
 vi.mock('../../../../../src/pages/vtt/scene/useCampaignRoster.js', () => ({
-  useCampaignRoster: () => m.roster.current || { roster: [], digests: new Map(), baseMax: new Map() },
+  useCampaignRoster: () => m.roster.current || { roster: [], digests: new Map(), sheetStats: new Map() },
 }));
 vi.mock('../../../../../src/pages/vtt/scene/useSceneContent.js', () => ({
   useSceneContent: () => ({
@@ -278,7 +278,7 @@ test('a character piece edited on the map commands health from the roster digest
   m.roster.current = {
     roster: [{ characterId: 'hero', name: 'Hero', hpCurrent: 18, hpMax: 30 }],
     digests: new Map([['hero', digest]]),
-    baseMax: new Map([['hero', { hpBasis: 'h1', baseMax: 30 }]]),
+    sheetStats: new Map([['hero', { hpBasis: 'h1', baseMax: 30 }]]),
   };
   m.tokens.current = [hero];
   mountEditor();
@@ -306,7 +306,7 @@ test('a character piece\'s reminders go to its sheet, never onto the piece row',
   m.roster.current = {
     roster: [{ characterId: 'hero', name: 'Hero', hpCurrent: 18, hpMax: 30 }],
     digests: new Map([['hero', digest]]),
-    baseMax: new Map([['hero', { hpBasis: 'h1', baseMax: 30 }]]),
+    sheetStats: new Map([['hero', { hpBasis: 'h1', baseMax: 30 }]]),
   };
   m.tokens.current = [hero];
   mountEditor();
@@ -433,7 +433,7 @@ test('a character piece sends damage, temporary and maximum hit points to the sh
   m.roster.current = {
     roster: [{ characterId: 'hero', name: 'Hero', hpCurrent: 18, hpMax: 35, maxHpBonus: 5 }],
     digests: new Map([['hero', digest]]),
-    baseMax: new Map([['hero', { hpBasis: 'h1', baseMax: 30 }]]),
+    sheetStats: new Map([['hero', { hpBasis: 'h1', baseMax: 30 }]]),
   };
   m.tokens.current = [hero];
   mountEditor();

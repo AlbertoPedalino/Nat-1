@@ -11,8 +11,8 @@ import { useMonsterDb } from '../../../shared/bestiary/useMonsterDb.js';
 // dungeon and the bestiary they draw on. `gmWindow` is the GM's own editor —
 // never a player, never the projector tab, even when the GM opened it.
 export function useSceneSources({ scene, tokens, gmWindow }) {
-  const { roster, digests: rosterDigests, baseMax: rosterBaseMax } = useCampaignRoster(scene.campaignId);
-  const characterHealth = useCharacterHealth(rosterDigests, rosterBaseMax);
+  const { roster, digests: rosterDigests, sheetStats: rosterSheetStats } = useCampaignRoster(scene.campaignId);
+  const characterHealth = useCharacterHealth(rosterDigests, rosterSheetStats);
   // Public rows carry hit points only while a bar is shown; the GM reads the
   // real ones from the private sources and sees them overlaid at render.
   const gmVitals = useGmTokenVitals({ sceneId: scene.id, tokens, enabled: gmWindow });

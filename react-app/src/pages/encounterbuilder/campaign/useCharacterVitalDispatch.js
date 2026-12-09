@@ -9,7 +9,7 @@ import { failureMessage } from '../../../shared/ui/busyAction.js';
 // all of it lives on their sheet.
 const VITAL_ACTIONS = new Set([...HP_COMMANDS, 'setDeathSave', ...MARK_COMMANDS]);
 
-// `vitalsRef.current` is `{ digests, baseMax }` from useCharacterVitalSync: a
+// `vitalsRef.current` is `{ digests, sheetStats }` from useCharacterVitalSync: a
 // command starts from the digest the builder follows and the base max HP
 // derived for its basis, so nothing is read before it is committed.
 export function useCharacterVitalDispatch(combat, reduce, vitalsRef = null) {

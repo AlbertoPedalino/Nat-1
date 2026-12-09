@@ -39,8 +39,9 @@ function mergeRecovered(held, fetched, diff, inScope) {
 //   - `campaignId`: every sheet of a campaign (characters may join or leave);
 //   - `characterIds`: exactly these sheets, from any campaign.
 //
-// Returns the digests and, per character, the base max HP and Armor Class
-// derived for the digest's `hpBasis`. A full sheet is read only when that basis is new; a
+// Returns the digests and, per character, its `sheetStats`: the base max HP and
+// Armor Class derived from the full sheet for the digest's `hpBasis`
+// (`{ hpBasis, baseMax, armorClass }`). A full sheet is read only when that basis is new; a
 // digest that only moved hit points or conditions costs a few hundred bytes.
 //
 // Recovery reads versions first, like every synced list: ids and revisions,
@@ -50,9 +51,9 @@ function mergeRecovered(held, fetched, diff, inScope) {
 // every RECOVERY_INTERVAL_MS while shown): a projector or a second screen
 // nobody comes back to is repaired too.
 //
-// `deriveMaxHp: false` is for a consumer that already holds the sheet (an
-// editable CharacterSheet derives its own maximum): no sheet is ever read.
-export function useCharacterDigests({ campaignId = null, characterIds = null, enabled = true, deriveMaxHp = true } = {}) {
+// `deriveSheetStats: false` is for a consumer that already holds the sheet (an
+// editable CharacterSheet derives its own maximum and AC): no sheet is ever read.
+export function useCharacterDigests({ campaignId = null, characterIds = null, enabled = true, deriveSheetStats = true } = {}) {
   const { cloudActive } = useAuth();
   const idsKey = campaignId ? '' : safeCharacterIds(characterIds).join(',');
   const scope = useMemo(() => {
@@ -63,20 +64,20 @@ export function useCharacterDigests({ campaignId = null, characterIds = null, en
   const active = Boolean(enabled && scope && cloudActive && supabase);
 
   const [digests, setDigests] = useState(EMPTY);
-  const [baseMax, setBaseMax] = useState(EMPTY);
+  const [sheetStats, setSheetStats] = useState(EMPTY);
   const [ready, setReady] = useState(false);
   const digestsRef = useRef(digests);
   digestsRef.current = digests;
-  const baseMaxRef = useRef(baseMax);
-  baseMaxRef.current = baseMax;
+  const sheetStatsRef = useRef(sheetStats);
+  sheetStatsRef.current = sheetStats;
   const scopeRef = useRef(null);
   scopeRef.current = active ? scope : null;
   const readRef = useRef(0);
   // hpBasis currently being derived, per character, so a burst of digests
   // with the same basis asks for the sheet once.
   const derivingRef = useRef(new Map());
-  const deriveRef = useRef(deriveMaxHp);
-  deriveRef.current = deriveMaxHp;
+  const deriveRef = useRef(deriveSheetStats);
+  deriveRef.current = deriveSheetStats;
 
   const inScope = useCallback((digest, target = scopeRef.current) => {
     if (!digest || !target) return false;
@@ -110,7 +111,7 @@ export function useCharacterDigests({ campaignId = null, characterIds = null, en
     });
   }, []);
 
-  // Derive the base max HP for every digest whose basis is new. Only these
+  // Derive the sheet stats for every digest whose basis is new. Only these
   // sheets are read, and only once per basis: a sheet the rules cannot read is
   // remembered as such until its basis moves, never re-read on every recovery.
   // A network failure is forgotten, so the next reconcile or digest retries it.
@@ -120,7 +121,7 @@ export function useCharacterDigests({ campaignId = null, characterIds = null, en
     const wanted = [];
     for (const digest of list) {
       if (!digest?.hpBasis) continue;
-      if (baseMaxRef.current.get(digest.characterId)?.hpBasis === digest.hpBasis) continue;
+      if (sheetStatsRef.current.get(digest.characterId)?.hpBasis === digest.hpBasis) continue;
       if (derivingRef.current.get(digest.characterId) === digest.hpBasis) continue;
       derivingRef.current.set(digest.characterId, digest.hpBasis);
       wanted.push(digest);
@@ -136,7 +137,7 @@ export function useCharacterDigests({ campaignId = null, characterIds = null, en
       .then((derived) => {
         wanted.forEach(settle);
         if (scopeRef.current !== target) return;
-        setBaseMax((current) => {
+        setSheetStats((current) => {
           const next = new Map(current);
           for (const digest of wanted) {
             const stats = derived.get(digest.characterId);
@@ -186,7 +187,7 @@ export function useCharacterDigests({ campaignId = null, characterIds = null, en
   // linger while the new one loads.
   useEffect(() => {
     setDigests(EMPTY);
-    setBaseMax(EMPTY);
+    setSheetStats(EMPTY);
     setReady(false);
     derivingRef.current.clear();
     readRef.current += 1;
@@ -247,5 +248,5 @@ export function useCharacterDigests({ campaignId = null, characterIds = null, en
 
   useEffect(() => { deriveMissing(digests.values()); }, [deriveMissing, digests]);
 
-  return { digests, baseMax, ready, reconcile };
+  return { digests, sheetStats, ready, reconcile };
 }

@@ -81,7 +81,7 @@ beforeEach(() => {
 
 async function openCampaign() {
   const view = renderHook(() => useCharacterDigests({ campaignId: 'camp' }));
-  await waitFor(() => expect(view.result.current.baseMax.get('pc')?.baseMax).toBe(20));
+  await waitFor(() => expect(view.result.current.sheetStats.get('pc')?.baseMax).toBe(20));
   return view;
 }
 
@@ -110,10 +110,10 @@ describe('useCharacterDigests', () => {
     const { result } = await openCampaign();
     m.baseMax.mockImplementation(async (rows) => new Map(rows.map((row) => [row.id, 28])));
     await send({ eventType: 'UPDATE', new: digestRow('pc', 3, { hpBasis: 'h2' }) });
-    await waitFor(() => expect(result.current.baseMax.get('pc')).toEqual({ hpBasis: 'h2', baseMax: 28, armorClass: 15 }));
+    await waitFor(() => expect(result.current.sheetStats.get('pc')).toEqual({ hpBasis: 'h2', baseMax: 28, armorClass: 15 }));
     expect(m.sheets).toHaveBeenCalledTimes(2);
     expect(m.sheets).toHaveBeenLastCalledWith(['pc']);
-    expect(result.current.baseMax.get('npc').baseMax).toBe(20);
+    expect(result.current.sheetStats.get('npc').baseMax).toBe(20);
   });
 
   test('an older event is ignored; deletes and moves to another campaign leave the roster', async () => {
@@ -159,7 +159,7 @@ describe('useCharacterDigests', () => {
     expect(m.list.mock.calls[0][0].characterIds.sort()).toEqual(['new', 'npc']);
     expect(result.current.digests.get('pc').currentHP).toBe(2);
     expect(result.current.digests.get('npc').currentHP).toBe(1);
-    await waitFor(() => expect(result.current.baseMax.has('new')).toBe(true));
+    await waitFor(() => expect(result.current.sheetStats.has('new')).toBe(true));
     expect(m.sheets).toHaveBeenLastCalledWith(['new']);
   });
 
@@ -182,7 +182,7 @@ describe('useCharacterDigests', () => {
   test('a sheet the rules cannot read is not re-read on every tick; a network failure is retried', async () => {
     m.baseMax.mockImplementation(async () => new Map());
     const { result } = renderHook(() => useCharacterDigests({ campaignId: 'camp' }));
-    await waitFor(() => expect(result.current.baseMax.get('pc')).toEqual({ hpBasis: 'h1', baseMax: null, armorClass: null }));
+    await waitFor(() => expect(result.current.sheetStats.get('pc')).toEqual({ hpBasis: 'h1', baseMax: null, armorClass: null }));
     await act(async () => { await result.current.reconcile(); });
     expect(m.sheets).toHaveBeenCalledTimes(1);
 
@@ -192,7 +192,7 @@ describe('useCharacterDigests', () => {
     expect(m.sheets).toHaveBeenCalledTimes(2);
     m.baseMax.mockImplementation(async (rows) => new Map(rows.map((row) => [row.id, 11])));
     await act(async () => { await result.current.reconcile(); });
-    await waitFor(() => expect(result.current.baseMax.get('pc')).toEqual({ hpBasis: 'h3', baseMax: 11, armorClass: 15 }));
+    await waitFor(() => expect(result.current.sheetStats.get('pc')).toEqual({ hpBasis: 'h3', baseMax: 11, armorClass: 15 }));
   });
 
   test('exact characters share one channel with an id filter; no scope opens nothing', async () => {
@@ -206,12 +206,12 @@ describe('useCharacterDigests', () => {
   });
 
   test('a consumer that derives its own maximum never reads a sheet, whatever the basis', async () => {
-    const { result } = renderHook(() => useCharacterDigests({ characterIds: ['pc'], deriveMaxHp: false }));
+    const { result } = renderHook(() => useCharacterDigests({ characterIds: ['pc'], deriveSheetStats: false }));
     await waitFor(() => expect(result.current.digests.get('pc')?.hpBasis).toBe('h1'));
     await send({ eventType: 'UPDATE', new: digestRow('pc', 2, { hpBasis: 'h2', currentHP: 3 }) });
     await act(async () => { await result.current.reconcile(); });
     expect(result.current.digests.get('pc')).toMatchObject({ hpBasis: 'h2', currentHP: 3 });
-    expect(result.current.baseMax.size).toBe(0);
+    expect(result.current.sheetStats.size).toBe(0);
     expect(m.sheets).not.toHaveBeenCalled();
   });
 
@@ -297,7 +297,7 @@ describe('useCharacterDigests recovery: events and the shared interval', () => {
     const listed = m.list.mock.calls.length;
     await send({ eventType: 'INSERT', new: digestRow('newcomer', 1, { currentHP: 12 }) });
     expect(result.current.digests.get('newcomer')).toMatchObject({ currentHP: 12, campaignId: 'camp' });
-    await waitFor(() => expect(result.current.baseMax.get('newcomer')?.baseMax).toBe(20));
+    await waitFor(() => expect(result.current.sheetStats.get('newcomer')?.baseMax).toBe(20));
     expect(m.sheets).toHaveBeenLastCalledWith(['newcomer']);
     expect(m.list.mock.calls.length).toBe(listed);
   });
@@ -308,10 +308,10 @@ describe('useCharacterDigests recovery: events and the shared interval', () => {
     await send({ eventType: 'UPDATE', new: digestRow('pc', 2, { hpBasis: 'h2' }) });
     await waitFor(() => expect(m.sheets).toHaveBeenCalledTimes(2));
     await act(async () => {});
-    expect(result.current.baseMax.get('pc').hpBasis).toBe('h1');
+    expect(result.current.sheetStats.get('pc').hpBasis).toBe('h1');
     m.baseMax.mockImplementation(async (rows) => new Map(rows.map((row) => [row.id, 26])));
     await fire('online');
-    await waitFor(() => expect(result.current.baseMax.get('pc')).toEqual({ hpBasis: 'h2', baseMax: 26, armorClass: 15 }));
+    await waitFor(() => expect(result.current.sheetStats.get('pc')).toEqual({ hpBasis: 'h2', baseMax: 26, armorClass: 15 }));
     expect(m.sheets).toHaveBeenCalledTimes(3);
     expect(m.sheets).toHaveBeenLastCalledWith(['pc']);
   });

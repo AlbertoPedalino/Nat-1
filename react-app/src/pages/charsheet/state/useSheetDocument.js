@@ -63,7 +63,7 @@ export function useSheetDocument({
   const { digests: ownDigests } = useCharacterDigests({
     characterIds: healthId ? [healthId] : null,
     enabled: followsVitals && liveDigest === undefined,
-    deriveMaxHp: false,
+    deriveSheetStats: false,
   });
   const candidateDigest = liveDigest === undefined ? ownDigests.get(String(healthId)) : liveDigest;
   const incomingDigest = followsVitals && candidateDigest?.characterId === String(healthId) ? candidateDigest : null;
