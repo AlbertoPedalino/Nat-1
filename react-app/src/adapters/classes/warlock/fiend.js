@@ -26,8 +26,8 @@ registerSubclassAdapter("Warlock_Fiend", function (cls, lv, specs) {
 
 registerSubclassSheetActions("Warlock_Fiend", [
 
-  { name: "Dark One's Own Luck", cat: "reaction", resKey: "fiend_luck", minLevel: 6 },
-  { name: "Hurl Through Hell", cat: "action", resKey: "fiend_hurl", minLevel: 14,
+  { name: "Dark One's Own Luck", cat: "special", resKey: "fiend_luck", minLevel: 6 },
+  { name: "Hurl Through Hell", cat: "attack", resKey: "fiend_hurl", minLevel: 14,
     rollers: [{ kind: 'damage', formula: "8d10", label: "Hurl Through Hell 8d10 Psychic" }] },
 ]);
 registerSubclassSheetEffects("Warlock_Fiend", [

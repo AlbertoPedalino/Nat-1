@@ -16,7 +16,7 @@ export default function install(registry, context = {}) {
   registerFeatSheetActions("Inspiring Leader", [
     {
       name: "Inspiring Speech",
-      cat: "action",
+      cat: "special",
       resKey: "inspiring_speech"
     }
   ]);

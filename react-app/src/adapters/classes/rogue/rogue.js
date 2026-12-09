@@ -95,7 +95,7 @@ registerClassSheetActions("Rogue", [
   },
   {
     "name": "Stroke of Luck",
-    "cat": "action",
+    "cat": "special",
     "resKey": "stroke_of_luck",
     "minLevel": 20
   }

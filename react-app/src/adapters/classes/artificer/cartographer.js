@@ -26,7 +26,7 @@ registerSubclassAdapter("Artificer_Cartographer", function (cls, lv, specs, ctx 
 registerSubclassSheetActions("Artificer_Cartographer", [
   {
     "name": "Adventurer's Atlas",
-    "cat": "action",
+    "cat": "special",
     "minLevel": 3
   },
   {

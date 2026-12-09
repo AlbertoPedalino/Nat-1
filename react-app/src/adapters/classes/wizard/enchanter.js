@@ -29,7 +29,7 @@ export default function install(registry, context = {}) {
     { name: 'Hypnotic Presence', cat: 'action', resKey: 'enchanter_presence', minLevel: 3 },
     { name: 'Split Enchantment', cat: 'special', resKey: 'enchanter_split', minLevel: 6 },
     { name: 'Instinctive Charm', cat: 'reaction', resKey: 'enchanter_charm', minLevel: 10 },
-    { name: 'Alter Memories', cat: 'action', minLevel: 14 },
+    { name: 'Alter Memories', cat: 'special', minLevel: 14 },
   ]);
   registerSubclassSheetResources('Wizard_Enchanter', [
     { key: 'enchanter_presence', name: 'Hypnotic Presence', recharge: 'LR', minLevel: 3, max: 'abilityMod:int', minMax: 1 },

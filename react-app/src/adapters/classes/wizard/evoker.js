@@ -14,7 +14,7 @@ registerSubclassAdapter("Wizard_Evoker", function (cls, lv, specs) {
 });
 
 registerSubclassSheetActions("Wizard_Evoker", [
-  { name: "Overchannel", cat: "action", resKey: "overchannel", minLevel: 14 },
+  { name: "Overchannel", cat: "special", resKey: "overchannel", minLevel: 14 },
 ]);
 registerSubclassSheetResources("Wizard_Evoker", [
   { key: "overchannel", name: "Overchannel", recharge: "LR", max: () => 1 },

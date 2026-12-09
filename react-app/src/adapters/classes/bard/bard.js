@@ -64,7 +64,7 @@ registerClassSheetActions("Bard", [
     rollLabelPrefix: "Bardic Inspiration" },
   { name: "Font of Inspiration", cat: "special", minLevel: 5,
     effects: [{ key: "bard_font_insp", label: "Spell Slot → Bardic Inspiration" }] },
-  { name: "Countercharm",       cat: "bonus", minLevel: 7 },
+  { name: "Countercharm",       cat: "reaction", minLevel: 7 },
 ]);
 
 registerClassSheetResources("Bard", [

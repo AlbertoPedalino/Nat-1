@@ -163,13 +163,13 @@ registerClassSheetActions("Cleric", [
   },
   {
     "name": "Blessed Strikes: Potent Spellcasting",
-    "cat": "action",
+    "cat": "special",
     "minLevel": 7,
     "condition": (character) => hasChoiceValue(character, "cleric_blessed_strikes", "Potent Spellcasting")
   },
   {
     "name": "Improved Blessed Strikes",
-    "cat": "action",
+    "cat": "special",
     "minLevel": 14
   },
   {

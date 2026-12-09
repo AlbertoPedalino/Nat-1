@@ -13,7 +13,7 @@ registerSubclassAdapter("Wizard_Diviner", function (cls, lv, specs) {
 });
 
 registerSubclassSheetActions("Wizard_Diviner", [
-  { name: "Portent", cat: "action", resKey: "portent", minLevel: 3 },
+  { name: "Portent", cat: "special", resKey: "portent", minLevel: 3 },
   { name: "The Third Eye", cat: "bonus", resKey: "third_eye", minLevel: 10 },
 ]);
 registerSubclassSheetResources("Wizard_Diviner", [

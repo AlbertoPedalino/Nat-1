@@ -16,7 +16,7 @@ registerSubclassSheetActions("Warlock_Archfey", [
   { name: "Misty Escape", cat: "reaction", minLevel: 6,
     rollers: [{ kind: 'damage', formula: "2d10", label: "Fey Curse 2d10 Psychic" }] },
   { name: "Beguiling Defenses", cat: "reaction", resKey: "archfey_beguiling", minLevel: 10 },
-  { name: "Bewitching Magic", cat: "action", minLevel: 14 },
+  { name: "Bewitching Magic", cat: "special", minLevel: 14 },
 ]);
 
 registerSubclassSheetEffects("Warlock_Archfey", [

@@ -21,7 +21,7 @@ registerSubclassSheetActions("Fighter_Psi Warrior", [
     ), label: ({ formula }) => `+${formula} force` }] },
   { name: "Telekinetic Movement", cat: "action", resKey: "telekinetic_movement", minLevel: 3 },
   { name: "Psi-Powered Leap", cat: "bonus", resKey: "psi_leap", minLevel: 7 },
-  { name: "Guarded Mind", cat: "action", resKey: "psi_dice", minLevel: 10 },
+  { name: "Guarded Mind", cat: "special", resKey: "psi_dice", minLevel: 10 },
   { name: "Bulwark of Force", cat: "bonus", resKey: "bulwark_force", minLevel: 15 },
   { name: "Telekinetic Master", cat: "action", resKey: "telekinetic_master", minLevel: 18 },
 ]);

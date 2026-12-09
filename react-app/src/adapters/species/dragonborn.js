@@ -40,7 +40,7 @@ registerSpeciesSheetCommonChoiceMeta("Dragonborn_XPHB", {
 registerSpeciesSheetActions("Dragonborn_XPHB", [
   {
     name: 'Breath Weapon',
-    cat: 'action',
+    cat: 'attack',
     resKey: 'dragonborn_breath',
     rollers: [{ kind: 'damage', formula: ({ character }) => {
       const lv = Number(character?.level || 1);

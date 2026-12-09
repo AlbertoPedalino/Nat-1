@@ -35,7 +35,7 @@ registerSubclassSheetActions("Druid_Land", [
   },
   {
     "name": "Natural Recovery",
-    "cat": "action",
+    "cat": "special",
     "resKey": "natural_recovery",
     "minLevel": 6
   },

@@ -24,7 +24,7 @@ registerSubclassSheetActions("Rogue_Scion of the Three", [
   },
   {
     "name": "Strike Fear",
-    "cat": "action",
+    "cat": "attack",
     "minLevel": 9
   }
 ]);

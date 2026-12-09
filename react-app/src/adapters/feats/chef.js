@@ -16,12 +16,12 @@ export default function install(registry, context = {}) {
   registerFeatSheetActions("Chef", [
     {
       name: "Replenishing Meal",
-      cat: "action",
+      cat: "special",
       
     },
     {
       name: "Bolstering Treats",
-      cat: "action",
+      cat: "bonus",
       resKey: "chef_treats",
       
     }

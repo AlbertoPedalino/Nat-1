@@ -11,7 +11,7 @@ export default function install(registry, context = {}) {
 registerSubclassAdapter("Paladin_Devotion", function (cls, lv, specs) {});
 
 registerSubclassSheetActions("Paladin_Devotion", [
-  { name: "Sacred Weapon", cat: "action", resKey: "paladin_channel_div" },
+  { name: "Sacred Weapon", cat: "attack", resKey: "paladin_channel_div" },
   { name: "Holy Nimbus", cat: "bonus", resKey: "devotion_holy_nimbus", minLevel: 20 },
 ]);
 registerSubclassSheetResources("Paladin_Devotion", [

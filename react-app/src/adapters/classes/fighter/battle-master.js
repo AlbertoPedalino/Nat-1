@@ -62,7 +62,7 @@ registerSubclassAdapter("Fighter_Battle Master", function (cls, lv, specs, ctx =
 registerSubclassSheetActions("Fighter_Battle Master", [
   { name: "Combat Maneuvers", cat: "attack", resKey: "superiority_dice", minLevel: 3 },
   { name: "Know Your Enemy", cat: "bonus", resKey: "know_your_enemy", minLevel: 7 },
-  { name: "Relentless", cat: "action", minLevel: 15 },
+  { name: "Relentless", cat: "special", minLevel: 15 },
 ]);
 registerSubclassSheetResources("Fighter_Battle Master", [
   { key: "superiority_dice", name: "Superiority Dice", actionName: "Combat Maneuvers", recharge: "SR",

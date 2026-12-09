@@ -26,7 +26,7 @@ registerSubclassAdapter("Cleric_War", function (cls, lv, specs) {
 registerSubclassSheetActions("Cleric_War", [
   { name: "War Priest", cat: "bonus", resKey: "war_priest", minLevel: 3 },
   { name: "Guided Strike", cat: "reaction", resKey: "channel_div", minLevel: 3 },
-  { name: "War God's Blessing", cat: "reaction", resKey: "channel_div", minLevel: 6 },
+  { name: "War God's Blessing", cat: "bonus", resKey: "channel_div", minLevel: 6 },
 ]);
 registerSubclassSheetResources("Cleric_War", [
   { key: "war_priest", name: "War Priest", recharge: "SR+LR",

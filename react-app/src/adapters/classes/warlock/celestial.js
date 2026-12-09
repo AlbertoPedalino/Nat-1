@@ -13,7 +13,7 @@ registerSubclassAdapter("Warlock_Celestial", function (cls, lv, specs) {});
 registerSubclassSheetActions("Warlock_Celestial", [
   { name: "Healing Light", cat: "bonus", resKey: "celestial_heal_light", minLevel: 3,
     rollers: [{ kind: 'heal', formula: "1d6" }] },
-  { name: "Celestial Resilience", cat: "action", minLevel: 10 },
+  { name: "Celestial Resilience", cat: "special", minLevel: 10 },
   { name: "Searing Vengeance", cat: "reaction", resKey: "celestial_searing_ven", minLevel: 14,
     rollers: [{ kind: 'damage', formula: "2d8", label: "Searing Vengeance 2d8 Radiant" }] },
 ]);

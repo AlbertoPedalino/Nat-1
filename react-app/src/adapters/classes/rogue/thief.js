@@ -12,7 +12,7 @@ registerSubclassSheetActions("Rogue_Thief", [
   },
   {
     "name": "Supreme Sneak",
-    "cat": "action",
+    "cat": "attack",
     "minLevel": 9
   }
 ]);

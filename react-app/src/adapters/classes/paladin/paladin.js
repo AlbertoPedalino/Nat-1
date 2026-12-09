@@ -58,7 +58,7 @@ registerClassSheetActions("Paladin", [
   },
   {
     "name": "Restoring Touch",
-    "cat": "action",
+    "cat": "bonus",
     "resKey": "lay_on_hands",
     "minLevel": 14
   }

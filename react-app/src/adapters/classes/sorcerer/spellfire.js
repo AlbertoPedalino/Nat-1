@@ -12,12 +12,12 @@ registerSubclassAdapter("Sorcerer_Spellfire", function (cls, lv, specs) {});
 registerSubclassSheetActions("Sorcerer_Spellfire", [
   {
     "name": "Spellfire Burst",
-    "cat": "action",
+    "cat": "special",
     "minLevel": 3
   },
   {
     "name": "Crown of Spellfire",
-    "cat": "action",
+    "cat": "special",
     "resKey": "crown_of_spellfire",
     "minLevel": 18
   }

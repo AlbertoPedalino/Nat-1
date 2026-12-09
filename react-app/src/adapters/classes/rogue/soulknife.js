@@ -20,7 +20,7 @@ registerSubclassSheetActions("Rogue_Soulknife", [
   },
   {
     "name": "Psi-Bolstered Knack",
-    "cat": "reaction",
+    "cat": "special",
     "resKey": "psionic_dice",
     "minLevel": 3
   },

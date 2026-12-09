@@ -226,24 +226,24 @@ registerClassAdapter("Warlock", function (cls, lv, specs, adapterContext = {}) {
 registerClassSheetActions("Warlock", [
   {
     "name": "Magical Cunning",
-    "cat": "action",
+    "cat": "special",
     "resKey": "magical_cunning",
     "minLevel": 2
   },
   {
     "name": "Contact Patron",
-    "cat": "action",
+    "cat": "special",
     "resKey": "contact_patron",
     "minLevel": 9
   },
   {
     "name": "Mystic Arcanum",
-    "cat": "action",
+    "cat": "special",
     "minLevel": 11
   },
   {
     "name": "Eldritch Master",
-    "cat": "action",
+    "cat": "special",
     "minLevel": 20
   },
 
@@ -296,7 +296,7 @@ registerClassSheetActions("Warlock", [
 
   {
     "name": "Eldritch Smite",
-    "cat": "action",
+    "cat": "attack",
     "minLevel": 5,
     "condition": function(C) { return warlockHasInvocation(C, 'Eldritch Smite') && warlockHasInvocation(C, 'Pact of the Blade'); },
     rollers: [{ kind: 'damage', formula: function(ctx) { var lv = Number(ctx.ownerLevel || 1); var slotLevel = lv >= 9 ? 5 : lv >= 7 ? 4 : lv >= 5 ? 3 : 1; return (slotLevel + 1) + 'd8'; }, label: function(ctx) { var lv = Number(ctx.ownerLevel || 1); var slotLevel = lv >= 9 ? 5 : lv >= 7 ? 4 : lv >= 5 ? 3 : 1; return 'Smite ' + (slotLevel + 1) + 'd8 Force'; } }],},

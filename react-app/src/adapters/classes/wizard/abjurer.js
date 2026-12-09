@@ -14,7 +14,7 @@ registerSubclassAdapter("Wizard_Abjurer", function (cls, lv, specs) {
 });
 
 registerSubclassSheetActions("Wizard_Abjurer", [
-  { name: "Arcane Ward", cat: "action", resKey: "arcane_ward", minLevel: 3 },
+  { name: "Arcane Ward", cat: "special", resKey: "arcane_ward", minLevel: 3 },
   { name: "Projected Ward", cat: "reaction", minLevel: 6 },
 ]);
 registerSubclassSheetResources("Wizard_Abjurer", [

@@ -50,7 +50,7 @@ registerSubclassSheetActions("Rogue_Arcane Trickster", [
   },
   {
     "name": "Versatile Trickster",
-    "cat": "action",
+    "cat": "attack",
     "minLevel": 13
   },
   {

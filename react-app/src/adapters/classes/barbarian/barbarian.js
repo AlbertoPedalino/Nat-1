@@ -100,7 +100,7 @@ registerClassSheetActions("Barbarian", [
   },
   {
     "name": "Relentless Rage",
-    "cat": "reaction",
+    "cat": "special",
     "minLevel": 11
   }
 ]);

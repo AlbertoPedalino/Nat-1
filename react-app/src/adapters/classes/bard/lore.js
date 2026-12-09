@@ -32,7 +32,7 @@ registerSubclassAdapter("Bard_Lore", function (cls, lv, specs) {
 
 registerSubclassSheetActions("Bard_Lore", [
   { name: "Cutting Words", cat: "reaction", minLevel: 3 },
-  { name: "Peerless Skill", cat: "action", minLevel: 14 },
+  { name: "Peerless Skill", cat: "special", minLevel: 14 },
 ]);
 
 registerSubclassSheetEffects("Bard_Lore", [

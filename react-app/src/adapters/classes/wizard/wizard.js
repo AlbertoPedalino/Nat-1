@@ -66,22 +66,22 @@ registerClassAdapter("Wizard", function (cls, lv, specs) {
 registerClassSheetActions("Wizard", [
   {
     "name": "Arcane Recovery",
-    "cat": "action",
+    "cat": "special",
     "resKey": "arc_recovery"
   },
   {
     "name": "Memorize Spell",
-    "cat": "bonus",
+    "cat": "special",
     "minLevel": 5
   },
   {
     "name": "Spell Mastery",
-    "cat": "action",
+    "cat": "special",
     "minLevel": 18
   },
   {
     "name": "Signature Spells",
-    "cat": "action",
+    "cat": "special",
     "minLevel": 20
   }
 ]);

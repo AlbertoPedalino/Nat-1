@@ -12,7 +12,7 @@ registerSubclassAdapter("Paladin_Ancients", function (cls, lv, specs) {});
 
 registerSubclassSheetActions("Paladin_Ancients", [
   { name: "Nature's Wrath", cat: "action", resKey: "paladin_channel_div" },
-  { name: "Undying Sentinel", cat: "action", resKey: "ancients_undying_sentinel", minLevel: 15 },
+  { name: "Undying Sentinel", cat: "special", resKey: "ancients_undying_sentinel", minLevel: 15 },
   { name: "Elder Champion", cat: "bonus", resKey: "ancients_elder_champion", minLevel: 20 },
 ]);
 registerSubclassSheetResources("Paladin_Ancients", [

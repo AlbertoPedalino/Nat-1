@@ -208,7 +208,7 @@ registerClassSheetActions("Artificer", [
   },
   {
     "name": "Replicate Magic Item",
-    "cat": "action",
+    "cat": "special",
     "minLevel": 2,
     // Description resolves from the official EFA feature entries (auto-lookup by
     // name) and shows in the card's collapsible disclosure above the create panel.

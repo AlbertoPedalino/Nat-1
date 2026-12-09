@@ -13,7 +13,7 @@ registerSubclassSheetActions("Druid_Sea", [
   },
   {
     "name": "Stormborn",
-    "cat": "action",
+    "cat": "special",
     "minLevel": 10
   },
   {

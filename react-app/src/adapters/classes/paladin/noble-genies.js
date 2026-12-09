@@ -24,7 +24,7 @@ registerSubclassAdapter("Paladin_Noble Genies", function (cls, lv, specs) {
 registerSubclassSheetActions("Paladin_Noble Genies", [
   {
     "name": "Elemental Smite",
-    "cat": "action",
+    "cat": "special",
     "resKey": "paladin_channel_div",
     "minLevel": 3,
     "subOptions": [

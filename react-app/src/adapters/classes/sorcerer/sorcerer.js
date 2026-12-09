@@ -41,19 +41,19 @@ registerClassSheetActions("Sorcerer", [
   },
   {
     "name": "Font of Magic",
-    "cat": "action",
+    "cat": "special",
     "resKey": "sorc_pts",
     "minLevel": 2
   },
   {
     "name": "Metamagic",
-    "cat": "action",
+    "cat": "special",
     "resKey": "sorc_pts",
     "minLevel": 2
   },
   {
     "name": "Sorcerous Restoration",
-    "cat": "action",
+    "cat": "special",
     "resKey": "sorc_restoration",
     "minLevel": 5
   },
