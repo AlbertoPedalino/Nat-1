@@ -8,6 +8,7 @@ import CreaturePanel from './CreaturePanel.jsx';
 import CreatureHpBox from './CreatureHpBox.jsx';
 import { useCharacterPatch } from './useCharacterPatch.js';
 import { ACTION_COLORS } from '../../../shared/ui/entityColors.js';
+import { ACTION_CATEGORY_LABELS } from '../../../shared/character/sheet/actionCategories.js';
 import {
   CANNON_AC,
   CANNON_DAMAGE_IMMUNITIES,
@@ -187,7 +188,7 @@ export default function EldritchCannonPanel({ action, character, sheet, resource
                 return (
                   <Box key={cat}>
                     <Typography sx={{ ...TEXT_STYLES.label, fontSize: FONT_SIZES.xxxs, color: ACTION_COLORS[cat], mb: 0.25 }}>
-                      {cat === 'bonus' ? 'Bonus Action' : 'Reaction'}
+                      {ACTION_CATEGORY_LABELS[cat]}
                     </Typography>
                     <Stack spacing={0.5}>
                       {group.map((mode) => (

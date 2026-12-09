@@ -2,6 +2,7 @@
 // feats), live from the registry or from the sheet's serialized runtime, one
 // per signature, with their formulas resolved for the character.
 import { primaryClassLevel } from '../progression/classLevel.js';
+import { ACTION_CATEGORIES } from './actionCategories.js';
 import { collectOwnerEntries, entryApplies } from './adapterOwners.js';
 import {
   featDescriptionEntries,
@@ -17,9 +18,7 @@ import { withOnlyNamedEntry } from '../../content/entryStructure.js';
 const _featureKeyConflicts = typeof Set === 'function' ? new Set() : null;
 const _missingDescWarned = typeof Set === 'function' ? new Set() : null;
 
-// 'special' = features used with no action or on a trigger (Lengthened Strike,
-// Umbral Form, Portal Step…), shown in the "Other" section.
-const EXECUTABLE_CATS = new Set(['attack', 'action', 'bonus', 'reaction', 'special']);
+const EXECUTABLE_CATS = new Set(ACTION_CATEGORIES);
 
 function actionDedupeKey(item) {
   return [

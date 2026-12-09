@@ -5,6 +5,7 @@ import { SPELL_SCHOOL_NAMES } from '../../../shared/content/rulesVocabulary.js';
 import { SPELL_LEVEL_LABELS } from '../../../shared/character/spells/spellTables.js';
 import { spellCastUnit } from '../../../shared/character/spells/spellMeta.js';
 import { titleCase } from '../../../shared/ui/textCase.js';
+import { ACTION_CATEGORY_LABELS } from '../../../shared/character/sheet/actionCategories.js';
 
 export const SPELL_LEVELS = Object.freeze(SPELL_LEVEL_LABELS.map((label, level) => ({
   key: String(level),
@@ -15,9 +16,7 @@ export const SPELL_SCHOOLS = Object.freeze(Object.values(SPELL_SCHOOL_NAMES).map
 
 // The units spellCastUnit says, by name.
 export const CASTING_TIMES = Object.freeze([
-  { key: 'action', label: 'Action' },
-  { key: 'bonus', label: 'Bonus Action' },
-  { key: 'reaction', label: 'Reaction' },
+  ...['action', 'bonus', 'reaction'].map((key) => ({ key, label: ACTION_CATEGORY_LABELS[key] })),
   { key: 'other', label: '1 Minute or More' },
 ]);
 

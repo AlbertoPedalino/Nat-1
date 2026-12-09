@@ -14,7 +14,7 @@ import { useResourceSideEffects } from './useResourceSideEffects.js';
 import { useProficiencySets } from '../proficiency/ProficiencySetsContext.jsx';
 import { useSheetActions } from '../state/SheetActionsContext.jsx';
 import { signed } from '../../../shared/ui/numberFormat.js';
-import { capitalize } from '../../../shared/ui/textCase.js';
+import { ACTION_CATEGORY_LABELS } from '../../../shared/character/sheet/actionCategories.js';
 import { UI_COLORS } from '../../../shared/ui/colors.js';
 import { UI_FONTS, FONT_SIZES, FONT_WEIGHTS } from '../../../shared/ui/fonts.js';
 import { matchesQuery } from '../../../shared/content/searchText.js';
@@ -46,9 +46,7 @@ function warnDanglingResKey(action, resMaxMap) {
 
 function actionLabel(value) {
   if (value === 'all') return 'All';
-  if (value === 'bonus') return 'Bonus Action';
-  if (value === 'special') return 'Other';
-  return capitalize(value);
+  return ACTION_CATEGORY_LABELS[value];
 }
 
 const FILTER_OPTIONS = FILTERS.map((key) => ({ key, label: actionLabel(key) }));
