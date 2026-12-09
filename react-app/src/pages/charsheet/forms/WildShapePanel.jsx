@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
-import { Button, Stack } from '@mui/material';
+import { Stack } from '@mui/material';
 import { useSheetActions } from '../state/SheetActionsContext.jsx';
 import { useCharacterPatch } from './useCharacterPatch.js';
 import { beastSummary, findBeast, parseBeastRef } from '../../../shared/character/forms/beasts.js';
-import { BeastTitle, BeastStatBlock, BeastPickerRow, dismissButtonSx } from './BeastStatBlock.jsx';
+import { BeastStatBlock, BeastPickerRow } from './BeastStatBlock.jsx';
+import CreaturePanel from './CreaturePanel.jsx';
 import { useBeastsDb, useFeatureForms } from './useBeastsDb.js';
 import {
   getActiveWildShape,
@@ -14,10 +15,9 @@ import { featureFormSnapshot, wildShapeTempHp } from '../../../shared/character/
 import { classLevel, hasClassFeature } from '../../../shared/character/progression/classLevel.js';
 import { UI_COLORS } from '../../../shared/ui/colors.js';
 import { baseChoiceKey } from '../../../shared/character/progression/choiceUtils.js';
-import DetailPanel, { DetailNote } from '../layout/DetailPanel.jsx';
+import { DetailNote } from '../layout/DetailPanel.jsx';
 import { tempHpAfter } from '../../../shared/character/combat/vitals.js';
 import { filterByBooks } from '../../../shared/content/booksView.js';
-import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 
 // Sheet panel for the Wild Shape action. Lists the player's known beast forms
 // (chosen in the builder), and transforms into / reverts from one. Transform
@@ -79,72 +79,73 @@ export default function WildShapePanel({ action, character, sheet, resources, on
   if (active) {
     const b = active.beast;
     return (
-      <DetailPanel
-        icon={GAME_ICONS.beast}
-        title="Transformed —"
-        titleNode={<BeastTitle name={b.name} source={b.source} />}
-        aside={(
-          <Button size="small" variant="outlined" onClick={revert} sx={dismissButtonSx}>
-            Revert to normal form
-          </Button>
-        )}
+      <CreaturePanel
+        creature={b}
+        meta="Wild Shape"
+        onDismiss={revert}
+        dismissLabel="Revert to normal form"
+        note="Your own HP, INT/WIS/CHA, features and proficiencies are kept; saves & skills use the higher of your bonus or the form's."
       >
         {b.tempHpGrant != null
           ? <BeastStatBlock b={b} typeLabel="Wild Shape form" hpLabel="Temp HP" showCr={false} />
           : <BeastStatBlock b={b} typeLabel="Beast" hpLabel="Form HP" tempHP={wildShapeTempHp(character, b, lv)} />}
-        <DetailNote>
-          Your own HP, INT/WIS/CHA, features and proficiencies are kept; saves &amp; skills use the higher of your bonus or the form's.
-        </DetailNote>
-      </DetailPanel>
+      </CreaturePanel>
     );
   }
 
+  // Choosing: the known forms, each with its own Transform.
   return (
-    <DetailPanel icon={GAME_ICONS.beast} title="Known Beast Forms">
-      {!forms.length && !extraForms.length ? (
-        <DetailNote sx={{ mt: 0 }}>
-          No forms chosen yet — pick beasts in the character builder (Class Choices → Wild Shape).
-        </DetailNote>
-      ) : (
-        <Stack spacing={0.5}>
-          {forms.map(({ ref, beast, parsed }) => (
-            <BeastPickerRow
-              key={ref}
-              beast={beast}
-              name={parsed.name}
-              source={beast?.source || parsed.source}
-              summary={beast ? beastSummary(beast) : 'Beast data unavailable'}
-              summaryColor={beast ? undefined : UI_COLORS.dangerMuted}
-              actionLabel="Transform"
-              onAction={() => transform(beast)}
-              actionDisabled={!beast || usesLeft <= 0}
-              typeLabel="Beast"
-              hpLabel="Form HP"
-            />
-          ))}
-          {extraForms.map(({ form, snapshot }) => (
-            <BeastPickerRow
-              key={`${form.name}|${form.source}`}
-              beast={snapshot}
-              name={form.name}
-              source={form.source}
-              summary={`${form.requiresFeature} · ${snapshot.size} · AC ${snapshot.ac ?? '—'} · Temp HP ${snapshot.tempHpGrant ?? 0}`}
-              actionLabel="Transform"
-              onAction={() => transform(snapshot)}
-              actionDisabled={usesLeft <= 0}
-              typeLabel="Wild Shape form"
-              hpLabel="Temp HP"
-            />
-          ))}
-        </Stack>
+    <CreaturePanel
+      title="Known Beast Forms"
+      choices={(
+        <>
+          {!forms.length && !extraForms.length ? (
+            <DetailNote sx={{ mt: 0 }}>
+              No forms chosen yet — pick beasts in the character builder (Class Choices → Wild Shape).
+            </DetailNote>
+          ) : (
+            <Stack spacing={0.5}>
+              {forms.map(({ ref, beast, parsed }) => (
+                <BeastPickerRow
+                  key={ref}
+                  beast={beast}
+                  name={parsed.name}
+                  source={beast?.source || parsed.source}
+                  summary={beast ? beastSummary(beast) : 'Beast data unavailable'}
+                  summaryColor={beast ? undefined : UI_COLORS.dangerMuted}
+                  actionLabel="Transform"
+                  onAction={() => transform(beast)}
+                  actionDisabled={!beast || usesLeft <= 0}
+                  typeLabel="Beast"
+                  hpLabel="Form HP"
+                />
+              ))}
+              {extraForms.map(({ form, snapshot }) => (
+                <BeastPickerRow
+                  key={`${form.name}|${form.source}`}
+                  beast={snapshot}
+                  name={form.name}
+                  source={form.source}
+                  summary={`${form.requiresFeature} · ${snapshot.size} · AC ${snapshot.ac ?? '—'} · Temp HP ${snapshot.tempHpGrant ?? 0}`}
+                  actionLabel="Transform"
+                  onAction={() => transform(snapshot)}
+                  actionDisabled={usesLeft <= 0}
+                  typeLabel="Wild Shape form"
+                  hpLabel="Temp HP"
+                />
+              ))}
+            </Stack>
+          )}
+          {lv >= 2 ? (
+            <DetailNote warn={usesLeft <= 0}>
+              {usesLeft <= 0
+                ? 'No Wild Shape uses left — finish a Short or Long Rest.'
+                : `Transform spends one Wild Shape use (${usesLeft} left).`}
+            </DetailNote>
+          ) : null}
+        </>
       )}
-      {lv >= 2 ? (
-        <DetailNote warn={usesLeft <= 0}>
-          {usesLeft <= 0
-            ? 'No Wild Shape uses left — finish a Short or Long Rest.'
-            : `Transform spends one Wild Shape use (${usesLeft} left).`}
-        </DetailNote>
-      ) : null}
-    </DetailPanel>
+    />
   );
 }
+

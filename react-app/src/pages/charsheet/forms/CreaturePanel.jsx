@@ -7,13 +7,14 @@ import { FONT_WEIGHTS } from '../../../shared/ui/fonts.js';
 import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 
 // The panel of a creature a feature brings to the field (a familiar, a steed,
-// a companion, a summon) or of an object that stands in one's place (an
-// Eldritch Cannon). One shape, its parts always in this order, a part left
+// a companion, a summon), of the beast a druid becomes (Wild Shape), or of an
+// object that stands in one's place (an Eldritch Cannon). One shape, its parts always in this order, a part left
 // out when it has nothing to show:
 //
 // 1. Header: the creature's name as a link to its stat block (`creature`:
 //    { name, source }) or a `title`; `meta`, what it scales with ("Ranger 5",
-//    "Level 2 slot"); Dismiss when `onDismiss` is given.
+//    "Level 2 slot"); Dismiss when `onDismiss` is given (`dismissLabel` names
+//    it otherwise: Wild Shape's revert).
 // 2. Choices: `choices` (forms, types, the slot, how it is paid), closed by
 //    `action` ({ label, onClick, disabled, note, warn }: Summon, Activate)
 //    and the note under it (what it spends).
@@ -32,6 +33,7 @@ export default function CreaturePanel({
   title,
   meta,
   onDismiss,
+  dismissLabel = 'Dismiss',
   choices = null,
   action = null,
   hp = null,
@@ -50,7 +52,7 @@ export default function CreaturePanel({
       titleNode={creature ? <BeastTitle name={creature.name} source={creature.source} /> : null}
       meta={meta}
       aside={onDismiss ? (
-        <Button size="small" variant="outlined" onClick={onDismiss} sx={dismissButtonSx}>Dismiss</Button>
+        <Button size="small" variant="outlined" onClick={onDismiss} sx={dismissButtonSx}>{dismissLabel}</Button>
       ) : null}
     >
       {choices}

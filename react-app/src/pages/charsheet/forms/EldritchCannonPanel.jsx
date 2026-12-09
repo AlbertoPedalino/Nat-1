@@ -3,7 +3,7 @@ import { Box, Button, Stack, Typography } from '@mui/material';
 import { useSheetActions } from '../state/SheetActionsContext.jsx';
 import ACDisplay from '../stats/ACDisplay.jsx';
 import DefensesPanel from '../stats/DefensesPanel.jsx';
-import { dismissButtonSx } from './BeastStatBlock.jsx';
+import { CreatureOptionRow, dismissButtonSx } from './BeastStatBlock.jsx';
 import CreaturePanel from './CreaturePanel.jsx';
 import CreatureHpBox from './CreatureHpBox.jsx';
 import { useCharacterPatch } from './useCharacterPatch.js';
@@ -29,7 +29,6 @@ import { CannonRulesSummary, CannonActionRow } from './EldritchCannonParts.jsx';
 import { clampCreatureHp, currentCreatureHp } from '../../../shared/character/forms/creatureHp.js';
 import { detailTitleSx } from '../layout/DetailPanel.jsx';
 import { TEXT_STYLES } from '../../../shared/ui/textStyles.js';
-import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
 import { useCostMode } from './useCostMode.js';
 import CostModeToggle from './CostModeToggle.jsx';
 import { INK_EDGE } from '../../../shared/ui/shadows.js';
@@ -40,6 +39,9 @@ import { INK_EDGE } from '../../../shared/ui/shadows.js';
 // board with its HP, AC and defenses, and its firing options — Flamethrower /
 // Force Ballista / Protector (Bonus Action) plus, from level 9, Detonate
 // (Reaction), each row tinted by the action-economy colour of its type.
+
+// The sizes a cannon is made in.
+const CANNON_SIZES = [{ value: 'S', label: 'Small' }, { value: 'T', label: 'Tiny' }];
 
 // The cannon's defenses, as the character's Defenses box lists them.
 const CANNON_DEFENSES = CANNON_DAMAGE_IMMUNITIES.map((type) => ({ kind: 'Immune', type }));
@@ -132,10 +134,10 @@ export default function EldritchCannonPanel({ action, character, sheet, resource
       title="Eldritch Cannon"
       meta={`${cannons.length}/${capacity} active`}
       choices={canAddMore ? (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap', mb: 0.5 }}>
-          <ChoiceToggle size="xs" stopPropagation value={size} onChange={setSize} options={[{ value: 'S', label: 'Small' }, { value: 'T', label: 'Tiny' }]} />
-          <CostModeToggle costMode={costMode} useLabel="Use" slotLabel="Slot" size="xs" />
-        </Box>
+        <>
+          <CreatureOptionRow label="Size" value={size} onChange={setSize} options={CANNON_SIZES} />
+          <CostModeToggle costMode={costMode} useLabel="Use" slotLabel="Slot" size="xs" sx={{ mb: 0.5 }} />
+        </>
       ) : null}
       action={canAddMore ? {
         label: 'Activate Cannon',

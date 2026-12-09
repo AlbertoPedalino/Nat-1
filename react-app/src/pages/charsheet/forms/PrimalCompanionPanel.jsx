@@ -33,7 +33,6 @@ import { useSummonedCreatureRecords } from './useSummonedCreatureRecords.js';
 import { useCreatureRolls } from './useCreatureRolls.js';
 import { spellcastingNumbers } from '../../../shared/character/spells/spellcastingNumbers.js';
 import { detailStatus } from '../layout/DetailPanel.jsx';
-import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
 
 // Sheet panel for the Beast Master's Primal Companion (XPHB 2024), in the
 // family of the Eldritch Cannon and Wild Companion panels: pick the beast and
@@ -101,27 +100,19 @@ export default function PrimalCompanionPanel({ character, sheet }) {
       meta={`Ranger ${rangerLevel}`}
       choices={(
         <>
-          <CreatureOptionRow label="Beast">
-            <ChoiceToggle
-              size="xs"
-              wrap
-              stopPropagation
-              value={companion.beast}
-              onChange={summon}
-              options={PRIMAL_BEASTS.map((beast) => ({ value: beast.name, label: beast.short }))}
-            />
-          </CreatureOptionRow>
+          <CreatureOptionRow
+            label="Beast"
+            value={companion.beast}
+            onChange={summon}
+            options={PRIMAL_BEASTS.map((beast) => ({ value: beast.name, label: beast.short }))}
+          />
           {damageTypes.length > 1 ? (
-            <CreatureOptionRow label="Beast's Strike damage">
-              <ChoiceToggle
-                size="xs"
-                wrap
-                stopPropagation
-                value={companion.damageType}
-                onChange={(type) => patchCharacter?.(setPrimalDamageTypePatch(companion, type))}
-                options={damageTypes.map((type) => ({ value: type, label: type }))}
-              />
-            </CreatureOptionRow>
+            <CreatureOptionRow
+              label="Beast's Strike damage"
+              value={companion.damageType}
+              onChange={(type) => patchCharacter?.(setPrimalDamageTypePatch(companion, type))}
+              options={damageTypes.map((type) => ({ value: type, label: type }))}
+            />
           ) : null}
         </>
       )}

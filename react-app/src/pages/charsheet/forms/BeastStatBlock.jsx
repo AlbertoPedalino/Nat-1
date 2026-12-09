@@ -17,6 +17,7 @@ import { CARD_PART_RULE_SX, CARD_SX, LIST_ROW_RULE_SX, BARE_BUTTON_SX } from '..
 import { actionButtonToneSx } from '../../../shared/ui/actionButton.js';
 import { ExpandableCard } from '../../../shared/ui/ExpandableCard.jsx';
 import RowExpandButton from '../../../shared/ui/RowExpandButton.jsx';
+import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
 
 // Shared presentational layer for a normalized beast snapshot, used by both the
 // Wild Shape and Wild Companion sheet panels. Renders a compact Monster-Manual
@@ -308,13 +309,14 @@ const rollChipSx = {
 // A stat block's lines are a detail panel's quiet text.
 export const subSx = detailMetaSx;
 
-// A labelled row of choices above a summon's stat block (form, creature type,
-// damage type…), and the toggle look its buttons share.
-export function CreatureOptionRow({ label, children }) {
+// A labelled row of choices above a creature's stat block (form, creature
+// type, beast, damage type): its keys, one lit (`value`), `options` as
+// ChoiceToggle takes them.
+export function CreatureOptionRow({ label, value, onChange, options }) {
   return (
     <Box sx={{ mb: 0.75 }}>
       <Typography sx={{ ...subSx, mb: 0.25, fontWeight: FONT_WEIGHTS.bold }}>{label}</Typography>
-      {children}
+      <ChoiceToggle size="xs" wrap stopPropagation value={value} onChange={onChange} options={options} />
     </Box>
   );
 }

@@ -22,7 +22,6 @@ import { tintedSurfaceSx } from '../../../shared/ui/surfaces.js';
 import { spellcastingNumbers } from '../../../shared/character/spells/spellcastingNumbers.js';
 import { FONT_SIZES, LINE_HEIGHTS } from '../../../shared/ui/fonts.js';
 import { detailStatus } from '../layout/DetailPanel.jsx';
-import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
 import SelectField from '../../../shared/ui/SelectField.jsx';
 
 function variantToken(name) {
@@ -145,28 +144,20 @@ export default function SummonedCreaturePanel({
   const choices = choosing ? (
     <>
       {versions.length > 1 ? (
-        <CreatureOptionRow label="Form">
-          <ChoiceToggle
-            size="xs"
-            wrap
-            stopPropagation
-            value={activeVersion?.name || ''}
-            onChange={(name) => { if (!hasFixedChoice) setSelectedVersion(name); }}
-            options={versions.map((version) => ({ value: version.name, label: variantToken(version.name), disabled: hasFixedChoice }))}
-          />
-        </CreatureOptionRow>
+        <CreatureOptionRow
+          label="Form"
+          value={activeVersion?.name || ''}
+          onChange={(name) => { if (!hasFixedChoice) setSelectedVersion(name); }}
+          options={versions.map((version) => ({ value: version.name, label: variantToken(version.name), disabled: hasFixedChoice }))}
+        />
       ) : null}
       {creatureTypeChoices.length > 1 ? (
-        <CreatureOptionRow label="Creature Type">
-          <ChoiceToggle
-            size="xs"
-            wrap
-            stopPropagation
-            value={activeCreatureType}
-            onChange={setSelectedCreatureType}
-            options={creatureTypeChoices.map((type) => ({ value: type, label: capitalize(type || 'Creature') }))}
-          />
-        </CreatureOptionRow>
+        <CreatureOptionRow
+          label="Creature Type"
+          value={activeCreatureType}
+          onChange={setSelectedCreatureType}
+          options={creatureTypeChoices.map((type) => ({ value: type, label: capitalize(type || 'Creature') }))}
+        />
       ) : null}
       {!config.levelClass && config.minimumSpellLevel ? (
         <SelectField
