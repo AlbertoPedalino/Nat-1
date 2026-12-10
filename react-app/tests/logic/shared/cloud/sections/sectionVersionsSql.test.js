@@ -10,6 +10,11 @@ import { SUPABASE_STUBS } from '../supabaseStubs.js';
 const DIR = new URL('../../../../../supabase/', import.meta.url);
 const USER = '00000000-0000-0000-0000-0000000000a1';
 const script = (name) => readFile(new URL(name, DIR), 'utf8');
+// The version column (18) and the trigger that keeps it (routines/05_tool_saves.sql).
+const versions = async (db) => {
+  await db.exec(await script('18_section_versions.sql'));
+  await db.exec(await script('routines/05_tool_saves.sql'));
+};
 
 async function database() {
   const db = new PGlite();
@@ -27,9 +32,9 @@ test('the migration backfills existing rows, and re-running it changes nothing',
   for (const table of ['boards', 'encounters', 'dm_screens']) {
     await db.query(`insert into public.${table} (id, owner, name, data) values ('before', $1, 'Old', '{"a":"1"}')`, [USER]);
   }
-  await db.exec(await script('18_section_versions.sql'));
+  await versions(db);
   await db.query(`update public.boards set data = '{"a":"2"}' where id = 'before'`);
-  await db.exec(await script('18_section_versions.sql'));
+  await versions(db);
 
   for (const table of ['boards', 'encounters', 'dm_screens']) {
     const column = await one(db, `select is_nullable, column_default, data_type from information_schema.columns
@@ -44,7 +49,7 @@ test('the migration backfills existing rows, and re-running it changes nothing',
 
 test('only the database sets version and updated_at', async () => {
   const db = await database();
-  await db.exec(await script('18_section_versions.sql'));
+  await versions(db);
   const inserted = await one(db, `insert into public.encounters (id, owner, name, data, version, updated_at)
     values ('e1', $1, 'Boss', '{"k":"1"}', 99, '2000-01-01') returning version, updated_at`, [USER]);
   assert.equal(Number(inserted.version), 0, 'INSERT starts at 0 whatever the client sends');
@@ -65,7 +70,7 @@ test('only the database sets version and updated_at', async () => {
 
 test('a conditional update is atomic: the stale writer matches zero rows', async () => {
   const db = await database();
-  await db.exec(await script('18_section_versions.sql'));
+  await versions(db);
   await db.query(`insert into public.dm_screens (id, owner, data) values ('s1', $1, '{"n":"0"}')`, [USER]);
 
   const a = await db.query(`update public.dm_screens set data = '{"n":"A"}' where id = 's1' and version = 0 returning version`);

@@ -8,11 +8,13 @@ import { linkedCombatant } from '../../../shared/encounter/fightVitals.js';
 import {
   sceneFightChoices,
   showsFight,
+  showsTurnOrder,
   turnBase,
   turnEntriesFromFight,
   turnEntriesFromTokens,
 } from '../../../shared/vtt/tokens/initiative.js';
-import { previewToken } from '../../../shared/vtt/tokens/placement.js';
+import { characterPlacement, previewToken } from '../../../shared/vtt/tokens/placement.js';
+import { rosterEntry } from '../../../shared/campaign/roster.js';
 import { failureMessage } from '../../../shared/ui/busyAction.js';
 
 // The initiative strip and creature stat blocks on the map. The GM reads the
@@ -20,7 +22,7 @@ import { failureMessage } from '../../../shared/ui/busyAction.js';
 // projector included) sees the order carried by the pieces they can see. Only
 // the GM steps the turn (commit_fight_turn) or picks which fight is shown.
 export function useSceneInitiative({
-  role, spectator, gmPlayerPreview, sceneTurns, gmVitals, monsterDb, notify, activeLayer,
+  role, spectator, gmPlayerPreview, sceneTurns, gmVitals, monsterDb, roster, notify, activeLayer,
   visibleTokens, projectedTokens, contentView, setContentView, floatingSheetOpen,
   setFloatingSheetOpen, mapFullscreen, setPlacementDrag, handleCreatureRoll,
 }) {
@@ -31,11 +33,13 @@ export function useSceneInitiative({
   const gmTurnView = role.isGm && !spectator && !gmPlayerPreview;
   const shownTurns = sceneTurns.turns;
   const shownFightRow = gmTurnView && showsFight(shownTurns) ? gmVitals.fights[String(shownTurns.fightId)] || null : null;
-  const initiativeEntries = useMemo(() => (
-    shownFightRow
+  // Shown only while a creature of the fight is on the board (showsTurnOrder).
+  const initiativeEntries = useMemo(() => {
+    const entries = shownFightRow
       ? turnEntriesFromFight(shownFightRow, visibleTokens, shownTurns)
-      : turnEntriesFromTokens(gmTurnView ? visibleTokens : projectedTokens)
-  ), [gmTurnView, projectedTokens, shownFightRow, shownTurns, visibleTokens]);
+      : turnEntriesFromTokens(gmTurnView ? visibleTokens : projectedTokens);
+    return showsTurnOrder(entries) ? entries : [];
+  }, [gmTurnView, projectedTokens, shownFightRow, shownTurns, visibleTokens]);
   const initiativeRound = shownFightRow ? turnBase(shownFightRow.fight).round : shownTurns?.round ?? null;
   const initiativeChoices = useMemo(
     () => (gmTurnView ? sceneFightChoices(visibleTokens, gmVitals.fights) : []),
@@ -119,7 +123,9 @@ export function useSceneInitiative({
 
   // The GM's entries: clicking a creature opens its block; one added to the
   // fight since (in the builder) and not on the board yet is dragged from the
-  // strip straight onto it, as from the encounter import.
+  // strip straight onto it, as from the encounter import — and so is a party
+  // member of the fight whose piece is not on the map, as from the party list.
+  const rosterEntryFor = useCallback((entry) => rosterEntry(roster, entry?.characterId), [roster]);
   const turnRefFor = useCallback((entry) => (
     showsFight(shownTurns) && entry?.combatantId != null && !entry.player
       ? { instanceId: shownTurns.instanceId, fightId: shownTurns.fightId, combatantId: String(entry.combatantId) }
@@ -129,15 +135,23 @@ export function useSceneInitiative({
     gmTurnView && shownFightRow
       ? initiativeEntries.map((entry) => ({
         ...entry,
-        placeable: !entry.onBoard && !entry.dead && !entry.player && entry.combatantId != null,
+        placeable: !entry.onBoard && (entry.player
+          ? Boolean(rosterEntryFor(entry))
+          : !entry.dead && entry.combatantId != null),
       }))
       : initiativeEntries
-  ), [gmTurnView, initiativeEntries, shownFightRow]);
+  ), [gmTurnView, initiativeEntries, rosterEntryFor, shownFightRow]);
   const handleEntryClick = useCallback((entry) => {
     const ref = turnRefFor(entry);
     if (ref) openStatBlock(ref);
   }, [openStatBlock, turnRefFor]);
   const handleEntryPointerDown = useCallback((entry, event) => {
+    const drag = { onPlacementDragStart: setPlacementDrag, onPlacementDragEnd: () => setPlacementDrag(null) };
+    if (entry?.player) {
+      const member = rosterEntryFor(entry);
+      if (member) beginPiecePointerDrag(event, characterPlacement(member), drag);
+      return;
+    }
     const ref = turnRefFor(entry);
     const combatant = combatantFor(ref);
     if (!combatant) return;
@@ -153,11 +167,8 @@ export function useSceneInitiative({
       fightId: ref.fightId,
       token: previewToken(combatantToToken(hydrated, { layer, instanceId: ref.instanceId, fightId: ref.fightId })),
       count: 1,
-    }, {
-      onPlacementDragStart: setPlacementDrag,
-      onPlacementDragEnd: () => setPlacementDrag(null),
-    });
-  }, [activeLayer, combatantFor, monsterFor, turnRefFor]);
+    }, drag);
+  }, [activeLayer, combatantFor, monsterFor, rosterEntryFor, turnRefFor]);
 
   return {
     gmTurnView, shownTurns, initiativeEntries, initiativeRound, initiativeChoices, turnBusy,

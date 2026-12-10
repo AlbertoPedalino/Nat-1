@@ -17,7 +17,7 @@ const DIR = new URL('../../../../supabase/', import.meta.url);
 
 const db = new PGlite();
 await db.exec(SUPABASE_STUBS);
-for (const file of ['01_schema.sql', '02_sections.sql', '18_section_versions.sql']) {
+for (const file of ['01_schema.sql', '02_sections.sql', '18_section_versions.sql', 'routines/05_tool_saves.sql']) {
   await db.exec(await readFile(new URL(file, DIR), 'utf8'));
 }
 await db.exec(`insert into auth.users (id) values ('${USER}')`);

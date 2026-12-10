@@ -11,6 +11,7 @@
 import { DICE_LIMITS } from '../../character/dice/dice.js';
 import { normalizeRollIdentity } from '../../character/dice/rollLogPresentation.js';
 import { makeId } from '../../ids.js';
+import { rosterEntry } from '../../campaign/roster.js';
 import { numberOrNull } from '../../numbers.js';
 import { sharedDice, viewerDiceChoice } from '../../ui/diceSets.js';
 import { sharedStyle, viewerStyleId } from '../../ui/shapes.js';
@@ -185,7 +186,7 @@ export function rollAuthor({ isGm, ownedCharacterIds = [], tokens = [], roster =
   const owned = new Set(ownedCharacterIds);
   const piece = (tokens || []).find((token) => token.characterId && owned.has(token.characterId));
   const characterId = piece?.characterId || ownedCharacterIds[0] || null;
-  const entry = (roster || []).find((item) => item.characterId === characterId);
+  const entry = rosterEntry(roster, characterId);
 
   return { characterId, actorName: entry?.name || 'Player', actorColor: entry?.color || null };
 }

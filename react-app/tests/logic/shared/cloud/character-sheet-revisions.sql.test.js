@@ -129,12 +129,13 @@ test('a full save conditional on sheet_revision passes when current and never ov
 test('backfill, re-run, RLS, campaign moves and DELETE', async () => {
   const db = await schema();
   try {
-    // A sheet from before 17: the projection is filled by re-running it.
+    // A sheet from before 17: the projection is filled by re-running the
+    // characters' routine, which brings existing rows in line.
     await db.exec('alter table public.characters disable trigger sync_character_sheet_revision');
     await db.query('insert into public.characters (id, owner, name, data) values ($1, $2, $3, $4)', ['old', PLAYER, 'Old', JSON.stringify(SHEET)]);
     await db.exec('alter table public.characters enable trigger sync_character_sheet_revision');
     assert.equal((await one(db, "select count(*)::int as n from public.character_sheet_revisions where character_id = 'old'")).n, 0);
-    const migration = await readSupabaseScript('17_character_sheet_revisions.sql');
+    const migration = await readSupabaseScript('routines/02_characters.sql');
     await db.exec(migration);
     await db.exec(migration);
     assert.equal((await one(db, "select count(*)::int as n from public.character_sheet_revisions where character_id = 'old'")).n, 1);

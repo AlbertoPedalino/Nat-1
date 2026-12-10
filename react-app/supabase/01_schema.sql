@@ -4,32 +4,13 @@
 -- ============================================================================
 
 -- 1) PROFILES: one row per user, holds username + role (player | gm) ----------
+-- Made for every new account by routines/03_accounts_and_campaigns.sql.
 create table if not exists public.profiles (
   id         uuid primary key references auth.users(id) on delete cascade,
   username   text unique,
   role       text not null default 'player' check (role in ('player', 'gm')),
   created_at timestamptz not null default now()
 );
-
--- Auto-create a profile whenever a new auth user signs up. The username comes
--- from the signUp metadata (options.data.username) sent by the frontend.
-create or replace function public.handle_new_user()
-returns trigger
-language plpgsql
-security definer set search_path = public
-as $$
-begin
-  insert into public.profiles (id, username)
-  values (new.id, new.raw_user_meta_data->>'username')
-  on conflict (id) do nothing;
-  return new;
-end;
-$$;
-
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-  after insert on auth.users
-  for each row execute function public.handle_new_user();
 
 -- Helper: is the current user a GM?  SECURITY DEFINER avoids RLS recursion.
 create or replace function public.is_gm()
@@ -69,20 +50,11 @@ drop policy if exists profiles_update_own on public.profiles;
 create policy profiles_update_own on public.profiles
   for update using (id = auth.uid());
 
--- characters: a player reads/writes own rows; a global GM can read/edit/delete
--- everything. Client-side foreign edits update data/name only and never owner.
-drop policy if exists characters_select on public.characters;
-create policy characters_select on public.characters
-  for select using (owner = auth.uid() or public.is_gm());
-
+-- Reading and updating a sheet also reach its campaign: characters_select and
+-- characters_update_own are in 03_campaigns.sql, which has the campaigns.
 drop policy if exists characters_insert_own on public.characters;
 create policy characters_insert_own on public.characters
   for insert with check (owner = auth.uid());
-
-drop policy if exists characters_update_own on public.characters;
-create policy characters_update_own on public.characters
-  for update using (owner = auth.uid() or public.is_gm())
-  with check (owner = auth.uid() or public.is_gm());
 
 drop policy if exists characters_delete on public.characters;
 create policy characters_delete on public.characters

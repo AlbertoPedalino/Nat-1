@@ -4,6 +4,7 @@ import {
   sceneFightChoices,
   sceneJoinTarget,
   showsFight,
+  showsTurnOrder,
   toSceneTurns,
   turnBase,
   turnEntriesFromFight,
@@ -118,4 +119,29 @@ test('a creature placed on the map joins the scene\'s fight', () => {
   );
   assert.deepEqual(sceneJoinTarget(null, tokens, fights), { instanceId: 'enc', fightId: 'f2' });
   assert.equal(sceneJoinTarget({ instanceId: null, fightId: null }, [{ label: 'picture' }], fights), null);
+});
+
+// The strip shows only while a creature of the fight stands on the board
+// (user decision 2026-12-10): with its creatures gone, the party alone is no
+// fight. A party member off the board names their sheet, to be dragged on.
+test('the order is shown only while a creature of the fight is on the board', () => {
+  const turns = { instanceId: 'enc', fightId: 'f1' };
+  const row = { instance_id: 'enc', fight: { currentTurn: 0, combatants: [
+    { id: 0, name: 'Goblin', type: 'monster' },
+    { id: 1, name: 'Ana', type: 'player', sourceId: 'char1' },
+  ] } };
+  const goblinPiece = { id: 't1', sourceRef: 'enc:f1:0', label: 'Goblin A' };
+  const anaPiece = { id: 't2', characterId: 'char1', label: 'Ana' };
+
+  const withGoblin = turnEntriesFromFight(row, [goblinPiece, anaPiece], turns);
+  assert.equal(showsTurnOrder(withGoblin), true);
+  const partyOnly = turnEntriesFromFight(row, [anaPiece], turns);
+  assert.equal(showsTurnOrder(partyOnly), false, 'only the party on the board');
+  const anaOff = turnEntriesFromFight(row, [goblinPiece], turns).find((entry) => entry.player);
+  assert.equal(anaOff.characterId, 'char1');
+  assert.equal(anaOff.onBoard, false);
+
+  // A player's view: the order the pieces they can see carry.
+  assert.equal(showsTurnOrder(turnEntriesFromTokens([{ ...anaPiece, turnOrder: 2 }])), false);
+  assert.equal(showsTurnOrder(turnEntriesFromTokens([{ ...goblinPiece, turnOrder: 1 }, { ...anaPiece, turnOrder: 2 }])), true);
 });

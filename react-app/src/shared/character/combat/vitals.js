@@ -13,7 +13,7 @@ import { clamp, clampInt, numberOr } from '../../numbers.js';
 // shared/encounter/sheetSync.js both iterate this list.
 //
 // To sync a NEW field: add ONE descriptor here, add its `data` key to
-// character_vital_keys() in supabase/13_character_vitals.sql (the health
+// character_vital_keys() in supabase/routines/02_characters.sql (the health
 // command, the preservation trigger and the digest all read that one list; a
 // test keeps it equal to SYNCED_DATA_KEYS), and read it in the digest's
 // fromFields (shared/campaign/characterDigest.js).

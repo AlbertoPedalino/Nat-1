@@ -3,7 +3,8 @@
 -- SQL Editor > New query > paste all > Run.
 -- Players in the same campaign can VIEW each other's sheets.
 -- Editing is allowed to the owner, a global GM (profiles.role='gm'), or the GM
--- of the sheet's campaign. Join is via an invite code.
+-- of the sheet's campaign. Join is via an invite code (create_campaign,
+-- join_campaign: routines/03_accounts_and_campaigns.sql).
 -- ============================================================================
 
 -- 1) TABLES -------------------------------------------------------------------
@@ -38,48 +39,7 @@ as $$
   select id from public.campaigns where gm = auth.uid();
 $$;
 
--- 3) RPC: create a campaign (caller becomes GM, gets a unique invite code) -----
-create or replace function public.create_campaign(p_name text)
-returns public.campaigns
-language plpgsql security definer set search_path = public
-as $$
-declare c public.campaigns; code text;
-begin
-  if auth.uid() is null then raise exception 'Not authenticated'; end if;
-  loop
-    code := upper(substring(md5(random()::text) from 1 for 6));
-    begin
-      insert into public.campaigns (name, gm, join_code)
-      values (coalesce(nullif(trim(p_name), ''), 'Campaign'), auth.uid(), code)
-      returning * into c;
-      exit;
-    exception when unique_violation then
-      -- code collision, retry
-    end;
-  end loop;
-  insert into public.campaign_members (campaign_id, user_id)
-  values (c.id, auth.uid()) on conflict do nothing;
-  return c;
-end;
-$$;
-
--- 4) RPC: join a campaign by code ---------------------------------------------
-create or replace function public.join_campaign(p_code text)
-returns public.campaigns
-language plpgsql security definer set search_path = public
-as $$
-declare c public.campaigns;
-begin
-  if auth.uid() is null then raise exception 'Not authenticated'; end if;
-  select * into c from public.campaigns where join_code = upper(trim(p_code));
-  if c.id is null then raise exception 'Invalid invite code'; end if;
-  insert into public.campaign_members (campaign_id, user_id)
-  values (c.id, auth.uid()) on conflict do nothing;
-  return c;
-end;
-$$;
-
--- 5) ROW LEVEL SECURITY -------------------------------------------------------
+-- 3) ROW LEVEL SECURITY -------------------------------------------------------
 alter table public.campaigns        enable row level security;
 alter table public.campaign_members enable row level security;
 
@@ -116,7 +76,7 @@ create policy members_delete on public.campaign_members
     or campaign_id in (select id from public.campaigns where gm = auth.uid())
   );
 
--- 6) Extend CHARACTERS policies for campaign visibility ----------------------
+-- 4) CHARACTERS policies, campaign included (the only home of these two) ------
 -- View: owner, global GM, OR any member of the sheet's campaign.
 drop policy if exists characters_select on public.characters;
 create policy characters_select on public.characters

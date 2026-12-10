@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { readSupabaseText } from '../supabaseScripts.js';
 
 // Like the VTT, the hexcrawl's security model lives entirely in SQL and nothing
 // in CI runs Postgres. These assertions guard the two claims the client is built
 // on: an unrevealed hex never reaches a player, and the board's own blob is not
 // where the shared clock lives.
-const sql = readFileSync(new URL('../../../../../supabase/10_hexcrawl.sql', import.meta.url), 'utf8').toLowerCase();
+const sql = readSupabaseText('10_hexcrawl.sql', 'routines/04_battle_map.sql').toLowerCase();
 
 test('the hexcrawl tables exist with RLS and updated_at triggers', () => {
   for (const table of ['campaign_hexcrawl', 'campaign_hexcrawl_log', 'map_hex_cells']) {

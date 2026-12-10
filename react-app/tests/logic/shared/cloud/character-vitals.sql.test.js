@@ -62,9 +62,13 @@ test('the migration keeps one command signature, re-runnable, callable by authen
       create function public.commit_character_vitals(p_id text, p_revision bigint, p_patch jsonb)
         returns jsonb language sql as $$ select '{}'::jsonb $$;
     `);
+    // The table goes with 13, the old command forms with the routine.
     const migration = await readSupabaseScript('13_character_vitals.sql');
-    await db.exec(migration);
-    await db.exec(migration);
+    const routine = await readSupabaseScript('routines/02_characters.sql');
+    for (let run = 0; run < 2; run += 1) {
+      await db.exec(migration);
+      await db.exec(routine);
+    }
     assert.equal((await one(db, "select to_regclass('public.character_vital_operations') as t")).t, null);
     const signatures = (await db.query(`
       select pg_get_function_identity_arguments(p.oid) as args from pg_proc p where p.proname = 'commit_character_vitals'

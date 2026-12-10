@@ -9,7 +9,7 @@
 // None of these may be persisted — not to local storage, not to
 // `characters.data`, not by the builder. Every persistence boundary strips
 // them here. The database removes the same keys on write and leaves them out
-// of `hpBasis` (13_character_vitals.sql, `character_runtime_only_keys()`); a
+// of `hpBasis` (routines/02_characters.sql, `character_runtime_only_keys()`); a
 // test keeps both lists equal.
 
 export const RUNTIME_ONLY_CHARACTER_FIELDS = Object.freeze(['optionalFeatureEntries']);

@@ -3,6 +3,7 @@ import PiecePreview, { beginPiecePointerDrag } from './PiecePreview.jsx';
 import { FONT_SIZES } from '../../../shared/ui/fonts.js';
 import { ONE_LINE_SX } from '../../../shared/ui/textStyles.js';
 import { DRAG_SOURCE_SX } from '../../../shared/ui/interactive.js';
+import { characterPlacement } from '../../../shared/vtt/tokens/placement.js';
 
 // The campaign's characters, each ready to go on the board: dragged out by
 // its piece, or placed with the button (and taken off again). The GM's roster
@@ -22,18 +23,8 @@ export default function RosterCharacterList({
     <Stack spacing={0.5}>
       {roster.map((entry) => {
         const isPlaced = placed.has(entry.characterId);
-        const piece = {
-          characterId: entry.characterId,
-          label: entry.name,
-          color: entry.color,
-          className: entry.className,
-          imageUrl: portraits[entry.portraitPath] || null,
-        };
-        const placement = {
-          kind: 'character',
-          characterId: entry.characterId,
-          token: { ...piece, deathSaves: entry.deathSaves, layer: 'tokens', w: 1, h: 1 },
-        };
+        const placement = characterPlacement(entry, portraits[entry.portraitPath] || null);
+        const piece = placement.token;
         const draggable = !isPlaced && !placementDisabled && !busy;
         return (
           <Box

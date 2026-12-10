@@ -74,6 +74,13 @@ export function withSheetVitals(tokens, roster) {
   });
 }
 
+// A campaign member's roster entry, by their sheet's id; null when the roster
+// has none.
+export function rosterEntry(roster, characterId) {
+  if (!characterId) return null;
+  return (roster || []).find((item) => item.characterId === characterId) || null;
+}
+
 // Which roster entries already stand on the map, so the panel can offer the rest
 // instead of letting the GM place a duplicate by accident.
 export function placedCharacterIds(tokens) {

@@ -8,7 +8,8 @@ import {
   pictureMonster,
 } from '../../../shared/vtt/tokens/encounterImport.js';
 import { makeSourceRef } from '../../../shared/vtt/tokens/encounterSync.js';
-import { placeAroundCenter } from '../../../shared/vtt/tokens/placement.js';
+import { characterPiece, placeAroundCenter } from '../../../shared/vtt/tokens/placement.js';
+import { placedCharacterIds, rosterEntry } from '../../../shared/campaign/roster.js';
 import { isTokenInPlay } from '../../../shared/vtt/scene/scene.js';
 import { VTT_COLORS } from '../../../shared/vtt/colors.js';
 import { storedColor } from '../../../shared/ui/colors.js';
@@ -120,31 +121,22 @@ export function useTokenPlacement({
     });
   }, [activeLayer, insertPiece, nextFreeCell, notify, scene.campaignId, scene.id]);
 
-  const characterToken = useCallback((entry, position) => ({
-    ...position,
-    // A party piece is always a piece the party can see, whatever layer the GM
-    // happens to be editing.
-    layer: 'tokens',
-    characterId: entry.characterId,
-    label: entry.name,
-    color: entry.color,
-    className: entry.className,
-    deathSaves: entry.deathSaves,
-  }), []);
+  // A party member's piece, once: never a second one of the same sheet.
+  const placeCharacter = useCallback((entry, position) => {
+    if (!entry || !canPlacePiece()) return;
+    if (placedCharacterIds(tokens).has(entry.characterId)) return;
+    addToken({ ...position, ...characterPiece(entry) });
+  }, [addToken, canPlacePiece, tokens]);
 
-  const handlePlaceCharacter = useCallback((entry) => {
-    if (!canPlacePiece()) return;
-    if (tokens.some((token) => token.characterId === entry.characterId)) return;
-    addToken(characterToken(entry, nextFreeCell()));
-  }, [addToken, canPlacePiece, characterToken, nextFreeCell, tokens]);
+  const handlePlaceCharacter = useCallback(
+    (entry) => placeCharacter(entry, nextFreeCell()),
+    [nextFreeCell, placeCharacter],
+  );
 
-  const handleDropCharacter = useCallback((characterId, position) => {
-    if (!canPlacePiece()) return;
-    const entry = roster.find((item) => item.characterId === characterId);
-    if (!entry) return;
-    if (tokens.some((token) => token.characterId === characterId)) return;
-    addToken(characterToken(entry, position));
-  }, [addToken, canPlacePiece, characterToken, roster, tokens]);
+  const handleDropCharacter = useCallback(
+    (characterId, position) => placeCharacter(rosterEntry(roster, characterId), position),
+    [placeCharacter, roster],
+  );
 
   // The pieces of combatants of a fight, laid out from `position` or around the
   // view. Every creature reaches the map through here — an encounter imported,

@@ -12,6 +12,10 @@
 -- with layer='gm' that RLS never returns to a player. Hiding them in the UI
 -- would leave them readable in the network response.
 --
+-- The map's rules (updated_at, marks from the table) are in
+-- routines/04_battle_map.sql, the live scene in
+-- routines/03_accounts_and_campaigns.sql, fights in routines/01_fights.sql.
+--
 -- Fog of war is NOT a security boundary: the map image is delivered whole to
 -- every member and the fog is drawn client-side, so a determined player can
 -- read the image out of the network tab. Hiding map content for real would take
@@ -41,20 +45,6 @@ as $$
   select exists (
     select 1 from public.characters where id = p_character and owner = auth.uid()
   );
-$$;
-
--- Storage object paths start with a campaign id, read with uuid_or_null
--- (05_character_art.sql): a malformed path fails the policy instead of
--- raising.
-
-create or replace function public.touch_updated_at()
-returns trigger
-language plpgsql
-as $$
-begin
-  new.updated_at := now();
-  return new;
-end;
 $$;
 
 -- 2) TABLES -------------------------------------------------------------------
@@ -239,22 +229,6 @@ create index if not exists map_tokens_character_idx on public.map_tokens(charact
 -- source_ref is the only handle it has. Partial, because most pieces have none.
 create index if not exists map_tokens_source_ref_idx on public.map_tokens(source_ref)
   where source_ref is not null;
-
-drop trigger if exists map_scenes_touch on public.map_scenes;
-create trigger map_scenes_touch before update on public.map_scenes
-  for each row execute function public.touch_updated_at();
-
-drop trigger if exists map_tokens_touch on public.map_tokens;
-create trigger map_tokens_touch before update on public.map_tokens
-  for each row execute function public.touch_updated_at();
-
-drop trigger if exists map_drawings_touch on public.map_drawings;
-create trigger map_drawings_touch before update on public.map_drawings
-  for each row execute function public.touch_updated_at();
-
-drop trigger if exists map_token_secrets_touch on public.map_token_secrets;
-create trigger map_token_secrets_touch before update on public.map_token_secrets
-  for each row execute function public.touch_updated_at();
 
 -- 3) HELPERS THAT READ THE NEW TABLES -----------------------------------------
 -- Defined here, after the tables: a `language sql` body referencing a missing
@@ -500,157 +474,6 @@ create policy map_tokens_update on public.map_tokens
     )
   );
 
--- 4a) MARKING CONDITIONS -------------------------------------------------------
--- Anyone at the table can flag a creature as prone or grappled, including on an
--- enemy. It is an RPC and not a policy because RLS grants a whole row: a policy
--- permissive enough to let a player set a condition on a monster would also let
--- them drag it across the room. This function writes one column and nothing
--- else.
-
-create or replace function public.set_token_conditions(p_token uuid, p_conditions text[])
-returns public.map_tokens
-language plpgsql security definer set search_path = public
-as $$
-declare
-  token public.map_tokens;
-  scene public.map_scenes;
-  forwarded boolean;
-begin
-  select * into token from public.map_tokens where id = p_token;
-  if token.id is null then
-    raise exception 'Token not found';
-  end if;
-  select * into scene from public.map_scenes where id = token.scene_id;
-
-  -- The GM anywhere in their campaign; a player only on the live scene, and
-  -- never on a piece they were never sent in the first place.
-  if not (
-    public.is_campaign_gm(scene.campaign_id)
-    or (
-      token.layer <> 'gm'
-      and not token.hidden_from_players
-      and scene.is_live
-      and scene.campaign_id in (select public.user_campaign_ids())
-      and public.map_token_in_play(token.scene_id, token.x, token.y)
-    )
-  ) then
-    raise exception 'Not allowed to mark this token';
-  end if;
-
-  -- On a piece linked to a cloud fight the mark belongs to its combatant
-  -- (14_token_vitals.sql); the piece shows it by projection. Looked up
-  -- at call time, so the order the scripts were run in does not matter.
-  if token.source_ref is not null
-     and to_regprocedure('public.forward_token_marks(public.map_tokens,jsonb)') is not null then
-    execute 'select public.forward_token_marks($1, $2)' into forwarded
-      using token, jsonb_build_object('activeConditions', to_jsonb(coalesce(p_conditions, '{}')));
-    if forwarded then
-      select * into token from public.map_tokens where id = p_token;
-      return token;
-    end if;
-  end if;
-
-  update public.map_tokens
-    set conditions = coalesce(p_conditions, '{}')
-    where id = p_token
-    returning * into token;
-  return token;
-end;
-$$;
-
--- Advantage, disadvantage and the rest are marks too, and they follow the same
--- reasoning: a player calls out that the ogre is at disadvantage as readily as
--- that it is prone, and neither should hand them the ogre to drag around. One
--- column, the same guard.
-create or replace function public.set_token_effects(p_token uuid, p_effects jsonb)
-returns public.map_tokens
-language plpgsql security definer set search_path = public
-as $$
-declare
-  token public.map_tokens;
-  scene public.map_scenes;
-  forwarded boolean;
-begin
-  select * into token from public.map_tokens where id = p_token;
-  if token.id is null then
-    raise exception 'Token not found';
-  end if;
-  select * into scene from public.map_scenes where id = token.scene_id;
-
-  if not (
-    public.is_campaign_gm(scene.campaign_id)
-    or (
-      token.layer <> 'gm'
-      and not token.hidden_from_players
-      and scene.is_live
-      and scene.campaign_id in (select public.user_campaign_ids())
-      and public.map_token_in_play(token.scene_id, token.x, token.y)
-    )
-  ) then
-    raise exception 'Not allowed to mark this token';
-  end if;
-
-  if token.source_ref is not null
-     and to_regprocedure('public.forward_token_marks(public.map_tokens,jsonb)') is not null then
-    execute 'select public.forward_token_marks($1, $2)' into forwarded
-      using token, jsonb_build_object('activeEffects', coalesce(p_effects, '[]'::jsonb));
-    if forwarded then
-      select * into token from public.map_tokens where id = p_token;
-      return token;
-    end if;
-  end if;
-
-  update public.map_tokens
-    set effects = coalesce(p_effects, '[]'::jsonb)
-    where id = p_token
-    returning * into token;
-  return token;
-end;
-$$;
-
--- 4b) GOING LIVE ---------------------------------------------------------------
--- Clearing the old live scene and setting the new one has to happen in one
--- statement pair inside a transaction: done as two client calls, the unique
--- index rejects the second one whenever the first has not landed yet.
-
-create or replace function public.set_live_scene(p_scene uuid)
-returns public.map_scenes
-language plpgsql security definer set search_path = public
-as $$
-declare
-  target public.map_scenes;
-begin
-  select * into target from public.map_scenes where id = p_scene;
-  if target.id is null then
-    raise exception 'Scene not found';
-  end if;
-  if not public.is_campaign_gm(target.campaign_id) then
-    raise exception 'Only the campaign GM can choose the live scene';
-  end if;
-
-  update public.map_scenes
-    set is_live = false
-    where campaign_id = target.campaign_id and id <> p_scene and is_live;
-
-  update public.map_scenes set is_live = true where id = p_scene returning * into target;
-  return target;
-end;
-$$;
-
--- Ending the session: the players are left with nothing rather than with
--- whatever scene happened to be open.
-create or replace function public.clear_live_scene(p_campaign uuid)
-returns void
-language plpgsql security definer set search_path = public
-as $$
-begin
-  if not public.is_campaign_gm(p_campaign) then
-    raise exception 'Only the campaign GM can end the live scene';
-  end if;
-  update public.map_scenes set is_live = false where campaign_id = p_campaign and is_live;
-end;
-$$;
-
 -- 5) REALTIME -----------------------------------------------------------------
 -- Token rows are streamed to open scenes. RLS still applies to realtime, so a
 -- player never receives GM-layer changes.
@@ -690,7 +513,11 @@ $$;
 
 -- 6) STORAGE ------------------------------------------------------------------
 -- Private bucket; images are read through signed URLs. Object paths are
--- `<campaign_id>/<scene_id>/<file>`, which is what the policies key off.
+-- `<campaign_id>/<scene_id>/<file>`, which is what the policies key off, read
+-- with uuid_or_null (05_character_art.sql): a malformed path fails the policy
+-- instead of raising. Uploading and deleting are also open to players for
+-- their own pieces: map_images_insert and map_images_delete are in
+-- 25_player_token_images.sql.
 
 insert into storage.buckets (id, name, public)
 values ('map-images', 'map-images', false)
@@ -703,23 +530,9 @@ create policy map_images_select on storage.objects
     and public.uuid_or_null((storage.foldername(name))[1]) in (select public.user_campaign_ids())
   );
 
-drop policy if exists map_images_insert on storage.objects;
-create policy map_images_insert on storage.objects
-  for insert with check (
-    bucket_id = 'map-images'
-    and public.is_campaign_gm(public.uuid_or_null((storage.foldername(name))[1]))
-  );
-
 drop policy if exists map_images_update on storage.objects;
 create policy map_images_update on storage.objects
   for update using (
-    bucket_id = 'map-images'
-    and public.is_campaign_gm(public.uuid_or_null((storage.foldername(name))[1]))
-  );
-
-drop policy if exists map_images_delete on storage.objects;
-create policy map_images_delete on storage.objects
-  for delete using (
     bucket_id = 'map-images'
     and public.is_campaign_gm(public.uuid_or_null((storage.foldername(name))[1]))
   );

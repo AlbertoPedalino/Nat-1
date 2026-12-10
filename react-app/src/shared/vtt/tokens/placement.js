@@ -10,6 +10,31 @@ export function previewToken(draft) {
   return draft ? { ...draft, imageUrl: draft.image_url || null } : null;
 }
 
+// A party member's piece, from their roster entry: what is saved when it is
+// placed, and what its preview shows. Always on the token layer — the party
+// sees its own, whatever layer the GM happens to be editing.
+export function characterPiece(entry) {
+  return {
+    layer: 'tokens',
+    characterId: entry.characterId,
+    label: entry.name,
+    color: entry.color,
+    className: entry.className,
+    deathSaves: entry.deathSaves,
+  };
+}
+
+// That piece being dragged onto the board (from the party list or the
+// initiative strip): the drop places it (handleDropCharacter); `token` is the
+// preview under the pointer.
+export function characterPlacement(entry, imageUrl = null) {
+  return {
+    kind: 'character',
+    characterId: entry.characterId,
+    token: { ...characterPiece(entry), imageUrl, w: 1, h: 1 },
+  };
+}
+
 // Where a piece placed with a click lands: as close as it can to the middle of
 // the view of whoever placed it, so they see it arrive. The top-left of the map
 // (or of the play area) was often somewhere else entirely, and on a hex map it

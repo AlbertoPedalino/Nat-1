@@ -143,7 +143,7 @@ function samePayload(left, right) {
 function rowVersion(row) {
   const raw = row?.version;
   const version = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : raw;
-  if (!Number.isSafeInteger(version) || version < 0) throw new Error('The cloud row has no version: apply supabase/18_section_versions.sql.');
+  if (!Number.isSafeInteger(version) || version < 0) throw new Error('The cloud row has no version: apply supabase/18_section_versions.sql and supabase/routines/05_tool_saves.sql.');
   return version;
 }
 

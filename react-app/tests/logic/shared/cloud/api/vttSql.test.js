@@ -1,12 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { readSupabaseText } from '../supabaseScripts.js';
 
 // The VTT security model lives entirely in SQL, and nothing in CI runs Postgres.
 // These assertions are the cheap guard against the file drifting away from the
 // guarantees the client assumes — above all that the GM layer is filtered by the
 // database, not by the UI.
-const sql = readFileSync(new URL('../../../../../supabase/06_vtt.sql', import.meta.url), 'utf8').toLowerCase();
+// The battle map's tables and access (06, and 25 for players' own pictures),
+// then its rules (the live scene, updated_at, marks).
+const sql = readSupabaseText(
+  '06_vtt.sql', '25_player_token_images.sql',
+  'routines/03_accounts_and_campaigns.sql', 'routines/04_battle_map.sql',
+).toLowerCase();
 const atmosphereSql = readFileSync(new URL('../../../../../supabase/07_atmosphere.sql', import.meta.url), 'utf8').toLowerCase();
 
 test('VTT SQL creates both tables, their indexes, RLS and updated_at triggers', () => {
@@ -114,10 +120,8 @@ test('going live is one transactional RPC, guarded by a unique index', () => {
   assert.ok(body.includes('is_campaign_gm'), 'set_live_scene must verify the caller is the GM');
   assert.ok(body.includes('raise exception'));
 
-  const clearBody = sql.slice(
-    sql.indexOf('create or replace function public.clear_live_scene'),
-    sql.indexOf('-- 5) realtime'),
-  );
+  const clearStart = sql.indexOf('create or replace function public.clear_live_scene');
+  const clearBody = sql.slice(clearStart, sql.indexOf('$$;', clearStart));
   assert.ok(clearBody.includes('is_campaign_gm'), 'clear_live_scene must verify it too');
 });
 
@@ -264,10 +268,8 @@ test('players may place and reclaim their own pieces, and nothing else', () => {
   assert.ok(del.includes('map_token_in_play'));
   assert.ok(del.includes('map_scene_is_live'));
 
-  const update = sql.slice(
-    sql.indexOf('create policy map_tokens_update on'),
-    sql.indexOf('-- 4a) marking conditions'),
-  );
+  const updateStart = sql.indexOf('create policy map_tokens_update on');
+  const update = sql.slice(updateStart, sql.indexOf(';', updateStart));
   assert.equal((update.match(/created_by = auth\.uid\(\)/g) || []).length, 2, 'USING and WITH CHECK both');
   assert.equal((update.match(/not hidden_from_players/g) || []).length, 2);
   assert.equal((update.match(/map_token_in_play/g) || []).length, 2);
@@ -319,7 +321,7 @@ test('map images are a private bucket keyed by the campaign folder', () => {
     assert.ok(body.includes('uuid_or_null'), `${policy} must cast the folder safely`);
   }
   assert.ok(sql.indexOf('create policy map_images_insert on') > -1);
-  const insertBody = sql.slice(sql.indexOf('create policy map_images_insert on'), sql.indexOf('create policy map_images_update on'));
+  const insertBody = sql.slice(sql.indexOf('create policy map_images_insert on'), sql.indexOf('create policy map_images_insert on') + 600);
   assert.ok(insertBody.includes('is_campaign_gm'), 'only the GM uploads maps');
 });
 

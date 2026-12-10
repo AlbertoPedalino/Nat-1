@@ -62,6 +62,7 @@ export function turnEntriesFromTokens(tokens) {
     bySlot.set(order, {
       key: `slot:${order}`,
       order,
+      player: Boolean(token.characterId),
       active: Boolean(token.turnActive),
       name: token.secretLabel || token.label || '',
       color: token.color || null,
@@ -117,10 +118,19 @@ export function turnEntriesFromFight(fightRow, tokens, turns) {
         ? isTokenDead(token)
         : Boolean(combatant?.isDead),
       tokenId: token?.id || null,
+      // A party member's sheet, for a piece dragged from the strip.
+      characterId: combatant?.type === 'player' && combatant.sourceId ? String(combatant.sourceId) : null,
       onBoard: Boolean(token),
       hiddenFromPlayers: !token || isSecretPiece(token),
     };
   });
+}
+
+// Whether an order is worth showing: a creature of the fight stands on the
+// board (user decision 2026-12-10). The party alone is no fight — once its
+// creatures are gone from the map, so is the strip.
+export function showsTurnOrder(entries) {
+  return (entries || []).some((entry) => !entry.player && entry.onBoard);
 }
 
 // The fights a GM can show on this scene: those its imported pieces came from,

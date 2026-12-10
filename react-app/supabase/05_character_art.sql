@@ -72,25 +72,12 @@ create policy character_art_select on storage.objects
     and public.shares_campaign_with(public.uuid_or_null((storage.foldername(name))[1]))
   );
 
--- Write: your own folder, nobody else's. This is the whole reason the owner's
--- id is the first thing in the path.
-drop policy if exists character_art_insert on storage.objects;
-create policy character_art_insert on storage.objects
-  for insert with check (
-    bucket_id = 'character-art'
-    and public.uuid_or_null((storage.foldername(name))[1]) = auth.uid()
-  );
-
+-- Uploading and deleting are also open to a GM who may edit the character:
+-- character_art_insert and character_art_delete are in
+-- 19_character_art_editors.sql.
 drop policy if exists character_art_update on storage.objects;
 create policy character_art_update on storage.objects
   for update using (
-    bucket_id = 'character-art'
-    and public.uuid_or_null((storage.foldername(name))[1]) = auth.uid()
-  );
-
-drop policy if exists character_art_delete on storage.objects;
-create policy character_art_delete on storage.objects
-  for delete using (
     bucket_id = 'character-art'
     and public.uuid_or_null((storage.foldername(name))[1]) = auth.uid()
   );

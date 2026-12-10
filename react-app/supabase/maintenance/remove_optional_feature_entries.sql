@@ -4,9 +4,9 @@
 -- NOT part of the numbered setup sequence. Run it once, in the SQL Editor,
 -- only AFTER:
 --   1. the frontend that no longer saves `optionalFeatureEntries` is deployed;
---   2. 16_character_digests.sql has been re-run (the key is ignored by hpBasis);
---   3. 13_character_vitals.sql has been re-run (the database strips the key on
---      every INSERT/UPDATE, so no older tab can bring it back).
+--   2. routines/02_characters.sql has been re-run (the key is ignored by
+--      hpBasis, and the database strips it on every INSERT/UPDATE, so no older
+--      tab can bring it back).
 -- Best run outside a play session.
 --
 -- `optionalFeatureEntries` is the same ~31 KB catalog in every row, rebuilt by

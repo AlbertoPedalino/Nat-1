@@ -8,8 +8,9 @@ Encounter/fight/token snapshots are display caches.
 
 1. Run `13_character_vitals.sql` in the project's Supabase SQL Editor, after the
    existing `01_schema.sql` and `04_characters_realtime.sql` (which keeps `characters`
-   out of Realtime). It is safe to run again and
-   retains every character's existing values.
+   out of Realtime), then `routines/02_characters.sql`, which holds the rules
+   below. Both are safe to run again and retain every character's existing
+   values.
 2. Deploy the matching frontend build.
 3. Open a character in two encounters, an embedded sheet and `/campaign-sheet`.
    Apply damage from both users, then return to Builder and relaunch/resume an
@@ -103,10 +104,10 @@ to the character it renders. It is identical for every character and rebuilt
 on every open, so it is never stored: `stripRuntimeOnlyCharacterFields`
 (`src/shared/character/profile/runtimeFields.js`) removes it at every
 persistence boundary (local store, every `characters.data` write, pull, builder
-save), and this file's `strip_character_runtime_fields` (INSERT) and
+save), and `routines/02_characters.sql`'s `strip_character_runtime_fields` (INSERT) and
 `protect_character_vitals` (UPDATE) remove `character_runtime_only_keys()` on
 the database side, before the no-op and revision rules run. A save that only
-re-adds it changes nothing. `16_character_digests.sql` leaves it out of
+re-adds it changes nothing. The digest (same routine) leaves it out of
 `hpBasis`. Older rows are cleaned once by
 `maintenance/remove_optional_feature_entries.sql`.
 

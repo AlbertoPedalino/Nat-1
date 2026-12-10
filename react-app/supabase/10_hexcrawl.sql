@@ -118,14 +118,6 @@ create index if not exists map_hex_cells_scene_idx on public.map_hex_cells(scene
 create index if not exists map_hex_cells_scene_revealed_idx on public.map_hex_cells(scene_id, revealed);
 create index if not exists campaigns_hexcrawl_board_idx on public.campaigns(hexcrawl_board_id);
 
-drop trigger if exists campaign_hexcrawl_touch on public.campaign_hexcrawl;
-create trigger campaign_hexcrawl_touch before update on public.campaign_hexcrawl
-  for each row execute function public.touch_updated_at();
-
-drop trigger if exists map_hex_cells_touch on public.map_hex_cells;
-create trigger map_hex_cells_touch before update on public.map_hex_cells
-  for each row execute function public.touch_updated_at();
-
 -- 3) RLS ----------------------------------------------------------------------
 alter table public.campaign_hexcrawl enable row level security;
 alter table public.campaign_hexcrawl_log enable row level security;

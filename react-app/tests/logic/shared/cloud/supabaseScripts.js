@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 
 // The Supabase scripts in their setup order (CLOUD_SETUP.md, section 2): the
@@ -22,6 +23,12 @@ export async function supabaseScripts() {
 
 export async function readSupabaseScript(name) {
   return readFile(new URL(name, SUPABASE_DIR), 'utf8');
+}
+
+// The text of a subject as it is now split: a migration and the routines that
+// hold its rules, one after the other (for suites that read the SQL itself).
+export function readSupabaseText(...names) {
+  return names.map((name) => readFileSync(new URL(name, SUPABASE_DIR), 'utf8')).join('\n');
 }
 
 // `routines: false` stops after the numbered migrations: a suite that sets up

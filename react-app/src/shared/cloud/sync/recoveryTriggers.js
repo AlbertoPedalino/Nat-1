@@ -37,7 +37,7 @@ export function listenForRecovery(run, { periodic = false, whenHidden = false } 
 // `onChange(reason, movedKeys)` when any of `keys` moved, on every trigger
 // including the interval. It may return a promise; resolving `false` (or
 // failing) means "could not catch up", and the keys count as moved again next
-// time. Without the database function (26_sync_digest.sql not run) or when the
+// time. Without the database function (routines/06_sync.sql not run) or when the
 // read fails, every view is called with all its keys, as before the digest.
 // Returns the function that stops watching.
 export function watchRevisions(keys, onChange, { whenHidden = false } = {}) {

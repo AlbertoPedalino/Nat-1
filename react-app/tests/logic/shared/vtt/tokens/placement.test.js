@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { placeAroundCenter } from '../../../../../src/shared/vtt/tokens/placement.js';
+import { characterPlacement, placeAroundCenter } from '../../../../../src/shared/vtt/tokens/placement.js';
 import { hexDistance } from '../../../../../src/shared/vtt/map/hexGeometry.js';
 
 const square = { shape: 'square', size: 50 };
@@ -43,4 +43,16 @@ test('only accepted cells are used, so a player piece stays inside the play area
   const [piece] = placeAroundCenter([{}], [], { x: -4, y: 3 }, { grid: square, accept: inside });
   assert.ok(inside(piece), `${piece.x}:${piece.y} is inside the play area`);
   assert.deepEqual([piece.x, piece.y], [0, 3], 'and as close to the centre as the area allows');
+});
+
+// One description of a party member's piece being dragged on, from the party
+// list or the initiative strip: the drop reads the sheet, the preview the rest.
+test('a party member is dragged on as their sheet, on the token layer', () => {
+  const placement = characterPlacement({ characterId: 'char1', name: 'Ana', color: '#f00', className: 'Wizard' }, 'ana.png');
+  assert.equal(placement.kind, 'character');
+  assert.equal(placement.characterId, 'char1');
+  assert.deepEqual(
+    [placement.token.label, placement.token.layer, placement.token.imageUrl, placement.token.w],
+    ['Ana', 'tokens', 'ana.png', 1],
+  );
 });

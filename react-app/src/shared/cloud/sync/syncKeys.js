@@ -1,4 +1,4 @@
-// The keys of `sync_digest` (supabase/26_sync_digest.sql): one per thing a
+// The keys of `sync_digest` (supabase/routines/06_sync.sql): one per thing a
 // client has open, `<kind>:<id>`. The SQL answers each with a revision (or a
 // hash of a list's ids and revisions); keep the two in step.
 const key = (kind) => (id) => `${kind}:${id}`;

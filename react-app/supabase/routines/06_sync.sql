@@ -1,9 +1,10 @@
 -- ============================================================================
--- GM Board — One recovery read for everything a client has open.
+-- GM Board — the clients' recovery read: one read for everything a client
+-- has open.
 --
--- Run AFTER 25_player_token_images.sql (it reads tables from 01–20 and uses
--- uuid_or_null from 05). Safe to re-run. Creates no table and stores nothing:
--- it only reads revisions that already exist.
+-- Run AFTER every numbered migration (it reads tables from 01–25 and uses
+-- uuid_or_null from 05). Safe to re-run at any time. Creates no table and
+-- stores nothing: it only reads revisions that already exist.
 --
 -- Realtime carries changes; every 30 seconds (and when a tab comes back or the
 -- network returns) the client asks once "did anything I have open move?". It

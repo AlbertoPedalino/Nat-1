@@ -295,7 +295,7 @@ export default function SceneEditor({
     statBlockOpenedAreaRef, statBlockFor, openStatBlock, closeStatBlock, statBlock,
     handleStatBlockRoll, gmInitiativeEntries, handleEntryClick, handleEntryPointerDown,
   } = useSceneInitiative({
-    role, spectator, gmPlayerPreview, sceneTurns, gmVitals, monsterDb, notify, activeLayer,
+    role, spectator, gmPlayerPreview, sceneTurns, gmVitals, monsterDb, roster, notify, activeLayer,
     visibleTokens, projectedTokens, contentView, setContentView, floatingSheetOpen,
     setFloatingSheetOpen, mapFullscreen, setPlacementDrag, handleCreatureRoll,
   });

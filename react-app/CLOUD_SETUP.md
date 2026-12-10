@@ -22,9 +22,9 @@ policies, realtime); the routines hold the rules over them.
 
 | # | File | What it adds |
 |---|------|--------------|
-| 1 | [`01_schema.sql`](supabase/01_schema.sql) | Profiles, characters, auth trigger |
+| 1 | [`01_schema.sql`](supabase/01_schema.sql) | Profiles, characters, `is_gm` |
 | 2 | [`02_sections.sql`](supabase/02_sections.sql) | GM Board, Encounter Builder and DM Screen saves (owner-only), linked-tool groups |
-| 3 | [`03_campaigns.sql`](supabase/03_campaigns.sql) | Campaigns, members, invite codes |
+| 3 | [`03_campaigns.sql`](supabase/03_campaigns.sql) | Campaigns, members, invite codes; the characters' read/update policies with the campaign |
 | 4 | [`04_characters_realtime.sql`](supabase/04_characters_realtime.sql) | Keeps `characters` out of Realtime (REST/RPC only; removes it from an existing publication) and drops the retired `patch_character_data` |
 | 5 | [`05_character_art.sql`](supabase/05_character_art.sql) | Private `character-art` portrait bucket |
 | 6 | [`06_vtt.sql`](supabase/06_vtt.sql) | Battle map: scenes, tokens, secrets, drawings, `map-images` bucket |
@@ -34,12 +34,12 @@ policies, realtime); the routines hold the rules over them.
 | 10 | [`10_hexcrawl.sql`](supabase/10_hexcrawl.sql) | Hexcrawl cells, campaign clock and log |
 | 11 | [`11_campaign_tools.sql`](supabase/11_campaign_tools.sql) | Independent campaign tool links (migrates existing links once; rerunning keeps later unlinks) and the dungeon Encounter Builder selection |
 | 12 | [`12_rolls.sql`](supabase/12_rolls.sql) | Private realtime channels for shared rolls — see [`rolls.md`](supabase/rolls.md) |
-| 13 | [`13_character_vitals.sql`](supabase/13_character_vitals.sql) | Character health commands and revisions — see [`character_vitals.md`](supabase/character_vitals.md) |
+| 13 | [`13_character_vitals.sql`](supabase/13_character_vitals.sql) | The revisions on every sheet that character health is guarded by (the rules: `routines/02_characters.sql`) — see [`character_vitals.md`](supabase/character_vitals.md) |
 | 14 | [`14_token_vitals.sql`](supabase/14_token_vitals.sql) | Where token health is kept: the fight's `vitals_revision`, GM-only token HP in `map_token_secrets` (the rules: `routines/01_fights.sql`) |
-| 15 | [`15_live_scenes.sql`](supabase/15_live_scenes.sql) | `campaign_live_scenes`: which scene each campaign shows, kept by the database for players and projectors to follow |
-| 16 | [`16_character_digests.sql`](supabase/16_character_digests.sql) | `character_digests`: roster/vitals projection of each sheet (plus a max-HP input hash) for the battle map and encounter builder |
-| 17 | [`17_character_sheet_revisions.sql`](supabase/17_character_sheet_revisions.sql) | `character_sheet_revisions`: one row per character carrying only `sheet_revision`, the signal an open sheet follows to know its content changed elsewhere |
-| 18 | [`18_section_versions.sql`](supabase/18_section_versions.sql) | `version` on `boards`, `encounters`, `dm_screens`: the database-maintained revision tool-instance sync updates against (`where version = N`); `updated_at` becomes a server-set timestamp only |
+| 15 | [`15_live_scenes.sql`](supabase/15_live_scenes.sql) | `campaign_live_scenes`: which scene each campaign shows, for players and projectors to follow (kept by `routines/03_accounts_and_campaigns.sql`) |
+| 16 | [`16_character_digests.sql`](supabase/16_character_digests.sql) | `character_digests`: roster/vitals projection of each sheet (plus a max-HP input hash) for the battle map and encounter builder (kept by `routines/02_characters.sql`) |
+| 17 | [`17_character_sheet_revisions.sql`](supabase/17_character_sheet_revisions.sql) | `character_sheet_revisions`: one row per character carrying only `sheet_revision`, the signal an open sheet follows to know its content changed elsewhere (kept by `routines/02_characters.sql`) |
+| 18 | [`18_section_versions.sql`](supabase/18_section_versions.sql) | `version` on `boards`, `encounters`, `dm_screens`: the revision tool-instance sync updates against (`where version = N`), set only by the database (`routines/05_tool_saves.sql`) |
 | 19 | [`19_character_art_editors.sql`](supabase/19_character_art_editors.sql) | Portrait insert/delete also for a GM who may edit the character, so a portrait stays in its owner's folder whoever uploads it |
 | 20 | [`20_scene_turns.sql`](supabase/20_scene_turns.sql) | Initiative on the battle map: `map_scene_turns` (which fight a scene shows) and the player-visible `map_tokens.turn_order / turn_active` columns (the rules: `routines/01_fights.sql`) |
 | 21 | [`21_token_hp_modifiers.sql`](supabase/21_token_hp_modifiers.sql) | `map_token_secrets.hp_temp / hp_max_bonus`: temporary hit points and the maximum's stepped bonus of pieces without an encounter, GM-only beside their private HP |
@@ -47,28 +47,37 @@ policies, realtime); the routines hold the rules over them.
 | 23 | [`23_scene_image_filters.sql`](supabase/23_scene_image_filters.sql) | `map_scenes.image_filters`: a light filter (dawn, dusk, night…) per scene picture, keyed by its storage path |
 | 24 | [`24_scene_image_atmospheres.sql`](supabase/24_scene_image_atmospheres.sql) | `map_scenes.image_atmospheres`: the atmosphere (rain, fog, snow…) per scene picture, keyed by its storage path; the old scene-wide `atmosphere` column is no longer read |
 | 25 | [`25_player_token_images.sql`](supabase/25_player_token_images.sql) | Players may upload a picture for their own token pieces (live scene of their campaign only) and delete the pictures they uploaded; replaces the `map-images` insert/delete policies of 06 |
-| 26 | [`26_sync_digest.sql`](supabase/26_sync_digest.sql) | `sync_digest(keys)`: one read answering, for everything a client has open, a revision or a hash of a list's revisions — the 30-second recovery asks once and reads in full only what moved. Stores nothing; runs under the caller's RLS |
 
 ### 2b. The routines
 
 After the numbered migrations, run each file of `supabase/routines/` the same
-way. A routine holds the current version of every function and trigger of
-its subject, so running it is also how an existing project takes a change to
-any of them — and running it again never puts back an older version.
+way, in the order of their number prefix. The migrations hold what a database
+keeps and who may reach it: tables, columns, policies, realtime, and the
+functions the policies call (`is_gm`, `user_campaign_ids`, `is_campaign_gm`,
+`uuid_or_null`, `map_scene_campaign`…). The routines hold what it does: every
+command, trigger and projection, by subject. A routine holds the current
+version of each of them, so running it is also how an existing project takes
+a change to any of them — and running it again never puts back an older
+version.
 
 | File | What it does |
 |------|--------------|
 | [`routines/01_fights.sql`](supabase/routines/01_fights.sql) | The rules of fights: enemy vitals (the combatant is the only source; `commit_fight_combatant_vitals`; marks forwarded from the map; the public HP projection), the turn (`commit_fight_turn`, the turn guard, the projection onto pieces; a dead monster is passed over, a character never), creatures joining from the map (`join_fight_combatants`, with the encounter's card) and pieces taken off the map when their combatant or fight is gone. One home for the piece link (`fight_piece_ref`) and the "a fight counts only on its GM's scenes" check (`fight_owner_runs_scene`). Without it the map shows no initiative and cannot change enemy health, and adding a creature to a fight fails with a message naming this file |
+| [`routines/02_characters.sql`](supabase/routines/02_characters.sql) | The rules of character sheets: runtime fields never stored, health written only through `commit_character_vitals` (guarded by `vitals_revision`), the digest the map and the builder read, and the sheet revision an open sheet follows |
+| [`routines/03_accounts_and_campaigns.sql`](supabase/routines/03_accounts_and_campaigns.sql) | A profile for every new account, `create_campaign` / `join_campaign`, and the scene each campaign shows live (`set_live_scene`, `clear_live_scene`, the projection into `campaign_live_scenes`) |
+| [`routines/04_battle_map.sql`](supabase/routines/04_battle_map.sql) | The battle map's own rules: `updated_at` set by the database, and marks put on a piece by anyone at the table (`set_token_conditions`, `set_token_effects`) |
+| [`routines/05_tool_saves.sql`](supabase/routines/05_tool_saves.sql) | The `version` of GM Board, Encounter Builder and DM Screen saves, set only by the database |
+| [`routines/06_sync.sql`](supabase/routines/06_sync.sql) | `sync_digest(keys)`: one read answering, for everything a client has open, a revision or a hash of a list's revisions — the 30-second recovery asks once and reads in full only what moved. Stores nothing; runs under the caller's RLS |
 
-Run 13, 14 and `routines/01_fights.sql` **before** deploying a frontend that needs them: the app sends
+Run 13, 14 and the routines **before** deploying a frontend that needs them: the app sends
 health changes only through their RPCs.
 
 Run 20 (and `routines/01_fights.sql`) **before** deploying a frontend that shows initiative on the battle map: the
 map reads `map_tokens.turn_order / turn_active`, and without them no piece loads.
 
-26 may come before or after the frontend: until it is run, the recovery falls back to one read per open view on every trigger, as before.
+`routines/06_sync.sql` may come before or after the frontend: until it is run, the recovery falls back to one read per open view on every trigger, as before.
 
-Run 18 **before** deploying a frontend that syncs GM Board, Encounter Builder or
+Run 18 (and `routines/05_tool_saves.sql`) **before** deploying a frontend that syncs GM Board, Encounter Builder or
 DM Screen instances by `version`: without the column every data sync fails safely
 (nothing is overwritten) until it is applied.
 
@@ -76,7 +85,7 @@ One-off data maintenance lives in [`supabase/maintenance/`](supabase/maintenance
 **not** part of this sequence. `remove_optional_feature_entries.sql` deletes the
 optional-feature catalog (`optionalFeatureEntries`, ~31 KB per sheet) that older frontends
 saved into `characters.data`. Order: deploy the frontend that no longer saves it → re-run
-16 (the key is ignored by `hpBasis`) and 13 (the database strips it on every write) →
+`routines/02_characters.sql` (the key is ignored by `hpBasis` and stripped on every write) →
 run the maintenance script once → check that no row still carries the key.
 
 ## 3. Turn OFF email confirmation

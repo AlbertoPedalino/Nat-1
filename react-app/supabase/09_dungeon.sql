@@ -32,10 +32,6 @@ alter table public.map_dungeons drop column if exists origin;
 alter table public.map_dungeons drop column if exists placed;
 alter table public.map_dungeons add column if not exists fights jsonb not null default '{}'::jsonb;
 
-drop trigger if exists map_dungeons_touch on public.map_dungeons;
-create trigger map_dungeons_touch before update on public.map_dungeons
-  for each row execute function public.touch_updated_at();
-
 alter table public.map_dungeons enable row level security;
 
 -- GM only, all four verbs. There is deliberately no player-readable half: a
