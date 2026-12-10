@@ -120,7 +120,8 @@ export const pieceLayoutSx = { position: 'absolute', inset: 0 };
 
 export const pieceFrameSx = { position: 'relative', width: '100%', height: '100%' };
 
-export const stackInsideSx = {
+// Name and bars as one centred column, wherever it hangs.
+const stackColumnSx = {
   flex: 'none',
   width: '100%',
   display: 'flex',
@@ -128,6 +129,11 @@ export const stackInsideSx = {
   alignItems: 'center',
   gap: '1.5cqmin',
   pointerEvents: 'none',
+};
+
+// A creature's, inside its cell.
+export const stackInsideSx = {
+  ...stackColumnSx,
   // A small cell gives its art the whole square: name and bar hang under it.
   ...below(TOKEN_DETAIL.inside, {
     position: 'absolute',
@@ -140,8 +146,11 @@ export const stackInsideSx = {
 };
 
 // An object's label hangs under it, centred however wide the name is.
+// It is placed by its middle at every size: a creature's small-cell rule
+// (left: 0) would keep the centring shift and pull the name off to the left
+// as the map is zoomed out.
 export const stackBelowSx = {
-  ...stackInsideSx,
+  ...stackColumnSx,
   position: 'absolute',
   top: 'calc(100% + 4px)',
   left: '50%',

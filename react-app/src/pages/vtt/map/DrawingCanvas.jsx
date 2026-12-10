@@ -115,16 +115,7 @@ export default function DrawingCanvas({ drawings, selectedId, live, measure, gri
         context.stroke();
         context.setLineDash([]);
 
-        if (measure.label) {
-          context.font = `700 13px ${fonts.display}`;
-          context.textAlign = 'center';
-          context.textBaseline = 'bottom';
-          context.lineWidth = 3;
-          context.strokeStyle = vttAlpha(colors.black, OPACITY.solid);
-          context.strokeText(measure.label, to.x, to.y - 8);
-          context.fillStyle = colors.drawingText;
-          context.fillText(measure.label, to.x, to.y - 8);
-        }
+        if (measure.label) drawPointerReading(context, measure.label, { x: to.x, y: to.y - 8 }, colors, fonts);
       }
     };
     drawRef.current = draw;
@@ -147,18 +138,13 @@ function drawStroke(context, stroke, points, toScreen, cell, view, colors, fonts
 
   // A note is anchored by one point and drawn as text, not as a mark.
   if (isNote(stroke)) {
-    const at = toScreen(points[0]);
     const fontSize = Math.max(10, ((stroke.width || 3) / 3) * cell * view.zoom * 0.4);
-    context.font = `700 ${fontSize}px ${fonts.prose}`;
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    // Outlined rather than boxed: a plate would hide the map under every label,
-    // and text over a busy battlemap is unreadable without one.
-    context.lineWidth = Math.max(2, fontSize / 6);
-    context.strokeStyle = vttAlpha(colors.black, OPACITY.veil);
-    context.strokeText(stroke.text, at.x, at.y);
-    context.fillStyle = stroke.color || colors.accent;
-    context.fillText(stroke.text, at.x, at.y);
+    drawOutlinedText(context, stroke.text, toScreen(points[0]), {
+      font: `700 ${fontSize}px ${fonts.prose}`,
+      outline: vttAlpha(colors.black, OPACITY.veil),
+      outlineWidth: Math.max(2, fontSize / 6),
+      fill: stroke.color || colors.accent,
+    });
     return;
   }
 
@@ -247,14 +233,7 @@ function drawArea(context, stroke, toScreen, cell, view, colors, fonts) {
   // ruler's colours.
   if (stroke.hint && stroke.points?.[1]) {
     const tip = toScreen(stroke.points[1]);
-    context.font = `700 13px ${fonts.display}`;
-    context.textAlign = 'center';
-    context.textBaseline = 'bottom';
-    context.lineWidth = 3;
-    context.strokeStyle = vttAlpha(colors.black, OPACITY.solid);
-    context.strokeText(stroke.hint, tip.x, tip.y - 10);
-    context.fillStyle = colors.drawingText;
-    context.fillText(stroke.hint, tip.x, tip.y - 10);
+    drawPointerReading(context, stroke.hint, { x: tip.x, y: tip.y - 10 }, colors, fonts);
   }
 }
 
@@ -262,12 +241,40 @@ function drawArea(context, stroke, toScreen, cell, view, colors, fonts) {
 // squares so it reads at any zoom without swamping a small mark.
 function drawMapLabel(context, text, at, cellPixels, baseline, colors, fonts) {
   const fontSize = clamp(cellPixels * 0.32, 11, 26);
-  context.font = `700 ${fontSize}px ${fonts.prose}`;
+  drawOutlinedText(context, text, at, {
+    font: `700 ${fontSize}px ${fonts.prose}`,
+    baseline,
+    outline: vttAlpha(colors.black, OPACITY.solid),
+    outlineWidth: Math.max(2, fontSize / 5),
+    fill: colors.text,
+  });
+}
+
+// A reading by the pointer while something is measured or dragged out (the
+// ruler's distance, an area's size): small, fixed, in the ruler's colours,
+// standing just above the point it reads.
+function drawPointerReading(context, text, at, colors, fonts) {
+  drawOutlinedText(context, text, at, {
+    font: `700 13px ${fonts.display}`,
+    baseline: 'bottom',
+    outline: vttAlpha(colors.black, OPACITY.solid),
+    outlineWidth: 3,
+    fill: colors.drawingText,
+  });
+}
+
+// Every word written on the map's canvas: centred on its point and outlined
+// rather than boxed — a plate would hide the map under every label, and text
+// over a busy battlemap is unreadable without an edge.
+function drawOutlinedText(context, text, at, {
+  font, baseline = 'middle', outline, outlineWidth, fill,
+}) {
+  context.font = font;
   context.textAlign = 'center';
   context.textBaseline = baseline;
-  context.lineWidth = Math.max(2, fontSize / 5);
-  context.strokeStyle = vttAlpha(colors.black, OPACITY.solid);
+  context.lineWidth = outlineWidth;
+  context.strokeStyle = outline;
   context.strokeText(text, at.x, at.y);
-  context.fillStyle = colors.text;
+  context.fillStyle = fill;
   context.fillText(text, at.x, at.y);
 }
