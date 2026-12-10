@@ -8,6 +8,7 @@ import {
   findMonster, getHP, getMonsterTokenUrls, monsterRefFromTokenUrl,
 } from '../../bestiary/monsterUtils.js';
 import { makeSourceRef } from './encounterSync.js';
+import { combatantBestiaryRef } from '../../encounter/combat.js';
 import { numberOrNull } from '../../numbers.js';
 import { SWATCH_COLORS } from '../../ui/swatches.js';
 
@@ -18,14 +19,6 @@ const SIZE_SPANS = { T: 1, S: 1, M: 1, L: 2, H: 3, G: 4 };
 
 // Distinct enough to tell apart at token size, and stable per name so the same
 // creature keeps its colour across imports: the shared swatches.
-
-// A snapshotted combatant keeps `monsterRef` — the name and source — even when
-// the stat block itself was not re-linked. Art only needs those two, so the
-// picture survives an import made without the bestiary loaded; only the size
-// falls back to one square.
-function artworkSource(combatant) {
-  return combatant?.monsterData || combatant?.monsterRef || null;
-}
 
 function sizeKey(monster) {
   const value = Array.isArray(monster?.size) ? monster.size[0] : monster?.size;
@@ -63,7 +56,11 @@ export function importableCombatants(combat) {
 
 export function combatantToToken(combatant, { layer = 'tokens', instanceId, fightId } = {}) {
   const span = monsterSpan(combatant?.monsterData);
-  const [artwork] = getMonsterTokenUrls(artworkSource(combatant));
+  // A snapshotted combatant keeps `monsterRef` — the name and source — even
+  // when the stat block itself was not re-linked. Art only needs those two, so
+  // the picture survives an import made without the bestiary loaded; only the
+  // size falls back to one square.
+  const [artwork] = getMonsterTokenUrls(combatantBestiaryRef(combatant));
   return {
     layer,
     label: combatantLabel(combatant),

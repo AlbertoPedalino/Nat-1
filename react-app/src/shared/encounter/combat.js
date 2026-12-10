@@ -249,9 +249,9 @@ export function snapshotFight(combat) {
       // resumed fight — and every room handed over by the battle map, which is a
       // snapshot from the first moment — showed the party as coloured initials.
       portraitPath: combatant.portraitPath || null,
-      monsterRef: combatant.monsterData
-        ? { name: combatant.monsterData.name, source: combatant.monsterData.source }
-        : null,
+      // From the stat block, or the reference it was restored with: a fight
+      // saved before the bestiary loaded must not lose which creature it is.
+      monsterRef: monsterRefOf(combatant),
       // The roster revision a creature joined from the battle map at
       // (28_fight_roster.sql): what lets a save from before it joined put it
       // back instead of dropping it.
@@ -267,6 +267,20 @@ export function snapshotFight(combat) {
     // (28_fight_roster.sql), sent back for the same reason.
     rosterRevision: combat.rosterRevision || 0,
   };
+}
+
+// The bestiary creature a combatant is: its stat block when linked, else the
+// { name, source } it was stored with (monsterRef) — enough to draw it and to
+// count it on its encounter's card. Null for a character or a combatant typed
+// in by hand.
+export function combatantBestiaryRef(combatant) {
+  if (!combatant || combatant.type === 'player') return null;
+  return combatant.monsterData || combatant.monsterRef || null;
+}
+
+function monsterRefOf(combatant) {
+  const ref = combatantBestiaryRef(combatant);
+  return ref ? { name: ref.name, source: ref.source } : null;
 }
 
 // The bestiary entry a stored combatant names (fights keep only a reference).

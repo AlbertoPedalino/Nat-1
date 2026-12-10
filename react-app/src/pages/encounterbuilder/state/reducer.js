@@ -1,5 +1,5 @@
 import {
-  addManualCombatant, removeCombatant, restoreFight,
+  addManualCombatant, restoreFight,
 } from '../../../shared/encounter/combat.js';
 import { nextTurn, prevTurn, rerollInitiative, setInitiative } from '../../../shared/encounter/initiative.js';
 import {
@@ -19,7 +19,7 @@ import {
   resolveNegotiation,
 } from '../negotiation/negotiation.js';
 import {
-  addMonsterToEncounterItems, hydrateEncounterItems,
+  changeEncounterMonsterCount, hydrateEncounterItems,
 } from '../../../shared/bestiary/monsterUtils.js';
 import { absorbMonsterVitals } from '../../../shared/encounter/fightVitals.js';
 import { dedupeFightsByEncounter, dedupeLibraryById } from '../../../shared/encounter/library.js';
@@ -29,7 +29,7 @@ import {
   DEFAULT_PARTY, MAX_PARTY_LEVEL, createDefaultPlayers, setPartyCount, updatePlayer, removePlayer, importCampaignPlayers,
 } from './partyState.js';
 import {
-  launchCombat, withCombat, closeCombat, syncCombatantVitals, absorbFightVitals, absorbActiveFightTurn, absorbActiveFightRoster, addReinforcement,
+  launchCombat, withCombat, closeCombat, syncCombatantVitals, absorbFightVitals, absorbActiveFightTurn, absorbActiveFightRoster, addReinforcement, dismissCombatant,
 } from './combatState.js';
 import {
   absorbExternal, assignEncounterQuest, clearComposer, deleteFight, deleteLibraryEncounter, draftLibraryEntry, saveEntryToLibrary,
@@ -83,8 +83,10 @@ function reduceEncounterState(state, action) {
       return addMonster(state, action.monster);
     case 'changeMonsterQty':
       return changeMonsterQty(state, action.id, action.delta);
-    case 'removeEncounterItem':
-      return { ...state, encounter: state.encounter.filter((item) => item.id !== action.id) };
+    case 'removeEncounterItem': {
+      const item = state.encounter.find((entry) => entry.id === action.id);
+      return item ? changeMonsterQty(state, action.id, -item.qty) : state;
+    }
     case 'clearComposer':
       return { ...clearComposer(state), view: 'builder' };
     case 'setEncounterName':
@@ -183,7 +185,7 @@ function reduceEncounterState(state, action) {
     case 'syncCombatantVitals':
       return syncCombatantVitals(state, action.sourceId, action.vitals);
     case 'removeCombatant':
-      return state.combat ? withCombat(state, removeCombatant(state.combat, action.id)) : state;
+      return dismissCombatant(state, action.id);
     case 'addMonsterCombatant':
       return addReinforcement(state, action.monster);
     case 'addManualCombatant':
@@ -317,13 +319,12 @@ function toggleSource(state, source) {
 
 function addMonster(state, monster) {
   if (!monster) return state;
-  return { ...state, encounter: addMonsterToEncounterItems(state.encounter, monster, 1) };
+  return { ...state, encounter: changeEncounterMonsterCount(state.encounter, monster, 1) };
 }
 
 function changeMonsterQty(state, id, delta) {
-  const encounter = state.encounter
-    .map((item) => (item.id === id ? { ...item, qty: item.qty + delta } : item))
-    .filter((item) => item.qty > 0);
-  return { ...state, encounter };
+  const item = state.encounter.find((entry) => entry.id === id);
+  if (!item) return state;
+  return { ...state, encounter: changeEncounterMonsterCount(state.encounter, item.monsterData || item, delta) };
 }
 

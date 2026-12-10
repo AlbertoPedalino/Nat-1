@@ -159,20 +159,24 @@ export function monsterRefFromTokenUrl(url) {
   }
 }
 
-// An encounter's list of creatures with `count` more of `monster`: the line
-// it already has goes up (to 99), or a new line is added. The
-// builder's composer and a creature joining from the battle map both add this
-// way.
-export function addMonsterToEncounterItems(items, monster, count = 1) {
+// An encounter's list of creatures with `delta` more of `monster` (fewer when
+// negative): its line goes up (to 99) or down, and goes at 0; a creature it
+// lacks gets a line of its own when added, and nothing when taken away (the
+// same list back). Every count of an encounter changes here: the builder's
+// composer (+ / −), its reinforcements and fights, dungeon rooms and the
+// creatures placed on the battle map.
+export function changeEncounterMonsterCount(items, monster, delta = 1) {
   const list = Array.isArray(items) ? items : [];
-  if (!monster) return list;
+  const n = clampInt(delta, -99, 99, 0);
+  if (!monster || !n) return list;
   const key = monsterKey(monster);
-  const n = clampInt(count, 1, 99, 1);
   const existing = list.find((item) => monsterKey(item.monsterData || item) === key);
   if (existing) {
-    return list.map((item) => (item === existing ? { ...item, qty: clampInt(item.qty + n, 1, 99, 1) } : item));
+    return list
+      .map((item) => (item === existing ? { ...item, qty: clampInt(item.qty + n, 0, 99, 0) } : item))
+      .filter((item) => item.qty > 0);
   }
-  return [...list, { ...toEncounterMonster(monster, makeId('enc')), qty: n }];
+  return n > 0 ? [...list, { ...toEncounterMonster(monster, makeId('enc')), qty: n }] : list;
 }
 
 export function toEncounterMonster(monster, id) {

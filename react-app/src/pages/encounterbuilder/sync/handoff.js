@@ -16,7 +16,7 @@ import {
   makeSavedEncounter, persistFights, persistLibrary, readPersistedFight, readPersistedInstance,
 } from '../state/storage.js';
 import { getInstance } from '../../../shared/instances/instanceStore.js';
-import { addMonsterToEncounterItems, hydrateEncounterItems } from '../../../shared/bestiary/monsterUtils.js';
+import { changeEncounterMonsterCount, hydrateEncounterItems } from '../../../shared/bestiary/monsterUtils.js';
 import { cardWithMonsters, fightCard } from '../state/libraryState.js';
 import { freeId, makeFightEntry } from '../../../shared/encounter/fightRecord.js';
 import { isFightSuperseded, listQuestNames } from '../../../shared/encounter/library.js';
@@ -27,7 +27,7 @@ import { DEFAULT_PARTY } from '../state/partyState.js';
 export function encounterFromGroups(groups) {
   return (groups || [])
     .filter((group) => group?.monster?.name && group.count > 0)
-    .reduce((items, group) => addMonsterToEncounterItems(items, group.monster, group.count), []);
+    .reduce((items, group) => changeEncounterMonsterCount(items, group.monster, group.count), []);
 }
 
 // A party member linked to a sheet wears what the sheet says.

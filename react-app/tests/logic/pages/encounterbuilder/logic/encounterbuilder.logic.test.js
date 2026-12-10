@@ -937,7 +937,7 @@ test('saving empties the composer; a library launch leaves it alone', () => {
 // as a creature placed on the battle map does; the fight carries the card it
 // changed, so it is not taken for one launched before. One typed by hand
 // joins the fight only.
-test('a reinforcement joins the fight and its card; a hand-typed one the fight only', async () => {
+test('a reinforcement joins the fight and its card, and leaves both; a hand-typed one the fight only', async () => {
   const goblin = { name: 'Goblin', source: 'MM', cr: '1/4', dex: 14, hp: { average: 7 }, ac: [15] };
   const hobgoblin = { name: 'Hobgoblin', source: 'MM', cr: '1/2', dex: 12, hp: { average: 11 }, ac: [18] };
   let state = encounterReducer(createInitialState(), { type: 'addMonster', monster: goblin });
@@ -961,6 +961,21 @@ test('a reinforcement joins the fight and its card; a hand-typed one the fight o
   const manual = encounterReducer(state, { type: 'addManualCombatant', payload: { name: 'Guard', hpMax: 9, ac: 12, initMod: 1 } });
   assert.equal(monstersIn(manual.combat), 3);
   assert.equal(manual.library[0], card, 'the card lists bestiary creatures only');
+
+  // Taking them out is the same road back: a bestiary creature leaves the
+  // card (its line going at 0), one typed by hand the fight only.
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const guard = manual.combat.combatants.find((c) => c.name === 'Guard');
+  const noGuard = encounterReducer(manual, { type: 'removeCombatant', id: guard.id });
+  assert.equal(monstersIn(noGuard.combat), 2);
+  assert.equal(noGuard.library[0], card);
+  const hob = noGuard.combat.combatants.find((c) => c.name === 'Hobgoblin');
+  const noHob = encounterReducer(noGuard, { type: 'removeCombatant', id: hob.id });
+  assert.deepEqual(noHob.library[0].encounter.map((item) => [item.name, item.qty]), [['Goblin', 1]]);
+  assert.equal(noHob.library[0].totalXp, 50);
+  const after = noHob.fights.find((f) => f.id === noHob.activeFightId);
+  assert.equal(after.encounter, noHob.library[0]);
+  assert.equal(isFightSuperseded(noHob.library[0], after), false);
 });
 
 test('opening the page opens on the builder with the fight closed; a cloud reload keeps it', () => {
@@ -1534,4 +1549,12 @@ test('next turn passes over dead monsters but never a character', () => {
   assert.equal(first.currentTurn, 2, 'the dead goblin is passed over, the dead hero is not');
   assert.equal(nextTurn(first).currentTurn, 3);
   assert.equal(prevTurn(first).currentTurn, 0);
+});
+
+// A fight restored before the bestiary loaded has no stat blocks, only the
+// references it was stored with; saving it again must keep them.
+test('a fight saved before the bestiary loaded keeps which creatures it holds', () => {
+  const stored = { combatants: [{ id: 0, name: 'Goblin', type: 'monster', initiative: 12, hpCurrent: 7, hpMax: 7, monsterRef: { name: 'Goblin', source: 'XMM' } }] };
+  const resaved = snapshotFight(restoreFight({ id: 1, fight: stored }, []));
+  assert.deepEqual(resaved.combatants[0].monsterRef, { name: 'Goblin', source: 'XMM' });
 });

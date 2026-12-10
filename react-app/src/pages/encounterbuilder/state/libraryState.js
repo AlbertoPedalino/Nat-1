@@ -1,5 +1,5 @@
 import { makeSavedEncounter, normalizeEncounterQuest } from './storage.js';
-import { addMonsterToEncounterItems, hydrateEncounterItems } from '../../../shared/bestiary/monsterUtils.js';
+import { changeEncounterMonsterCount, hydrateEncounterItems } from '../../../shared/bestiary/monsterUtils.js';
 import { dedupeFightsByEncounter, dedupeLibraryById } from '../../../shared/encounter/library.js';
 import { freeId } from '../../../shared/encounter/fightRecord.js';
 
@@ -138,14 +138,19 @@ export function fightCard(fight, library = []) {
   return (library || []).find((card) => String(card?.id) === String(fight.encounterId)) || null;
 }
 
-// A saved encounter with `count` more of `monster`, as a creature joining its
-// fight makes it — a reinforcement added in the builder, a creature placed on
-// the battle map: the line added the way the composer adds one, the
-// difficulty worked out again for the party it was saved for, and saved now.
-// The fight's copy of the card must be this same one, so the fight is never
-// taken for one launched before the card changed (isFightSuperseded).
-export function cardWithMonsters(card, monster, count, monsters = []) {
+// A saved encounter with `delta` more of `monster` (fewer when negative), as
+// its fight changes it — a reinforcement added or a creature dismissed in the
+// builder, a creature placed on the battle map: the line changed the way the
+// composer changes one (changeEncounterMonsterCount), the difficulty worked
+// out again for the party it was saved for, and saved now. The fight's copy
+// of the card must be this same one, so the fight is never taken for one
+// launched before the card changed (isFightSuperseded). A change that leaves
+// the lines as they were (a creature the card does not list, taken away)
+// leaves the card as it was.
+export function cardWithMonsters(card, monster, delta, monsters = []) {
   if (!card || !monster) return null;
-  const items = addMonsterToEncounterItems(hydrateEncounterItems(card.encounter, monsters), monster, count);
+  const held = hydrateEncounterItems(card.encounter, monsters);
+  const items = changeEncounterMonsterCount(held, monster, delta);
+  if (items === held) return card;
   return makeSavedEncounter(card.name, items, { count: card.partyCount, level: card.partyLevel }, card.quest, card);
 }
