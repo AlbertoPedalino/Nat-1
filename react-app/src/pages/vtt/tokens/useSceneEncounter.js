@@ -23,7 +23,7 @@ import { builderQuestNames, fightRowCardWithMonsters, sendEncounterToBuilder } f
 // asked for when `needsNewEncounter()`) — in the campaign's Encounter
 // Builder, which is made and linked if the campaign has none yet; the scene
 // then shows it as soon as a piece of it is placed (guard_token_turn,
-// 20_scene_turns.sql).
+// routines/01_fights.sql).
 
 // A join races only another join or a builder save of the same fight, so a
 // couple of fresh reads settle it.
@@ -49,7 +49,7 @@ export function useSceneEncounter({
       } catch (cause) {
         // The fight was just read, so this is the database lacking the join.
         if (cause?.code === FIGHT_UNAVAILABLE) {
-          throw new Error(`Could not add to "${row.name || 'the fight'}": the database needs 28_fight_roster.sql.`);
+          throw new Error(`Could not add to "${row.name || 'the fight'}": the database needs supabase/routines/01_fights.sql.`);
         }
         throw cause;
       }

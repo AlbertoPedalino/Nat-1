@@ -25,7 +25,7 @@ export function creatureInitiativeSources(creature) {
 }
 
 // Highest first, a tie keeping list order. Must match fight_insert_by_initiative
-// in supabase/28_fight_roster.sql, which places a creature the database puts
+// in supabase/routines/01_fights.sql, which places a creature the database puts
 // back where this sort would.
 export function sortCombatants(combatants) {
   return [...(Array.isArray(combatants) ? combatants : [])].sort((a, b) => b.initiative - a.initiative);
@@ -45,7 +45,7 @@ export function rerollInitiative(combat, rng = Math.random) {
 // Whose turn is passed over: a dead monster. A character keeps their turn
 // dead or alive (user decision 2026-11-10): death is often not the end of
 // them, and the GM moves on with one click. Must match fight_turn_step in
-// supabase/27_turn_skips_dead_monsters.sql.
+// supabase/routines/01_fights.sql.
 export function skipsTurn(combatant) {
   return Boolean(combatant?.isDead) && combatant.type !== 'player';
 }

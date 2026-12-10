@@ -1,10 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from './supabaseStubs.js';
+import { runSupabaseScripts } from './supabaseScripts.js';
 
-const DIR = new URL('../../../../supabase/', import.meta.url);
 
 const GM = '00000000-0000-4000-8000-000000000001';
 const PLAYER = '00000000-0000-4000-8000-000000000002';
@@ -16,9 +15,7 @@ const PREP = '20000000-0000-4000-8000-00000000000b';
 async function schema() {
   const db = new PGlite();
   await db.exec(SUPABASE_STUBS);
-  for (const file of (await readdir(DIR)).filter((name) => name.endsWith('.sql')).sort()) {
-    await db.exec(await readFile(new URL(file, DIR), 'utf8'));
-  }
+  await runSupabaseScripts(db);
   await db.exec(`
     grant usage on schema public, storage to authenticated;
     grant select, insert, update, delete on all tables in schema public to authenticated;

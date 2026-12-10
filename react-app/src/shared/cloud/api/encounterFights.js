@@ -175,7 +175,7 @@ export async function commitFightTurn(fightId, base, step, { timeoutMs = FIGHT_V
   }, 'Turn change', timeoutMs);
 }
 
-// Creatures joining a fight from the battle map (28_fight_roster.sql).
+// Creatures joining a fight from the battle map (routines/01_fights.sql).
 // `baseIds`: the combatant ids the list was computed from; `combatants`: the
 // fight's whole list in its new order (joinMonstersToFight); `encounter`: the
 // card with them in it (cardWithMonsters), or null. The database

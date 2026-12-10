@@ -40,7 +40,7 @@ export default function NewEncounterDialog({ defaultName, questOptions, onCancel
           onChange={(event) => setName(event.target.value)}
           onKeyDown={(event) => { if (event.key === 'Enter') confirm(); }}
         />
-        <QuestField options={questOptions} value={quest} onChange={setQuest} />
+        <QuestField label="Quest" options={questOptions} value={quest} onChange={setQuest} />
       </Stack>
     </SheetDialog>
   );

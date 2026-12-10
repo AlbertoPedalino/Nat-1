@@ -1,7 +1,7 @@
 import { requireClient } from '../supabaseClient.js';
 import { toSceneTurns } from '../../vtt/tokens/initiative.js';
 
-// Which fight the scene shows as its initiative (20_scene_turns.sql). Null when
+// Which fight the scene shows as its initiative (20_scene_turns.sql, kept by routines/01_fights.sql). Null when
 // it shows none; players read it only while the scene is live.
 export async function fetchSceneTurns(sceneId) {
   const { data, error } = await requireClient()

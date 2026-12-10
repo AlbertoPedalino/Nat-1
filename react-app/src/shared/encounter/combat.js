@@ -253,18 +253,18 @@ export function snapshotFight(combat) {
       // saved before the bestiary loaded must not lose which creature it is.
       monsterRef: monsterRefOf(combatant),
       // The roster revision a creature joined from the battle map at
-      // (28_fight_roster.sql): what lets a save from before it joined put it
+      // (routines/01_fights.sql): what lets a save from before it joined put it
       // back instead of dropping it.
       ...(combatant.joinedRevision ? { joinedRevision: combatant.joinedRevision } : {}),
     })),
     currentTurn: combat.currentTurn || 0,
     round: combat.round || 1,
-    // The last "next turn" the database counted (20_scene_turns.sql). Sent back
+    // The last "next turn" the database counted (routines/01_fights.sql). Sent back
     // with every save, so a save from before the battle map moved the turn is
     // known for what it is and cannot put the earlier turn back.
     turnRevision: combat.turnRevision || 0,
     // The last creature joining from the battle map the database counted
-    // (28_fight_roster.sql), sent back for the same reason.
+    // (routines/01_fights.sql), sent back for the same reason.
     rosterRevision: combat.rosterRevision || 0,
   };
 }

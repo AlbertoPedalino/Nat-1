@@ -1,14 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from './supabaseStubs.js';
+import { readSupabaseScript, runSupabaseScripts } from './supabaseScripts.js';
 
 // characters.sheet_revision (13_character_vitals.sql) and its projection
 // character_sheet_revisions (17): content changes move it and announce it;
 // health, no-ops and runtime-only keys never do.
 
-const DIR = new URL('../../../../supabase/', import.meta.url);
 const GM = '00000000-0000-4000-8000-000000000001';
 const PLAYER = '00000000-0000-4000-8000-000000000002';
 const OUTSIDER = '00000000-0000-4000-8000-000000000003';
@@ -22,9 +21,7 @@ async function schema({ seed = true } = {}) {
   const db = new PGlite();
   await db.exec(SUPABASE_STUBS);
   if (!seed) return db;
-  for (const file of (await readdir(DIR)).filter((name) => name.endsWith('.sql')).sort()) {
-    await db.exec(await readFile(new URL(file, DIR), 'utf8'));
-  }
+  await runSupabaseScripts(db);
   await db.exec(`
     grant usage on schema public to authenticated;
     grant select, insert, update, delete on all tables in schema public to authenticated;
@@ -137,7 +134,7 @@ test('backfill, re-run, RLS, campaign moves and DELETE', async () => {
     await db.query('insert into public.characters (id, owner, name, data) values ($1, $2, $3, $4)', ['old', PLAYER, 'Old', JSON.stringify(SHEET)]);
     await db.exec('alter table public.characters enable trigger sync_character_sheet_revision');
     assert.equal((await one(db, "select count(*)::int as n from public.character_sheet_revisions where character_id = 'old'")).n, 0);
-    const migration = await readFile(new URL('17_character_sheet_revisions.sql', DIR), 'utf8');
+    const migration = await readSupabaseScript('17_character_sheet_revisions.sql');
     await db.exec(migration);
     await db.exec(migration);
     assert.equal((await one(db, "select count(*)::int as n from public.character_sheet_revisions where character_id = 'old'")).n, 1);

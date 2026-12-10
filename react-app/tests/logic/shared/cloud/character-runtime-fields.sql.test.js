@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from './supabaseStubs.js';
+import { SUPABASE_DIR, runSupabaseScripts } from './supabaseScripts.js';
 import { RUNTIME_ONLY_CHARACTER_FIELDS } from '../../../../src/shared/character/profile/runtimeFields.js';
 
 // Runtime-only character fields (the optional-feature catalog) are never
 // stored, never part of hpBasis, and the one-off cleanup of older rows is safe.
 
-const DIR = new URL('../../../../supabase/', import.meta.url);
-const CLEANUP = new URL('maintenance/remove_optional_feature_entries.sql', DIR);
+const CLEANUP = new URL('maintenance/remove_optional_feature_entries.sql', SUPABASE_DIR);
 const PLAYER = '00000000-0000-4000-8000-000000000002';
 const CATALOG = [{ name: 'Agonizing Blast', source: 'XPHB', featureType: ['EI'], entries: ['Long rule text…'] }];
 const SHEET = { name: 'Warlock', level: 5, currentHP: 18, tempHP: 2, notes: 'n', choices: { invocations: ['Agonizing Blast'] } };
@@ -17,9 +17,7 @@ const SHEET = { name: 'Warlock', level: 5, currentHP: 18, tempHP: 2, notes: 'n',
 async function schema() {
   const db = new PGlite();
   await db.exec(SUPABASE_STUBS);
-  for (const file of (await readdir(DIR)).filter((name) => name.endsWith('.sql')).sort()) {
-    await db.exec(await readFile(new URL(file, DIR), 'utf8'));
-  }
+  await runSupabaseScripts(db);
   await db.exec(`
     grant usage on schema public to authenticated;
     grant select, insert, update, delete on all tables in schema public to authenticated;

@@ -1,10 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from './supabaseStubs.js';
+import { runSupabaseScripts } from './supabaseScripts.js';
 
-const DIR = new URL('../../../../supabase/', import.meta.url);
 
 const GM = '00000000-0000-4000-8000-000000000001';
 const PLAYER = '00000000-0000-4000-8000-000000000002';
@@ -31,9 +30,7 @@ function fightJson({ turn = 0, round = 1, turnRevision, order = ['m1', 'm2', 'p1
 async function schema() {
   const db = new PGlite();
   await db.exec(SUPABASE_STUBS);
-  for (const file of (await readdir(DIR)).filter((name) => name.endsWith('.sql')).sort()) {
-    await db.exec(await readFile(new URL(file, DIR), 'utf8'));
-  }
+  await runSupabaseScripts(db);
   await db.exec(`
     grant usage on schema public to authenticated;
     grant select, insert, update, delete on all tables in schema public to authenticated;
@@ -206,7 +203,7 @@ test('dead combatants are skipped, and the shown fight can be changed, hidden or
 });
 
 // User decision 2026-11-10: a dead character keeps their turn; only a dead
-// monster is passed over (27_turn_skips_dead_monsters.sql).
+// monster is passed over (fight_turn_skips, routines/01_fights.sql).
 test('the turn passes over a dead monster but stops on a dead character', async () => {
   const db = await schema();
   try {

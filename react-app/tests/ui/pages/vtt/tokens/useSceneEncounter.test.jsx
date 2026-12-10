@@ -139,7 +139,7 @@ test('a shown fight that is gone makes way for a new one', async () => {
 test('a database without the join says what it lacks instead of starting fights', async () => {
   mocks.joinFightCombatants.mockRejectedValue(Object.assign(new Error('missing'), { code: 'FIGHT_UNAVAILABLE' }));
   const { result } = setup();
-  await expect(result.current.joinCreatures(GOBLIN, 1)).rejects.toThrow(/28_fight_roster\.sql/);
+  await expect(result.current.joinCreatures(GOBLIN, 1)).rejects.toThrow(/routines\/01_fights\.sql/);
   expect(mocks.sendEncounterToBuilder).not.toHaveBeenCalled();
 });
 

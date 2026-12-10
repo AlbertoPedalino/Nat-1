@@ -43,18 +43,9 @@ as $$
   );
 $$;
 
--- Storage object paths start with a campaign id. A malformed path must fail the
--- policy, not raise: a bare `::uuid` cast would error the whole request.
-create or replace function public.uuid_or_null(p_value text)
-returns uuid
-language plpgsql immutable
-as $$
-begin
-  return p_value::uuid;
-exception when others then
-  return null;
-end;
-$$;
+-- Storage object paths start with a campaign id, read with uuid_or_null
+-- (05_character_art.sql): a malformed path fails the policy instead of
+-- raising.
 
 create or replace function public.touch_updated_at()
 returns trigger

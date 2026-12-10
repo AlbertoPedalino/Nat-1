@@ -23,8 +23,9 @@ on conflict (id) do nothing;
 
 -- 2) HELPERS ------------------------------------------------------------------
 -- A folder name is text; a policy needs it as a uuid, and a folder that is not
--- one must fail the check rather than the query. Repeated from 06_vtt.sql so this
--- file can be run on its own.
+-- one must fail the check rather than the query (a bare `::uuid` cast would
+-- error the whole request). Every later script's storage and channel
+-- policies read folder and topic ids through this one.
 create or replace function public.uuid_or_null(p_value text)
 returns uuid
 language plpgsql immutable

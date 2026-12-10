@@ -108,7 +108,8 @@ export function useGmTokenVitals({ sceneId, tokens, enabled }) {
       },
     };
     // A fight deleted with its encounter: gone from here at once, not at the
-    // next recovery read (its pieces stay, pointing at nothing). Realtime does
+    // next recovery read (the database takes its pieces off the map,
+    // routines/01_fights.sql, and their own deletes follow). Realtime does
     // not filter deletes, so this hears every fight of the GM's (RLS) and
     // keeps only the ones it holds.
     const fightDeletes = {

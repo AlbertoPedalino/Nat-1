@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
+import { SUPABASE_STUBS } from './supabaseStubs.js';
+import { runSupabaseRoutines, runSupabaseScripts } from './supabaseScripts.js';
 
 const GM = '00000000-0000-4000-8000-00000000000a';
 const PLAYER = '00000000-0000-4000-8000-00000000000b';
@@ -12,8 +13,6 @@ const HIDDEN = '00000000-0000-4000-8000-0000000000e2'; // same goblin, bar off
 const LEGACY_HIDDEN = '00000000-0000-4000-8000-0000000000e3'; // standalone, bar off
 const LEGACY_SHOWN = '00000000-0000-4000-8000-0000000000e4'; // standalone, bar on
 const ORPHAN = '00000000-0000-4000-8000-0000000000e5'; // source_ref without a cloud fight
-
-const sql = (name) => readFile(new URL(`../../../../supabase/${name}`, import.meta.url), 'utf8');
 
 function fightJson({ goblinHp = 30, turn = 0 } = {}) {
   return JSON.stringify({
@@ -26,57 +25,26 @@ function fightJson({ goblinHp = 30, turn = 0 } = {}) {
   });
 }
 
+// The whole schema as a project that has not yet run the routines: rows as
+// the previous frontend left them, then routines/01_fights.sql brings them in
+// line — twice, as re-running it must lose nothing.
 async function setup() {
   const db = new PGlite();
+  await db.exec(SUPABASE_STUBS);
+  await runSupabaseScripts(db, { routines: false });
   await db.exec(`
-    create role authenticated; create role anon;
-    create schema auth;
-    create table auth.users (id uuid primary key);
-    create function auth.uid() returns uuid language sql stable as
-      $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
-    create publication supabase_realtime;
-    insert into auth.users values ('${GM}'), ('${PLAYER}');
-
-    create table campaigns (id uuid primary key, gm uuid not null);
-    insert into campaigns values ('${CAMPAIGN}', '${GM}');
-    create table map_scenes (id uuid primary key, campaign_id uuid, is_live boolean default true);
-    create table map_tokens (
-      id uuid primary key, scene_id uuid references map_scenes(id), layer text default 'tokens',
-      hidden_from_players boolean default false, x numeric default 0, y numeric default 0,
-      label text, source_ref text, hp_current integer, hp_max integer,
-      show_hp boolean not null default false,
-      conditions text[] not null default '{}', effects jsonb not null default '[]'
-    );
-    alter table map_tokens replica identity full;
-    create table map_token_secrets (
-      token_id uuid primary key references map_tokens(id) on delete cascade,
-      label text, updated_at timestamptz not null default now()
-    );
-    create function is_campaign_gm(p uuid) returns boolean language sql stable as
-      $$ select auth.uid() = '${GM}'::uuid $$;
-    create function user_campaign_ids() returns setof uuid language sql stable as
-      $$ select '${CAMPAIGN}'::uuid $$;
-    create function map_token_in_play(s uuid, x numeric, y numeric) returns boolean language sql stable as
-      $$ select true $$;
-    create function map_token_campaign(p uuid) returns uuid language sql stable security definer as
-      $$ select s.campaign_id from map_tokens t join map_scenes s on s.id = t.scene_id where t.id = p $$;
-    -- The same GM-only policy as 06_vtt.sql; players read every visible piece.
-    alter table map_token_secrets enable row level security;
-    create policy map_token_secrets_all on map_token_secrets
-      for all using (is_campaign_gm(map_token_campaign(token_id)))
-      with check (is_campaign_gm(map_token_campaign(token_id)));
-    grant usage on schema auth to authenticated;
-    grant select, insert, update on map_tokens, map_scenes to authenticated;
-    grant select, insert, update, delete on map_token_secrets to authenticated;
+    grant usage on schema public to authenticated;
+    grant select, insert, update, delete on all tables in schema public to authenticated;
+    insert into auth.users (id, email) values ('${GM}', 'gm@x'), ('${PLAYER}', 'player@x');
+    insert into public.campaigns (id, name, gm, join_code) values ('${CAMPAIGN}', 'Table', '${GM}', 'CODE1');
+    insert into public.campaign_members (campaign_id, user_id) values ('${CAMPAIGN}', '${PLAYER}');
+    insert into public.map_scenes (id, campaign_id, name, is_live) values ('${SCENE}', '${CAMPAIGN}', 'Cave', true);
   `);
-  await db.exec(await sql('08_encounter_fights.sql'));
-  await db.exec('grant select, insert, update, delete on encounter_fights to authenticated');
   await db.query(
     "insert into encounter_fights (id, instance_id, owner, name, fight) values ('f1', 'inst', $1, 'Fight', $2)",
     [GM, fightJson()],
   );
   await db.exec(`
-    insert into map_scenes values ('${SCENE}', '${CAMPAIGN}', true);
     -- Legacy rows as the previous frontend left them: HP on the public row.
     insert into map_tokens (id, scene_id, source_ref, hp_current, hp_max, show_hp) values
       ('${LINKED}', '${SCENE}', 'inst:f1:m1', 99, 99, true),
@@ -86,17 +54,10 @@ async function setup() {
       ('${ORPHAN}', '${SCENE}', 'inst:gone:m9', 7, 10, true);
     insert into map_token_secrets (token_id, label) values ('${LEGACY_HIDDEN}', 'Mimic');
   `);
-  // The player mark RPCs come from 06_vtt.sql, defined here before the migration:
-  // they must find its forwarding function at call time, whatever the order.
-  const vtt = await sql('06_vtt.sql');
-  for (const name of ['set_token_conditions', 'set_token_effects']) {
-    const start = vtt.indexOf(`create or replace function public.${name}(`);
-    const end = vtt.indexOf('$$;', vtt.indexOf('as $$', start)) + 3;
-    await db.exec(vtt.slice(start, end));
-  }
-  const migration = await sql('14_token_vitals.sql');
-  await db.exec(migration);
-  await db.exec(migration); // safe to rerun: nothing is lost the second time
+  // The player mark RPCs of 06_vtt.sql find the forwarding function at call
+  // time, so they were defined long before the routines.
+  await runSupabaseRoutines(db);
+  await runSupabaseRoutines(db); // safe to rerun: nothing is lost the second time
   return db;
 }
 
@@ -205,6 +166,9 @@ test('hidden HP never reach a table, a row or an event a player can read', async
     await as(db, GM);
     assert.equal((await secret(db, LEGACY_HIDDEN)).hp_current, 3);
     assert.equal((await goblin(db)).hpCurrent, 11);
+    assert.deepEqual(publicHp(await token(db, HIDDEN)), [null, null], 'the player could not turn the bar on (RLS)');
+    // Turning the bar on is a public write; the HP written with it are not kept.
+    await db.exec(`update map_tokens set hp_current = 99, show_hp = true where id = '${HIDDEN}'`);
     assert.deepEqual(publicHp(await token(db, HIDDEN)), [11, 30], 'show_hp is a public field; HP still come from the fight');
 
     // Removing the private row clears the bar; nothing else depends on it.

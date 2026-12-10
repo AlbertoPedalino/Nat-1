@@ -1,4 +1,4 @@
-// Initiative on the battle map (20_scene_turns.sql).
+// Initiative on the battle map (20_scene_turns.sql; its rules in routines/01_fights.sql).
 //
 // The turn is the fight's: `currentTurn` and `round` inside its
 // encounter_fights row. A scene shows one fight (`map_scene_turns`), and the
@@ -124,8 +124,10 @@ export function turnEntriesFromFight(fightRow, tokens, turns) {
 }
 
 // The fights a GM can show on this scene: those its imported pieces came from,
-// and only while the fight still exists. Pieces outlive their encounter — a
-// deleted fight left them pointing at nothing, offered as a nameless "Fight".
+// and only while the fight still exists. A deleted fight takes its pieces
+// with it (routines/01_fights.sql), but not in the same instant
+// everywhere: until their deletes arrive, they must not offer it as a
+// nameless "Fight".
 // `fights` maps fight id -> its row (name, fight), as loaded.
 export function sceneFightChoices(tokens, fights = {}) {
   const choices = new Map();

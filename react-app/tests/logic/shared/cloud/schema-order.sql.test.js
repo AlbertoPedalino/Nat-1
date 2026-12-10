@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from './supabaseStubs.js';
+import { SUPABASE_DIR, numberedMigrations, readSupabaseScript, supabaseScripts } from './supabaseScripts.js';
 
 // The setup order is the file names: a two-digit prefix, run in name order
 // (CLOUD_SETUP.md, section 2).
-const DIR = new URL('../../../../supabase/', import.meta.url);
 
 
 // Tables the frontend subscribes to with postgres_changes.
@@ -18,12 +18,17 @@ const REALTIME_TABLES = [
 const NOT_REALTIME_TABLES = ['characters'];
 
 test('every Supabase script is listed and the documented order builds the schema twice', async () => {
-  const ORDER = (await readdir(DIR)).filter((name) => name.endsWith('.sql')).sort();
-  const unnumbered = ORDER.filter((name) => !/^\d{2}_[a-z0-9_]+\.sql$/.test(name));
-  assert.deepEqual(unnumbered, [], 'every script needs a two-digit order prefix and a snake_case name');
-  const numbers = ORDER.map((name) => Number(name.slice(0, 2)));
-  assert.deepEqual(numbers, numbers.map((_, index) => index + 1), 'order prefixes must be 01, 02, … without gaps or repeats');
-  const documented = await readFile(new URL('../CLOUD_SETUP.md', DIR), 'utf8');
+  const NUMBERED = await numberedMigrations();
+  const ORDER = await supabaseScripts();
+  const routines = ORDER.filter((name) => !NUMBERED.includes(name)).map((name) => name.replace(/^routines\//, ''));
+  assert.ok(routines.length > 0, 'the routines run after the migrations');
+  for (const [kind, names] of [['migration', NUMBERED], ['routine', routines]]) {
+    assert.deepEqual(names.filter((name) => !/^\d{2}_[a-z0-9_]+\.sql$/.test(name)), [],
+      `every ${kind} needs a two-digit order prefix and a snake_case name`);
+    const numbers = names.map((name) => Number(name.slice(0, 2)));
+    assert.deepEqual(numbers, numbers.map((_, index) => index + 1), `${kind} prefixes must be 01, 02, … without gaps or repeats`);
+  }
+  const documented = await readFile(new URL('../CLOUD_SETUP.md', SUPABASE_DIR), 'utf8');
   for (const name of ORDER) assert.ok(documented.includes(name), `${name} is missing from CLOUD_SETUP.md`);
 
   const db = new PGlite();
@@ -32,7 +37,7 @@ test('every Supabase script is listed and the documented order builds the schema
     for (const pass of [1, 2]) {
       for (const file of ORDER) {
         await assert.doesNotReject(
-          db.exec(await readFile(new URL(file, DIR), 'utf8')),
+          db.exec(await readSupabaseScript(file)),
           `${file} fails on pass ${pass}`,
         );
       }

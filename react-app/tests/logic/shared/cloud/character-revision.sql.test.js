@@ -1,14 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from './supabaseStubs.js';
+import { runSupabaseScripts } from './supabaseScripts.js';
 
 // Open sheets decide whether to download a character again by comparing
 // `row_revision` (useCloudCharacterRow). That only works if every write path
 // that changes the row moves it — and if writes that change nothing do not.
 
-const DIR = new URL('../../../../supabase/', import.meta.url);
 const GM = '00000000-0000-4000-8000-000000000001';
 const PLAYER = '00000000-0000-4000-8000-000000000002';
 const CAMPAIGN = '10000000-0000-4000-8000-000000000001';
@@ -18,9 +17,7 @@ const SHEET = { name: 'Fighter', level: 3, currentHP: 20, tempHP: 0, notes: 'sta
 async function schema() {
   const db = new PGlite();
   await db.exec(SUPABASE_STUBS);
-  for (const file of (await readdir(DIR)).filter((name) => name.endsWith('.sql')).sort()) {
-    await db.exec(await readFile(new URL(file, DIR), 'utf8'));
-  }
+  await runSupabaseScripts(db);
   await db.exec(`
     grant usage on schema public to authenticated;
     grant select, insert, update, delete on all tables in schema public to authenticated;

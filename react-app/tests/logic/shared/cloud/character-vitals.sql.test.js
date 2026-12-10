@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from './supabaseStubs.js';
+import { readSupabaseScript, runSupabaseScripts } from './supabaseScripts.js';
 import { applyVitalCommand } from '../../../../src/shared/character/combat/vitalCommands.js';
 import { SYNCED_DATA_KEYS } from '../../../../src/shared/character/combat/vitals.js';
 
@@ -10,7 +10,6 @@ import { SYNCED_DATA_KEYS } from '../../../../src/shared/character/combat/vitals
 // absolute vitals patch against the character digest the client computed it
 // from — its revision and its max-HP basis — and answers with vitals only.
 
-const DIR = new URL('../../../../supabase/', import.meta.url);
 const GM = '00000000-0000-4000-8000-000000000001';
 const PLAYER = '00000000-0000-4000-8000-000000000002';
 const OUTSIDER = '00000000-0000-4000-8000-000000000003';
@@ -22,9 +21,7 @@ const ANSWER_KEYS = ['applied', 'characterId', 'digestRevision', 'hpBasis', 'vit
 async function schema() {
   const db = new PGlite();
   await db.exec(SUPABASE_STUBS);
-  for (const file of (await readdir(DIR)).filter((name) => name.endsWith('.sql')).sort()) {
-    await db.exec(await readFile(new URL(file, DIR), 'utf8'));
-  }
+  await runSupabaseScripts(db);
   await db.exec(`
     grant usage on schema public to authenticated;
     grant select, insert, update, delete on all tables in schema public to authenticated;
@@ -65,7 +62,7 @@ test('the migration keeps one command signature, re-runnable, callable by authen
       create function public.commit_character_vitals(p_id text, p_revision bigint, p_patch jsonb)
         returns jsonb language sql as $$ select '{}'::jsonb $$;
     `);
-    const migration = await readFile(new URL('13_character_vitals.sql', DIR), 'utf8');
+    const migration = await readSupabaseScript('13_character_vitals.sql');
     await db.exec(migration);
     await db.exec(migration);
     assert.equal((await one(db, "select to_regclass('public.character_vital_operations') as t")).t, null);

@@ -10,12 +10,15 @@ the env vars the app runs 100% local (localStorage), exactly like before.
 
 ## 2. Create the tables
 Open **SQL Editor** → **New query**, paste the entire contents of each file
-below and **Run**, one query per file, **in the order of their number prefix**.
-Every file is safe to re-run; when a file changes, run it again on existing
-projects. A new script takes the next number and a row in this table:
-`tests/logic/shared/cloud/schema-order.sql.test.js` applies the whole numbered
-sequence twice to a local Postgres and fails on a missing or repeated number,
-or on a script missing from this table.
+below and **Run**, one query per file, **in the order of their number prefix**,
+then the routines (2b). Every file is safe to re-run; when a file changes, run
+it again on existing projects. A new script takes the next number and a row in
+this table: `tests/logic/shared/cloud/schema-order.sql.test.js` applies the
+whole sequence — migrations, then routines — twice to a local Postgres and
+fails on a missing or repeated number, or on a script missing from this file.
+
+The numbered migrations hold what a database keeps (tables, columns,
+policies, realtime); the routines hold the rules over them.
 
 | # | File | What it adds |
 |---|------|--------------|
@@ -32,26 +35,35 @@ or on a script missing from this table.
 | 11 | [`11_campaign_tools.sql`](supabase/11_campaign_tools.sql) | Independent campaign tool links (migrates existing links once; rerunning keeps later unlinks) and the dungeon Encounter Builder selection |
 | 12 | [`12_rolls.sql`](supabase/12_rolls.sql) | Private realtime channels for shared rolls — see [`rolls.md`](supabase/rolls.md) |
 | 13 | [`13_character_vitals.sql`](supabase/13_character_vitals.sql) | Character health commands and revisions — see [`character_vitals.md`](supabase/character_vitals.md) |
-| 14 | [`14_token_vitals.sql`](supabase/14_token_vitals.sql) | Enemy health authority in fights, GM-only token HP, public HP projection |
+| 14 | [`14_token_vitals.sql`](supabase/14_token_vitals.sql) | Where token health is kept: the fight's `vitals_revision`, GM-only token HP in `map_token_secrets` (the rules: `routines/01_fights.sql`) |
 | 15 | [`15_live_scenes.sql`](supabase/15_live_scenes.sql) | `campaign_live_scenes`: which scene each campaign shows, kept by the database for players and projectors to follow |
 | 16 | [`16_character_digests.sql`](supabase/16_character_digests.sql) | `character_digests`: roster/vitals projection of each sheet (plus a max-HP input hash) for the battle map and encounter builder |
 | 17 | [`17_character_sheet_revisions.sql`](supabase/17_character_sheet_revisions.sql) | `character_sheet_revisions`: one row per character carrying only `sheet_revision`, the signal an open sheet follows to know its content changed elsewhere |
 | 18 | [`18_section_versions.sql`](supabase/18_section_versions.sql) | `version` on `boards`, `encounters`, `dm_screens`: the database-maintained revision tool-instance sync updates against (`where version = N`); `updated_at` becomes a server-set timestamp only |
 | 19 | [`19_character_art_editors.sql`](supabase/19_character_art_editors.sql) | Portrait insert/delete also for a GM who may edit the character, so a portrait stays in its owner's folder whoever uploads it |
-| 20 | [`20_scene_turns.sql`](supabase/20_scene_turns.sql) | Initiative on the battle map: `commit_fight_turn` (the GM's next/previous turn, guarded by `turnRevision` in the fight), `map_scene_turns` (which fight a scene shows) and the player-visible `map_tokens.turn_order / turn_active` projection |
+| 20 | [`20_scene_turns.sql`](supabase/20_scene_turns.sql) | Initiative on the battle map: `map_scene_turns` (which fight a scene shows) and the player-visible `map_tokens.turn_order / turn_active` columns (the rules: `routines/01_fights.sql`) |
 | 21 | [`21_token_hp_modifiers.sql`](supabase/21_token_hp_modifiers.sql) | `map_token_secrets.hp_temp / hp_max_bonus`: temporary hit points and the maximum's stepped bonus of pieces without an encounter, GM-only beside their private HP |
 | 22 | [`22_scene_backgrounds.sql`](supabase/22_scene_backgrounds.sql) | `map_scenes.backgrounds`: every background uploaded to a scene, so the GM can switch between them; `background_path` stays the one shown |
 | 23 | [`23_scene_image_filters.sql`](supabase/23_scene_image_filters.sql) | `map_scenes.image_filters`: a light filter (dawn, dusk, night…) per scene picture, keyed by its storage path |
 | 24 | [`24_scene_image_atmospheres.sql`](supabase/24_scene_image_atmospheres.sql) | `map_scenes.image_atmospheres`: the atmosphere (rain, fog, snow…) per scene picture, keyed by its storage path; the old scene-wide `atmosphere` column is no longer read |
 | 25 | [`25_player_token_images.sql`](supabase/25_player_token_images.sql) | Players may upload a picture for their own token pieces (live scene of their campaign only) and delete the pictures they uploaded; replaces the `map-images` insert/delete policies of 06 |
 | 26 | [`26_sync_digest.sql`](supabase/26_sync_digest.sql) | `sync_digest(keys)`: one read answering, for everything a client has open, a revision or a hash of a list's revisions — the 30-second recovery asks once and reads in full only what moved. Stores nothing; runs under the caller's RLS |
-| 27 | [`27_turn_skips_dead_monsters.sql`](supabase/27_turn_skips_dead_monsters.sql) | "Next turn" on the map passes over dead monsters only: a character keeps their turn dead or alive, as in the Encounter Builder. Replaces `fight_turn_step`; changes no table |
-| 28 | [`28_fight_roster.sql`](supabase/28_fight_roster.sql) | Creatures placed on the battle map join the scene's fight and its encounter card: `join_fight_combatants` (atomic, guarded by `rosterRevision` in the fight, storing the updated card copy) and a trigger that puts back creatures, and the card copy, that a builder save from before they joined would drop. Replaces `protect_fight_turn` (same guard, on the shared combatant finder); changes no table. Without it, placing a creature on a map that already has a fight fails with a message naming this file |
 
-Run 13 and 14 **before** deploying a frontend that needs them: the app sends
+### 2b. The routines
+
+After the numbered migrations, run each file of `supabase/routines/` the same
+way. A routine holds the current version of every function and trigger of
+its subject, so running it is also how an existing project takes a change to
+any of them — and running it again never puts back an older version.
+
+| File | What it does |
+|------|--------------|
+| [`routines/01_fights.sql`](supabase/routines/01_fights.sql) | The rules of fights: enemy vitals (the combatant is the only source; `commit_fight_combatant_vitals`; marks forwarded from the map; the public HP projection), the turn (`commit_fight_turn`, the turn guard, the projection onto pieces; a dead monster is passed over, a character never), creatures joining from the map (`join_fight_combatants`, with the encounter's card) and pieces taken off the map when their combatant or fight is gone. One home for the piece link (`fight_piece_ref`) and the "a fight counts only on its GM's scenes" check (`fight_owner_runs_scene`). Without it the map shows no initiative and cannot change enemy health, and adding a creature to a fight fails with a message naming this file |
+
+Run 13, 14 and `routines/01_fights.sql` **before** deploying a frontend that needs them: the app sends
 health changes only through their RPCs.
 
-Run 20 **before** deploying a frontend that shows initiative on the battle map: the
+Run 20 (and `routines/01_fights.sql`) **before** deploying a frontend that shows initiative on the battle map: the
 map reads `map_tokens.turn_order / turn_active`, and without them no piece loads.
 
 26 may come before or after the frontend: until it is run, the recovery falls back to one read per open view on every trigger, as before.
@@ -127,4 +139,4 @@ repository **secrets** and pass them as env to `npm run build`.
 - **Enemy health** lives in the fight row (`encounter_fights`) and is changed only through
   `commit_fight_combatant_vitals`. Standalone map pieces keep real HP in the GM-only
   `map_token_secrets`. `map_tokens` carries HP only while the GM shows the bar
-  (`14_token_vitals.sql`), so hidden HP never reach players.
+  (`routines/01_fights.sql`), so hidden HP never reach players.
