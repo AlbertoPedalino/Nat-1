@@ -6,6 +6,7 @@ import { calculateDifficulty } from './difficulty.js';
 import { listQuestNames } from '../../../shared/encounter/library.js';
 import QuestField from '../../../shared/encounter/QuestField.jsx';
 import { formatNumber } from '../../../shared/ui/numberFormat.js';
+import { encounterLineSummary } from '../../../shared/bestiary/customCreature.js';
 import { encounterPanel } from '../state/EncounterBuilderContext.jsx';
 import DifficultyBar from './DifficultyBar.jsx';
 import LaunchButtons from './LaunchButtons.jsx';
@@ -98,7 +99,7 @@ function EncounterListView({ state, dispatch }) {
             <EntityRow
               key={item.id}
               title={item.name}
-              subtitle={`${item.source} · CR ${item.cr}`}
+              subtitle={encounterLineSummary(item)}
               meta={`${formatNumber(item.xp * item.qty)} XP`}
               actions={(
                 <>

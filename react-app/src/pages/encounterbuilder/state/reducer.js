@@ -1,6 +1,4 @@
-import {
-  addManualCombatant, restoreFight,
-} from '../../../shared/encounter/combat.js';
+import { restoreFight } from '../../../shared/encounter/combat.js';
 import { nextTurn, prevTurn, rerollInitiative, setInitiative } from '../../../shared/encounter/initiative.js';
 import {
   addCombatantEffect, applyHpCommand, applySheetVitals, clearCombatantConditions, clearCombatantEffects, removeCombatantEffect, setDeathSave, toggleCombatantCondition,
@@ -188,8 +186,6 @@ function reduceEncounterState(state, action) {
       return dismissCombatant(state, action.id);
     case 'addMonsterCombatant':
       return addReinforcement(state, action.monster);
-    case 'addManualCombatant':
-      return state.combat ? withCombat(state, addManualCombatant(state.combat, action.payload)) : state;
     case 'selectStatblock':
       return { ...state, selectedStatblock: action.payload };
     case 'closeStatblock':

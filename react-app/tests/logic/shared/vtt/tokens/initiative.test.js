@@ -121,6 +121,16 @@ test('a creature placed on the map joins the scene\'s fight', () => {
   assert.equal(sceneJoinTarget({ instanceId: null, fightId: null }, [{ label: 'picture' }], fights), null);
 });
 
+// Bug 2026-12-10: every creature of the shown fight taken off the map, the
+// scene still named it, and the next creature joined that old fight.
+test('a fight with no creature left on the board is not joined, even while the scene shows it', () => {
+  const fights = { f1: { id: 'f1', instance_id: 'enc', name: 'Old', updated_at: '2026-12-01T00:00:00Z', fight: {} } };
+  const shown = { instanceId: 'enc', fightId: 'f1' };
+  assert.equal(sceneJoinTarget(shown, [{ label: 'picture' }], fights), null, 'a new encounter is started');
+  assert.equal(sceneJoinTarget(shown, [{ characterId: 'pc' }], fights), null, 'the party alone is no fight');
+  assert.deepEqual(sceneJoinTarget(shown, [{ sourceRef: 'enc:f1:2' }], fights), shown);
+});
+
 // The strip shows only while a creature of the fight stands on the board
 // (user decision 2026-12-10): with its creatures gone, the party alone is no
 // fight. A party member off the board names their sheet, to be dragged on.

@@ -8,6 +8,7 @@ import { saveFightOnline } from './fightOnline.js';
 import { joinMonstersToFight, restoreFight } from '../../../shared/encounter/combat.js';
 import { combatantWithPieceVitals } from '../../../shared/encounter/combatantVitals.js';
 import { sceneJoinTarget } from '../../../shared/vtt/tokens/initiative.js';
+import { fightRowRef, sameFight } from '../../../shared/vtt/tokens/encounterSync.js';
 import { combatantLabel, importableCombatants } from '../../../shared/vtt/tokens/encounterImport.js';
 import { builderQuestNames, fightRowCardWithMonsters, sendEncounterToBuilder } from '../../encounterbuilder/sync/handoff.js';
 
@@ -36,7 +37,7 @@ export function useSceneEncounter({
   const joinStanding = useCallback(async (target, monster, count, piece) => {
     let row = await getInstanceFight(target.fightId);
     for (let attempt = 0; attempt < JOIN_ATTEMPTS; attempt += 1) {
-      if (!row || String(row.instance_id) !== target.instanceId) return null;
+      if (!sameFight(fightRowRef(row), target)) return null;
       const plan = joinMonstersToFight(row, monster, count, monsters);
       const joined = new Set(plan.joinedIds);
       const combatants = plan.combatants.map((combatant) => (

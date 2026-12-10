@@ -14,6 +14,7 @@ import {
   turnEntriesFromTokens,
 } from '../../../shared/vtt/tokens/initiative.js';
 import { characterPlacement, previewToken } from '../../../shared/vtt/tokens/placement.js';
+import { fightRowFor } from '../../../shared/vtt/tokens/encounterSync.js';
 import { rosterEntry } from '../../../shared/campaign/roster.js';
 import { failureMessage } from '../../../shared/ui/busyAction.js';
 
@@ -32,7 +33,7 @@ export function useSceneInitiative({
   // passes without a name.
   const gmTurnView = role.isGm && !spectator && !gmPlayerPreview;
   const shownTurns = sceneTurns.turns;
-  const shownFightRow = gmTurnView && showsFight(shownTurns) ? gmVitals.fights[String(shownTurns.fightId)] || null : null;
+  const shownFightRow = gmTurnView ? fightRowFor(gmVitals.fights, shownTurns) : null;
   // Shown only while a creature of the fight is on the board (showsTurnOrder).
   const initiativeEntries = useMemo(() => {
     const entries = shownFightRow
@@ -52,7 +53,7 @@ export function useSceneInitiative({
     turnBusyRef.current = true;
     setTurnBusy(true);
     try {
-      const held = gmVitals.fights[String(shownTurns.fightId)];
+      const held = fightRowFor(gmVitals.fights, shownTurns);
       const { applied, row } = await commitFightTurn(shownTurns.fightId, held ? turnBase(held.fight) : null, direction);
       if (row) gmVitals.acceptFight(row);
       // Moved meanwhile (the builder, another screen): what is shown now is

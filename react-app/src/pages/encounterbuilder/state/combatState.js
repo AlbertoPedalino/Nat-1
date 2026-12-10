@@ -1,5 +1,5 @@
 import {
-  absorbFightRoster, absorbFightTurn, addMonsterCombatant, buildCombat, autoFightName, combatantBestiaryRef, removeCombatant,
+  absorbFightRoster, absorbFightTurn, addMonsterCombatant, buildCombat, autoFightName, combatantCreature, removeCombatant,
 } from '../../../shared/encounter/combat.js';
 import { cardWithMonsters, fightCard } from './libraryState.js';
 import { freeId, makeFightEntry } from '../../../shared/encounter/fightRecord.js';
@@ -76,11 +76,11 @@ export function launchCombat(state, encounter, entry, initiative = {}) {
   return withCombat(state, combat, { view: 'combat' }, entry);
 }
 
-// A fight changed in the builder by `delta` of a bestiary `monster`, and its
-// encounter's card with it (cardWithMonsters), the fight carrying the card
-// it changed — as a creature placed on the battle map changes both. Without
-// a monster (a combatant typed in by hand, a character) only the fight
-// changes: a card lists bestiary creatures.
+// A fight changed in the builder by `delta` of a creature (`monster`: from the
+// bestiary or typed in by hand), and its encounter's card with it
+// (cardWithMonsters), the fight carrying the card it changed — as a creature
+// placed on the battle map changes both. Without one (a character) only the
+// fight changes.
 function changeFightAndCard(state, combat, monster, delta) {
   const held = (state.fights || []).find((fight) => fight.id === state.combat.fightId);
   const card = monster
@@ -91,19 +91,19 @@ function changeFightAndCard(state, combat, monster, delta) {
   return { ...next, library: next.library.map((entry) => (String(entry.id) === String(card.id) ? card : entry)) };
 }
 
-// A reinforcement from the bestiary, added in the builder.
+// A reinforcement — from the bestiary or typed in by hand — added in the builder.
 export function addReinforcement(state, monster) {
   if (!state.combat || !monster) return state;
   return changeFightAndCard(state, addMonsterCombatant(state.combat, monster), monster, 1);
 }
 
-// A combatant taken out of the fight in the builder: a bestiary creature
-// leaves the card as well.
+// A combatant taken out of the fight in the builder: a creature leaves the
+// card as well.
 export function dismissCombatant(state, id) {
   if (!state.combat) return state;
   const combatant = state.combat.combatants.find((entry) => entry.id === id);
   if (!combatant) return state;
-  return changeFightAndCard(state, removeCombatant(state.combat, id), combatantBestiaryRef(combatant), -1);
+  return changeFightAndCard(state, removeCombatant(state.combat, id), combatantCreature(combatant), -1);
 }
 
 // `encounter`: the card the fight carries from now on; without one it keeps

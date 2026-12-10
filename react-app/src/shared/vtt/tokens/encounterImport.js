@@ -5,21 +5,18 @@
 // lives here, pure, because the mapping is where the judgement calls are.
 
 import {
-  findMonster, getHP, getMonsterTokenUrls, monsterRefFromTokenUrl,
+  findMonster, getMonsterTokenUrls, monsterRefFromTokenUrl,
 } from '../../bestiary/monsterUtils.js';
 import { makeSourceRef } from './encounterSync.js';
 import { isMapObject } from '../map/mapObjects.js';
-import { combatantBestiaryRef } from '../../encounter/combat.js';
+import { combatantCreature, creatureFields } from '../../encounter/combat.js';
 import { numberOrNull } from '../../numbers.js';
-import { SWATCH_COLORS } from '../../ui/swatches.js';
+import { colorForName } from '../../ui/swatches.js';
 
 // D&D creature sizes in squares. A Large creature is the first that stops
 // fitting in one, and Tiny still gets a whole square: two goblins sharing a
 // cell is a rules argument, not a rendering one.
 const SIZE_SPANS = { T: 1, S: 1, M: 1, L: 2, H: 3, G: 4 };
-
-// Distinct enough to tell apart at token size, and stable per name so the same
-// creature keeps its colour across imports: the shared swatches.
 
 function sizeKey(monster) {
   const value = Array.isArray(monster?.size) ? monster.size[0] : monster?.size;
@@ -28,15 +25,6 @@ function sizeKey(monster) {
 
 export function monsterSpan(monster) {
   return SIZE_SPANS[sizeKey(monster)] || 1;
-}
-
-export function colorForName(name) {
-  const text = String(name || '');
-  let hash = 0;
-  for (let index = 0; index < text.length; index += 1) {
-    hash = (hash * 31 + text.charCodeAt(index)) % 100000;
-  }
-  return SWATCH_COLORS[hash % SWATCH_COLORS.length];
 }
 
 // Combatants already carry a per-name letter (Goblin A, Goblin B) from the
@@ -60,14 +48,17 @@ export function combatantToToken(combatant, { layer = 'tokens', instanceId, figh
   // A snapshotted combatant keeps `monsterRef` — the name and source — even
   // when the stat block itself was not re-linked. Art only needs those two, so
   // the picture survives an import made without the bestiary loaded; only the
-  // size falls back to one square.
-  const [artwork] = getMonsterTokenUrls(combatantBestiaryRef(combatant));
+  // size falls back to one square. A creature typed in by hand has no art (and
+  // no bestiary fallback either): it is a token of its own colour.
+  const creature = combatantCreature(combatant);
+  const [artwork] = creature ? getMonsterTokenUrls(creature) : [];
   return {
     layer,
     label: combatantLabel(combatant),
     // The colour is the ring around the art, and the fallback when the bestiary
-    // image cannot be fetched.
-    color: combatant?.shapeClr || colorForName(combatant?.name),
+    // image cannot be fetched; the whole token of a creature typed in by hand,
+    // in the colour its record holds (customCreature).
+    color: combatant?.custom?.color || combatant?.shapeClr || colorForName(combatant?.name),
     // The real bestiary token, not a coloured circle: recognising a creature at
     // a glance is most of what a piece is for.
     image_url: artwork || null,
@@ -95,9 +86,10 @@ function roundedOrNull(value) {
 // placed (the drag preview): the piece it will be once it has joined the
 // scene's fight, its hit points the stat block's average.
 export function monsterPreviewToken(monster, { layer = 'tokens' } = {}) {
-  const hp = roundedOrNull(getHP(monster?.hp));
+  if (!monster) return combatantToToken({ name: 'Creature' }, { layer });
+  const { monster: monsterData = null, custom = null, hpMax } = creatureFields(monster);
   return combatantToToken({
-    name: monster?.name || 'Creature', monsterData: monster, hpCurrent: hp, hpMax: hp,
+    name: monster.name || 'Creature', monsterData, custom, hpCurrent: hpMax, hpMax,
   }, { layer });
 }
 

@@ -322,6 +322,10 @@ export function toToken(row) {
   };
 }
 
+// The longest name a piece carries: what its composer lets you type, what a
+// creature typed in by hand may be called, and what a write keeps.
+export const PIECE_LABEL_MAX = 60;
+
 // Editor shape -> row columns, dropping anything not in the allowlist so a
 // stray key never reaches the update statement.
 export function toTokenPatch(patch) {
@@ -332,7 +336,7 @@ export function toTokenPatch(patch) {
     if (key === 'conditions') row.conditions = normalizeConditions(source.conditions);
     else if (key === 'effects') row.effects = normalizeEffects(source.effects);
     else if (key === 'color') row.color = normalizeHexColor(source.color);
-    else if (key === 'label') row.label = String(source.label ?? '').slice(0, 60);
+    else if (key === 'label') row.label = String(source.label ?? '').slice(0, PIECE_LABEL_MAX);
     else if (key === 'image_path') row.image_path = source.image_path || null;
     else if (key === 'image_url') row.image_url = source.image_url || null;
     else if (key === 'icon_key') row.icon_key = normalizeMapObjectKey(source.icon_key);

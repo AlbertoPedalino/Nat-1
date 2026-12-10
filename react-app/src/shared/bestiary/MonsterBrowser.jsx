@@ -6,6 +6,7 @@ import {
 } from './filters.js';
 import { getType, monsterKey } from './monsterUtils.js';
 import MonsterToken from './MonsterToken.jsx';
+import CustomCreatureForm from './CustomCreatureForm.jsx';
 import { formatNumber } from '../ui/numberFormat.js';
 import { crKey, crXP } from './challengeRating.js';
 import { usePagedList } from '../ui/usePagedList.js';
@@ -28,7 +29,10 @@ const PAGE_SIZE = 50;
 // the same rows — which is the point of it living here rather than being typed
 // out twice. `filters` starts from monsterFilterDefaults() and its fields are
 // MONSTER_FILTER_FIELDS, the compendium's monster filters too.
-// `onToggleSource` is optional: without it there is no source bar.
+// `onToggleSource` is optional: without it there is no source bar. A creature
+// typed in by hand (CustomCreatureForm) is offered above the list and reaches
+// the same `onPick` (and `onPointerDragStart`): every caller takes it as it
+// takes a bestiary creature.
 // `fill` (inside a `fill` Panel) lets the list take the panel's height on a
 // wide screen, however tall the panel's row is, the old cap as its least.
 // Memoized: a page whose state changes for other reasons (a name typed, the
@@ -90,6 +94,8 @@ export default memo(function MonsterBrowser({
           onReset={() => Object.entries(monsterFilterDefaults()).forEach(([key, value]) => onFilterChange(key, value))}
         />
       </Stack>
+
+      <CustomCreatureForm onPick={onPick} onPointerDragStart={onPointerDragStart} pickLabel={pickLabel} />
 
       <Caption>
         {formatNumber(filtered.length)} monsters from allowed 2024 sources

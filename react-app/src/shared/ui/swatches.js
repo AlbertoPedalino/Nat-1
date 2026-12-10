@@ -17,3 +17,14 @@ export const SWATCH_COLORS = Object.freeze([
   '#a87a4f', // brown
   '#8f9aa8', // slate
 ]);
+
+// A swatch of its own for each name, the same every time: a creature keeps its
+// colour across imports, and one typed in by hand starts from it.
+export function colorForName(name) {
+  const text = String(name || '');
+  let hash = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    hash = (hash * 31 + text.charCodeAt(index)) % 100000;
+  }
+  return SWATCH_COLORS[hash % SWATCH_COLORS.length];
+}

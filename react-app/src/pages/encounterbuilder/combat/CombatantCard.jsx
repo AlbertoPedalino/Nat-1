@@ -7,6 +7,7 @@ import { useEncounterDispatch } from '../state/EncounterBuilderContext.jsx';
 import CombatantConditions from './CombatantConditions.jsx';
 import CombatantReminders from './CombatantReminders.jsx';
 import MonsterToken from '../../../shared/bestiary/MonsterToken.jsx';
+import { combatantCreature } from '../../../shared/encounter/combat.js';
 import PortraitBadge from '../../../shared/character/profile/PortraitBadge.jsx';
 import { signed } from '../../../shared/ui/numberFormat.js';
 import { confirmAction } from '../../../shared/ui/confirmAction.js';
@@ -37,6 +38,8 @@ export default function CombatantCard({ combatant, active }) {
   // as a flag next to the HP fields so nothing goes silently missing.
   const [hpDetailsOpen, setHpDetailsOpen] = useState(false);
   const isMonster = combatant.type === 'monster';
+  // From the bestiary or typed in by hand: the token it wears on the map.
+  const creature = isMonster ? combatantCreature(combatant) : null;
   const isDown = atDeathsDoor({ player: !isMonster, hp: combatant.hpCurrent }) && Boolean(combatant.deathSaves);
   const tempHp = Number(combatant.tempHP) || 0;
   const maxHpBonus = Number(combatant.maxHPBonus) || 0;
@@ -83,9 +86,9 @@ export default function CombatantCard({ combatant, active }) {
             sx={{ width: 62, flex: '0 0 auto' }}
           />
           <Stack direction="row" spacing={1} sx={{ minWidth: 0, alignItems: 'center', flex: 1 }}>
-            {isMonster && combatant.monsterData ? (
+            {creature ? (
               <Box onClick={openDetails} sx={{ cursor: 'pointer' }}>
-                <MonsterToken monster={combatant.monsterData} size={34} fallbackText={combatant.name?.[0]} />
+                <MonsterToken monster={creature} size={34} fallbackText={combatant.name?.[0]} />
               </Box>
             ) : (
               <PortraitBadge

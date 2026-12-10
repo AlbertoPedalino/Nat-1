@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { colorForName } from '../../../../../src/shared/ui/swatches.js';
 import {
-  colorForName,
   combatantLabel,
   combatantToToken,
   importableCombatants,
@@ -114,9 +114,13 @@ test('artwork survives an import made without the bestiary', () => {
   assert.equal(token.w, 1);
 });
 
+// No bestiary creature behind it (typed in by hand): a token of its colour
+// with its name, never another creature's art (user decision 2026-12-10).
 test('a creature with no stat block still gets a usable piece', () => {
   const token = combatantToToken({ name: 'Something' });
-  assert.ok(token.image_url, 'the fallback token is used rather than nothing');
+  assert.equal(token.image_url, null, 'no borrowed art');
+  assert.match(token.color, /^#[0-9a-f]{6}$/);
+  assert.equal(token.label, 'Something');
   assert.equal(token.hp_current, null);
   assert.equal(token.hp_max, null);
 });

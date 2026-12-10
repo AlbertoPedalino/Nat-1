@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, Stack, TextField, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import { Plus, Search } from 'lucide-react';
 import { encounterPanel } from '../state/EncounterBuilderContext.jsx';
 import MonsterBrowser from '../../../shared/bestiary/MonsterBrowser.jsx';
@@ -9,23 +9,16 @@ import Panel from '../../../shared/ui/Panel.jsx';
 import { panelBodySx } from '../../../shared/ui/PanelHeader.jsx';
 import DisclosureButton from '../../../shared/ui/DisclosureButton.jsx';
 import CollapsibleBody from '../../../shared/ui/CollapsibleBody.jsx';
-import AddButton from '../../../shared/ui/AddButton.jsx';
 
-// Adding to a fight under way: a monster from the bestiary or a quick
-// combatant typed by hand. A panel like the round's above it, folded away
-// until it is wanted so the roster stays in view.
+// Adding to a fight under way: a creature from the bestiary or one typed in by
+// hand, both from the same browser as the Monsters panel (MonsterBrowser). A
+// panel like the round's above it, folded away until it is wanted so the
+// roster stays in view.
 
 export default encounterPanel({ state: ['quickFilters'], context: ['dispatch', 'monsterDb'] }, ReinforcementsView);
 
 function ReinforcementsView({ state, dispatch, monsterDb }) {
-  const [manual, setManual] = useState({ name: '', hpMax: 10, ac: 10, initMod: 0 });
   const [open, setOpen] = useState(false);
-
-  const addManual = () => {
-    if (!manual.name.trim()) return;
-    dispatch({ type: 'addManualCombatant', payload: manual });
-    setManual({ name: '', hpMax: 10, ac: 10, initMod: 0 });
-  };
 
   return (
     <Panel
@@ -35,7 +28,7 @@ function ReinforcementsView({ state, dispatch, monsterDb }) {
       bodySx={collapsedBodySx}
     >
       <CollapsibleBody open={open}>
-        <Box sx={{ ...panelBodySx, display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0,1.2fr) minmax(260px,0.8fr)' }, gap: 2 }}>
+        <Box sx={panelBodySx}>
           <Stack spacing={1.25}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
               <Search size={ICON_SIZES.md} />
@@ -50,18 +43,6 @@ function ReinforcementsView({ state, dispatch, monsterDb }) {
               pickLabel="Add to combat"
               listSx={{ maxHeight: 280 }}
             />
-          </Stack>
-          <Stack spacing={1.25}>
-            <Typography sx={{ fontWeight: FONT_WEIGHTS.bold }}>Manual quick-add</Typography>
-            <TextField size="small" label="Name" value={manual.name} onChange={(event) => setManual((prev) => ({ ...prev, name: event.target.value }))} />
-            <Stack direction="row" spacing={1}>
-              <TextField size="small" label="HP Max" type="number" value={manual.hpMax} onChange={(event) => setManual((prev) => ({ ...prev, hpMax: event.target.value }))} />
-              <TextField size="small" label="AC" type="number" value={manual.ac} onChange={(event) => setManual((prev) => ({ ...prev, ac: event.target.value }))} />
-            </Stack>
-            <TextField size="small" label="Init Mod" type="number" value={manual.initMod} onChange={(event) => setManual((prev) => ({ ...prev, initMod: event.target.value }))} />
-            <AddButton main size="medium" onClick={addManual}>
-              Add
-            </AddButton>
           </Stack>
         </Box>
       </CollapsibleBody>

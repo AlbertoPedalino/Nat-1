@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { ImagePlus, Plus } from 'lucide-react';
 import ColorField from '../../../shared/ui/ColorField.jsx';
+import { PIECE_LABEL_MAX } from '../../../shared/vtt/scene/scene.js';
 import DisclosureButton from '../../../shared/ui/DisclosureButton.jsx';
 import CollapsibleBody from '../../../shared/ui/CollapsibleBody.jsx';
 import { VTT_COLORS, vttAlpha } from '../../../shared/vtt/colors.js';
@@ -95,7 +96,7 @@ export default function TokenComposer({
             size="small"
             label="Token name"
             value={name}
-            slotProps={{ htmlInput: { maxLength: 60 } }}
+            slotProps={{ htmlInput: { maxLength: PIECE_LABEL_MAX } }}
             onChange={(event) => setName(event.target.value)}
           />
           <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>

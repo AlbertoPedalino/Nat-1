@@ -50,7 +50,10 @@ function answerWith(row, { combatants, baseIds }) {
   };
 }
 
-function setup({ turns = { instanceId: 'enc', fightId: 'f1' }, tokens = [] } = {}) {
+// By default the scene shows f1 and one of its creatures stands on the board.
+const ON_BOARD = [{ id: 't1', sourceRef: 'enc:f1:0' }];
+
+function setup({ turns = { instanceId: 'enc', fightId: 'f1' }, tokens = ON_BOARD } = {}) {
   const acceptFight = vi.fn();
   const ensure = vi.fn(async () => ({ id: 'enc_new' }));
   const notify = vi.fn();
@@ -123,6 +126,21 @@ test('a scene with no fight starts one in the campaign\'s builder, named after t
   expect(mocks.saveInstanceFight).toHaveBeenCalledWith('enc_new', expect.objectContaining({ id: 'f9' }));
   expect(joined).toMatchObject({ instanceId: 'enc_new', fightId: 'f9' });
   expect(joined.combatants.map((c) => c.name)).toEqual(['Goblin']);
+});
+
+// Bug 2026-12-10: the creatures of the shown fight all taken off the map, the
+// next one placed joined that old fight. With none on the board it is over
+// for the map: the GM names a new encounter.
+test('a shown fight with no creature left on the board makes way for a new encounter', async () => {
+  mocks.sendEncounterToBuilder.mockReturnValue({
+    fightId: 'f9', name: 'Bridge ambush', entry: { id: 'f9', fight: { combatants: [] } }, combatants: [],
+  });
+  const { result } = setup({ tokens: [{ id: 'pc', characterId: 'hero' }] });
+  expect(result.current.needsNewEncounter()).toBe(true);
+  await result.current.joinCreatures(GOBLIN, 1, { newEncounter: { name: 'Bridge ambush', quest: null } });
+  expect(mocks.getInstanceFight).not.toHaveBeenCalled();
+  expect(mocks.joinFightCombatants).not.toHaveBeenCalled();
+  expect(mocks.sendEncounterToBuilder).toHaveBeenCalledWith('enc_new', expect.objectContaining({ name: 'Bridge ambush' }));
 });
 
 test('a shown fight that is gone makes way for a new one', async () => {

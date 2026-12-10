@@ -173,7 +173,7 @@ export function useTokenPlacement({
   }, [newEncounterAsk]);
   const cancelNewEncounter = useCallback(() => setNewEncounterAsk(null), []);
 
-  // A creature from the bestiary joins the scene's fight first (useSceneEncounter),
+  // A creature — from the bestiary or typed in by hand — joins the scene's fight first (useSceneEncounter),
   // then lands as its combatants' pieces.
   const handlePlaceMonster = useCallback(async (monster, count, { layer, position, newEncounter } = {}) => {
     if (!canPlacePiece()) return;

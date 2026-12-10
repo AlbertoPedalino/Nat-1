@@ -1,5 +1,5 @@
 import { playerColor } from '../../../shared/encounter/combatLabels.js';
-import { clampPlayerStats } from '../../../shared/encounter/combat.js';
+import { clampCombatStats } from '../../../shared/encounter/combatStats.js';
 import { combatantToSheetPatch, resolveCombatVitals } from '../../../shared/encounter/sheetSync.js';
 import { SYNCED_VITALS, pickCharacterVitals } from '../../../shared/character/combat/vitals.js';
 import { clamp, clampInt } from '../../../shared/numbers.js';
@@ -118,7 +118,7 @@ export function importCampaignPlayers(state, campaignPlayers) {
 }
 
 function normalizePlayer(player, index) {
-  const stats = clampPlayerStats(player);
+  const stats = clampCombatStats(player);
   const { hpMax } = stats;
   // resolveCombatVitals rather than the raw mapper: it is the one that reads an
   // absent current HP as "undamaged" instead of 0.

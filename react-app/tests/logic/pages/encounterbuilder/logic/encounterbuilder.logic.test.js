@@ -1,6 +1,7 @@
 import test from 'node:test';
 import { libraryCardUpdates } from '../../../../../src/shared/encounter/fightRecord.js';
 import { isFightSuperseded } from '../../../../../src/shared/encounter/library.js';
+import { customCreature } from '../../../../../src/shared/bestiary/customCreature.js';
 import assert from 'node:assert/strict';
 
 test('cloud card versions merge once and hydration repairs existing duplicates', () => {
@@ -958,17 +959,24 @@ test('a reinforcement joins the fight and its card, and leaves both; a hand-type
   const monstersIn = (combat) => combat.combatants.filter((c) => c.type !== 'player').length;
   assert.equal(monstersIn(state.combat), 2);
 
-  const manual = encounterReducer(state, { type: 'addManualCombatant', payload: { name: 'Guard', hpMax: 9, ac: 12, initMod: 1 } });
-  assert.equal(monstersIn(manual.combat), 3);
-  assert.equal(manual.library[0], card, 'the card lists bestiary creatures only');
-
-  // Taking them out is the same road back: a bestiary creature leaves the
-  // card (its line going at 0), one typed by hand the fight only.
+  // A creature typed in by hand joins the same way, and its card line keeps
+  // its numbers (no XP: it has no challenge rating).
   await new Promise((resolve) => setTimeout(resolve, 5));
+  const guardCreature = customCreature({ name: 'Guard', hpMax: 9, ac: 12, initMod: 1, color: '#4f8fd6' });
+  const manual = encounterReducer(state, { type: 'addMonsterCombatant', monster: guardCreature });
+  assert.equal(monstersIn(manual.combat), 3);
   const guard = manual.combat.combatants.find((c) => c.name === 'Guard');
+  assert.deepEqual([guard.hpMax, guard.ac, guard.initMod, guard.color], [9, 12, 1, '#4f8fd6']);
+  assert.deepEqual(manual.library[0].encounter.map((item) => [item.name, item.qty]), [['Goblin', 1], ['Hobgoblin', 1], ['Guard', 1]]);
+  assert.deepEqual(manual.library[0].encounter[2].custom, guardCreature.custom);
+  assert.equal(manual.library[0].totalXp, 150);
+
+  // Taking them out is the same road back: a creature leaves the card (its
+  // line going at 0), whether from the bestiary or typed in by hand.
+  await new Promise((resolve) => setTimeout(resolve, 5));
   const noGuard = encounterReducer(manual, { type: 'removeCombatant', id: guard.id });
   assert.equal(monstersIn(noGuard.combat), 2);
-  assert.equal(noGuard.library[0], card);
+  assert.deepEqual(noGuard.library[0].encounter.map((item) => [item.name, item.qty]), [['Goblin', 1], ['Hobgoblin', 1]]);
   const hob = noGuard.combat.combatants.find((c) => c.name === 'Hobgoblin');
   const noHob = encounterReducer(noGuard, { type: 'removeCombatant', id: hob.id });
   assert.deepEqual(noHob.library[0].encounter.map((item) => [item.name, item.qty]), [['Goblin', 1]]);

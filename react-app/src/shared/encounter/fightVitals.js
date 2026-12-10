@@ -5,7 +5,7 @@
 //
 // Everything here is pure: the callers own the requests and the state.
 
-import { parseSourceRef } from '../vtt/tokens/encounterSync.js';
+import { fightRowFor, parseSourceRef } from '../vtt/tokens/encounterSync.js';
 import { clampTempHp } from '../character/combat/vitals.js';
 
 // Must match public.fight_monster_vital_keys() in supabase/routines/01_fights.sql.
@@ -105,8 +105,8 @@ export function withGmTokenVitals(tokens, { byToken = {}, fights = {} } = {}) {
 // The monster combatant a parsed source ref names, as stored in its loaded
 // fight row.
 export function linkedCombatant(fights, ref) {
-  const row = ref ? fights?.[ref.fightId] : null;
-  if (!row || String(row.instance_id) !== ref.instanceId) return null;
+  const row = fightRowFor(fights, ref);
+  if (!row) return null;
   return (row.fight?.combatants || []).find((c) => String(c?.id) === ref.combatantId && isMonsterCombatant(c)) || null;
 }
 

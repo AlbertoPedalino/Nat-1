@@ -5,8 +5,10 @@ import { resolveCombatVitals } from './sheetSync.js';
 import { normalizeConditions } from '../character/combat/conditions.js';
 import { normalizeEffects } from '../character/combat/combatEffects.js';
 import { clampInt, numberOr } from '../numbers.js';
+import { clampCombatStats } from './combatStats.js';
+import { customCreature, isCustomCreature } from '../bestiary/customCreature.js';
 import { restoreCombatantMortality } from './combatantVitals.js';
-import { clampCombatHpMax, clampTempHp } from '../character/combat/vitals.js';
+import { clampTempHp } from '../character/combat/vitals.js';
 import {
   rollInitiative, initiativeKey, creatureInitiativeSources, resortKeepingTurn, sortCombatants,
 } from './initiative.js';
@@ -80,23 +82,21 @@ function createLabeler(existing = []) {
   };
 }
 
-// `initiative`: { [initiativeRoster key]: 'adv' | 'disadv' } chosen before the
-// launch; anything absent rolls on the creature's own sources.
-// A player's numbers as a fight allows them, from any source (a typed-in party
-// row, a campaign sheet's summary, a launched combatant).
-export function clampPlayerStats({ initMod, ac, hpMax }) {
-  return {
-    initMod: clampInt(initMod, -20, 30, 0),
-    ac: clampInt(ac, 1, 99, 10),
-    hpMax: clampCombatHpMax(hpMax),
-  };
+// What a fight takes from a creature: a bestiary one's stat block, or the
+// numbers and colour a creature typed in by hand carries (customCreature.js).
+export function creatureFields(monster) {
+  if (isCustomCreature(monster)) {
+    const { hpMax, ac, initMod, color } = monster.custom;
+    return { name: monster.name, hpMax, ac, initMod, color, custom: monster.custom };
+  }
+  return { monster, hpMax: getHP(monster.hp), ac: getAC(monster.ac), initMod: abilityModifier(monster.dex) };
 }
 
-// A monster in a fight — from the bestiary (`monster`) or typed in by hand
-// (`name`, `hpMax`, `ac`, `initMod`, `tempHP`) — at full hit points, with its
-// letter-and-shape label from `assignLabel`.
+// A creature in a fight (creatureFields) at full hit points, with its
+// letter-and-shape label from `assignLabel`. A typed-in one keeps its record
+// (`custom`) and its token colour.
 function makeMonsterCombatant({
-  id, monster = null, name = monster?.name, hpMax, ac, initMod, tempHP = 0, initiative, assignLabel,
+  id, monster = null, name = monster?.name, hpMax, ac, initMod, tempHP = 0, color = null, custom = null, initiative, assignLabel,
 }) {
   return {
     id,
@@ -114,10 +114,13 @@ function makeMonsterCombatant({
     deathSaves: { success: 0, fail: 0 },
     isDead: false,
     monsterData: monster,
+    ...(custom ? { custom, color } : {}),
     ...assignLabel(name),
   };
 }
 
+// `initiative`: { [initiativeRoster key]: 'adv' | 'disadv' } chosen before the
+// launch; anything absent rolls on the creature's own sources.
 export function buildCombat(encounter, players, encounterId = null, rng = Math.random, { initiative = {} } = {}) {
   const assignLabel = createLabeler();
   let id = 0;
@@ -125,21 +128,18 @@ export function buildCombat(encounter, players, encounterId = null, rng = Math.r
   (Array.isArray(encounter) ? encounter : []).forEach((item, itemIndex) => {
     const monster = item.monsterData;
     if (!monster) return;
-    const initMod = abilityModifier(monster.dex);
+    const fields = creatureFields(monster);
     for (let i = 0; i < clampInt(item.qty, 0, 99, 0); i += 1) {
       combatants.push(makeMonsterCombatant({
         id: id++,
-        monster,
-        hpMax: getHP(monster.hp),
-        ac: getAC(monster.ac),
-        initMod,
-        initiative: rollInitiative(null, initMod, rng, initiative[initiativeKey('monster', itemIndex, i)]),
+        ...fields,
+        initiative: rollInitiative(null, fields.initMod, rng, initiative[initiativeKey('monster', itemIndex, i)]),
         assignLabel,
       }));
     }
   });
   (Array.isArray(players) ? players : []).forEach((player, index) => {
-    const { initMod, ac, hpMax } = clampPlayerStats(player);
+    const { initMod, ac, hpMax } = clampCombatStats(player);
     const vitals = resolveCombatVitals(player, { ...player, hpMax });
     combatants.push({
       id: id++,
@@ -189,20 +189,10 @@ function joinFight(combat, fields, rng) {
   return resortKeepingTurn(combat, [...(combat.combatants || []), next]);
 }
 
+// A creature joining a fight under way: from the bestiary or typed in by hand.
 export function addMonsterCombatant(combat, monster, rng = Math.random) {
   if (!monster) return combat;
-  return joinFight(combat, {
-    monster, hpMax: getHP(monster.hp), ac: getAC(monster.ac), initMod: abilityModifier(monster.dex),
-  }, rng);
-}
-
-// Typed in by hand: the same limits as a player's numbers.
-export function addManualCombatant(combat, payload, rng = Math.random) {
-  const name = String(payload?.name || '').trim();
-  if (!name) return combat;
-  return joinFight(combat, {
-    name, ...clampPlayerStats(payload), tempHP: clampTempHp(payload.tempHP),
-  }, rng);
+  return joinFight(combat, creatureFields(monster), rng);
 }
 
 function nextCombatantId(combatants) {
@@ -249,6 +239,9 @@ export function snapshotFight(combat) {
       // resumed fight — and every room handed over by the battle map, which is a
       // snapshot from the first moment — showed the party as coloured initials.
       portraitPath: combatant.portraitPath || null,
+      // A creature typed in by hand keeps its record: what it is on its
+      // encounter's card, and its numbers.
+      ...(combatant.custom ? { custom: combatant.custom } : {}),
       // From the stat block, or the reference it was restored with: a fight
       // saved before the bestiary loaded must not lose which creature it is.
       monsterRef: monsterRefOf(combatant),
@@ -276,6 +269,13 @@ export function snapshotFight(combat) {
 export function combatantBestiaryRef(combatant) {
   if (!combatant || combatant.type === 'player') return null;
   return combatant.monsterData || combatant.monsterRef || null;
+}
+
+// The creature a combatant is, as its encounter's card counts it: the bestiary
+// one (combatantBestiaryRef) or the one typed in by hand. Null for a character.
+export function combatantCreature(combatant) {
+  if (combatant?.custom && combatant.type !== 'player') return customCreature({ name: combatant.name, ...combatant.custom });
+  return combatantBestiaryRef(combatant);
 }
 
 function monsterRefOf(combatant) {

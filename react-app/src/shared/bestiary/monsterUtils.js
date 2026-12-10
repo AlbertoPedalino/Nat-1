@@ -2,6 +2,7 @@ import { FALLBACK_MONSTER_TOKEN, GAME_IMAGE_BASE } from '../content/gameData.js'
 import { crKey, crXP } from './challengeRating.js';
 import { clampInt, numberOr, positiveOr } from '../numbers.js';
 import { makeId } from '../ids.js';
+import { customCreature, customCreatureKey, isCustomCreature } from './customCreature.js';
 import { sizeName } from '../content/rulesVocabulary.js';
 import { asArray } from '../lists.js';
 import { stripMarkup } from '../content/markupText.js';
@@ -124,6 +125,7 @@ export function formatDamageList(value, key) {
 }
 
 export function monsterKey(monster) {
+  if (isCustomCreature(monster)) return customCreatureKey(monster);
   return `${monster?.name || ''}__${monster?.source || ''}`;
 }
 
@@ -137,6 +139,8 @@ export function findMonster(monsters, ref, { strictSource = false } = {}) {
 }
 
 export function getMonsterTokenUrls(monster) {
+  // A creature typed in by hand has no art: it is its colour and its initial.
+  if (isCustomCreature(monster)) return [];
   if (!monster?.name || !monster?.source) return [FALLBACK_MONSTER_TOKEN];
   const encodedName = encodeURIComponent(String(monster.name).replace(/[’]/g, "'"));
   return [
@@ -179,34 +183,40 @@ export function changeEncounterMonsterCount(items, monster, delta = 1) {
   return n > 0 ? [...list, { ...toEncounterMonster(monster, makeId('enc')), qty: n }] : list;
 }
 
+// A creature typed in by hand has no challenge rating: it adds no XP.
 export function toEncounterMonster(monster, id) {
-  const cr = crKey(monster?.cr);
+  const custom = isCustomCreature(monster);
+  const cr = custom ? '' : crKey(monster?.cr);
   return {
     id,
     name: monster?.name || 'Monster',
     source: monster?.source || '',
     cr,
-    xp: crXP(cr),
+    xp: custom ? 0 : crXP(cr),
     qty: 1,
     monsterData: monster || null,
   };
 }
 
+// A line as saved: a bestiary creature by name and source, a typed-in one with
+// its numbers (it is in no bestiary to look up again).
 export function serializeEncounterItem(item) {
+  const custom = item.monsterData?.custom || item.custom;
   return {
     name: item.name,
     source: item.source || item.monsterData?.source || '',
     cr: item.cr,
     xp: item.xp,
     qty: item.qty,
+    ...(custom ? { custom } : {}),
   };
 }
 
 export function hydrateEncounterItems(items, monsters) {
   const db = Array.isArray(monsters) ? monsters : [];
   return (Array.isArray(items) ? items : []).map((item, index) => {
-    const monsterData = findMonster(db, item);
-    const cr = item.cr || crKey(monsterData?.cr);
+    const monsterData = item.custom ? customCreature({ name: item.name, ...item.custom }) : findMonster(db, item);
+    const cr = item.custom ? '' : item.cr || crKey(monsterData?.cr);
     return {
       id: item.id || `enc-${index}-${item.name || 'monster'}`,
       name: item.name || monsterData?.name || 'Monster',

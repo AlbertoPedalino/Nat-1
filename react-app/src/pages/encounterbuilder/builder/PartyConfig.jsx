@@ -10,6 +10,7 @@ import { TEXT_STYLES, ONE_LINE_SX } from '../../../shared/ui/textStyles.js';
 import { SURFACES } from '../../../shared/ui/surfaces.js';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 import Panel from '../../../shared/ui/Panel.jsx';
+import CombatStatFields from '../../../shared/encounter/CombatStatFields.jsx';
 import TipIconButton from '../../../shared/ui/TipIconButton.jsx';
 import { LIST_ROW_SX } from '../../../shared/ui/interactive.js';
 
@@ -74,30 +75,7 @@ function PartyConfigView({ state, dispatch }) {
                   sx={{ flex: 1, minWidth: 140 }}
                 />
               )}
-              <TextField
-                size="small"
-                label="HP"
-                type="number"
-                value={player.hpMax}
-                onChange={(event) => dispatch({ type: 'updatePlayer', index, patch: { hpMax: event.target.value } })}
-                sx={{ width: 86 }}
-              />
-              <TextField
-                size="small"
-                label="AC"
-                type="number"
-                value={player.ac}
-                onChange={(event) => dispatch({ type: 'updatePlayer', index, patch: { ac: event.target.value } })}
-                sx={{ width: 78 }}
-              />
-              <TextField
-                size="small"
-                label="Init"
-                type="number"
-                value={player.initMod}
-                onChange={(event) => dispatch({ type: 'updatePlayer', index, patch: { initMod: event.target.value } })}
-                sx={{ width: 78 }}
-              />
+              <CombatStatFields value={player} onChange={(patch) => dispatch({ type: 'updatePlayer', index, patch })} />
               <TipIconButton danger title="Remove from encounter" size="small" onClick={() => dispatch({ type: 'removePlayer', index })}>
                 <Trash2 size={ICON_SIZES.sm} />
               </TipIconButton>

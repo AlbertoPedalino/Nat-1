@@ -11,7 +11,7 @@
 // Everything here is pure: the callers own the reads and the writes.
 
 import { combatantLabel } from './encounterImport.js';
-import { parseSourceRef } from './encounterSync.js';
+import { fightRowFor, parseSourceRef, sameFight } from './encounterSync.js';
 import { DEAD_CONDITION_KEY, normalizeConditions } from '../../character/combat/conditions.js';
 import { isSecretPiece } from '../scene/scene.js';
 
@@ -80,15 +80,14 @@ function isTokenDead(token) {
   return normalizeConditions(token?.conditions).includes(DEAD_CONDITION_KEY);
 }
 
-function tokenForCombatant(tokens, combatant, { instanceId, fightId }) {
+function tokenForCombatant(tokens, combatant, fight) {
   if (combatant?.type === 'player') {
     if (!combatant.sourceId) return null;
     return tokens.find((token) => token.characterId === String(combatant.sourceId)) || null;
   }
   return tokens.find((token) => {
     const ref = parseSourceRef(token.sourceRef);
-    return ref && ref.instanceId === String(instanceId) && ref.fightId === String(fightId)
-      && ref.combatantId === String(combatant?.id);
+    return sameFight(ref, fight) && ref.combatantId === String(combatant?.id);
   }) || null;
 }
 
@@ -126,9 +125,16 @@ export function turnEntriesFromFight(fightRow, tokens, turns) {
   });
 }
 
+// Whether a creature of this fight stands on the board: a piece imported from
+// it. A party member's piece is no fight of its own.
+export function fightOnBoard(tokens, fight) {
+  return (tokens || []).some((token) => sameFight(parseSourceRef(token?.sourceRef), fight));
+}
+
 // Whether an order is worth showing: a creature of the fight stands on the
 // board (user decision 2026-12-10). The party alone is no fight — once its
-// creatures are gone from the map, so is the strip.
+// creatures are gone from the map, so is the strip (and the scene's fight:
+// sceneJoinTarget).
 export function showsTurnOrder(entries) {
   return (entries || []).some((entry) => !entry.player && entry.onBoard);
 }
@@ -146,16 +152,15 @@ export function sceneFightChoices(tokens, fights = {}) {
     if (!ref) continue;
     const key = `${ref.instanceId}:${ref.fightId}`;
     if (choices.has(key)) continue;
-    const row = fights[ref.fightId];
-    // No row: deleted (or not loaded yet). A row of another instance under the
-    // same id is not this fight either.
-    if (!row || String(row.instance_id) !== ref.instanceId) continue;
+    // No row: deleted (or not loaded yet), or another instance's.
+    const row = fightRowFor(fights, ref);
+    if (!row) continue;
     choices.set(key, {
       key,
       instanceId: ref.instanceId,
       fightId: ref.fightId,
-      name: row?.name || 'Fight',
-      updatedAt: Date.parse(row?.updated_at) || 0,
+      name: row.name || 'Fight',
+      updatedAt: Date.parse(row.updated_at) || 0,
     });
   }
   return [...choices.values()].sort((a, b) => b.updatedAt - a.updatedAt);
@@ -163,9 +168,12 @@ export function sceneFightChoices(tokens, fights = {}) {
 
 // The fight a creature placed on this scene joins (user decision 2026-12-10:
 // the map's own, never one picked beforehand): the one the scene shows, else
-// the most recent of its pieces' fights, else none — a new one is made.
+// the most recent of its pieces' fights, else none — a new one is made. Only
+// a fight with a creature on the board counts, as for the strip: a fight
+// whose pieces were all taken off is over for the map, even while the scene
+// still names it.
 export function sceneJoinTarget(turns, tokens, fights = {}) {
-  if (showsFight(turns)) return { instanceId: turns.instanceId, fightId: turns.fightId };
+  if (showsFight(turns) && fightOnBoard(tokens, turns)) return { instanceId: turns.instanceId, fightId: turns.fightId };
   const [latest] = sceneFightChoices(tokens, fights);
   return latest ? { instanceId: latest.instanceId, fightId: latest.fightId } : null;
 }

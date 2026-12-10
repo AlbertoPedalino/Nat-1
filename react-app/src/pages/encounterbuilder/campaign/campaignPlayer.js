@@ -1,6 +1,6 @@
 import { summarizeCharacter } from '../../../shared/campaign/sheetSummary.js';
 import { combatantToSheetPatch, resolveCombatVitals } from '../../../shared/encounter/sheetSync.js';
-import { clampPlayerStats } from '../../../shared/encounter/combat.js';
+import { clampCombatStats } from '../../../shared/encounter/combatStats.js';
 import { totalLevel } from '../../../shared/character/progression/classLevel.js';
 import { normalizeHexColor } from '../../../shared/ui/colors.js';
 
@@ -26,7 +26,7 @@ export function toEncounterPlayer(row, campaign) {
     name: sheet.name || row.name || 'Character',
     ownerUsername: row.owner_username || null,
     level: totalLevel(sheet),
-    ...clampPlayerStats({ ac: summary.ac, hpMax, initMod: summary.initiative }),
+    ...clampCombatStats({ ac: summary.ac, hpMax, initMod: summary.initiative }),
     ...combatantToSheetPatch(vitals),
     iconColor: normalizeHexColor(sheet.classIconColor),
     // The face the sheet chose. A path, not a picture: the bytes are in the
