@@ -23,8 +23,9 @@ export default function TokenArt({
   isCharacter,
   hasHandles,
   showArtwork,
-  hasUploadedArtworkRing,
   ClassIcon,
+  fill,
+  ringColor,
   dead,
   onArtworkError,
 }) {
@@ -37,7 +38,7 @@ export default function TokenArt({
     if (isCharacter) return 5;
     if (isMapObject) return 0;
     if (isScenery) return 0;
-    if (hasUploadedArtworkRing) return 5;
+    if (ringColor) return 5;
     return showArtwork ? 0 : 2;
   };
 
@@ -58,10 +59,8 @@ export default function TokenArt({
         // map, and none at all once it has its own artwork.
         borderStyle: 'solid',
         borderWidth: ringWidth(),
-        borderColor: isCharacter || hasUploadedArtworkRing
-          ? (token.color || vttAlpha(VTT_COLORS.black, OPACITY.strong))
-          : vttAlpha(VTT_COLORS.black, OPACITY.strong),
-        bgcolor: isScenery || isMapObject || showArtwork ? 'transparent' : (token.color || 'secondary.main'),
+        borderColor: ringColor || vttAlpha(VTT_COLORS.black, OPACITY.strong),
+        bgcolor: isScenery || isMapObject ? 'transparent' : fill,
         outline: isSecretPiece(token)
           ? `2px dashed ${vttAlpha(VTT_COLORS.accent, OPACITY.solid)}`
           : 'none',

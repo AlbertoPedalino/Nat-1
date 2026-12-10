@@ -189,7 +189,12 @@ test('an off-board party member looks like the piece dragged from the strip', as
   assert.ok(pieceFace(ana).ClassIcon, 'no portrait: the class icon, as on the board');
   assert.equal(pieceFace({ label: 'Goblin' }).ClassIcon, null, 'a creature without art: its initials');
   assert.deepEqual(
-    [pieceFace({ characterId: 'c', imageUrl: 'x' }).colourRing, pieceFace({ imageUrl: 'x', color: '#f00', imagePath: 'p' }).colourRing, pieceFace({ imageUrl: 'x' }).colourRing],
+    [pieceFace({ characterId: 'c', imageUrl: 'x' }).ringColor != null, pieceFace({ imageUrl: 'x', color: '#f00', imagePath: 'p' }).ringColor != null, pieceFace({ imageUrl: 'x' }).ringColor != null],
     [true, true, false],
   );
+  // No disc behind a picture; a party member's ring in their colour.
+  assert.equal(pieceFace({ imageUrl: 'x', color: '#f00' }).fill, 'transparent');
+  assert.equal(pieceFace({ color: '#f00' }).fill, '#f00');
+  assert.equal(pieceFace({ characterId: 'c', color: '#f00' }).ringColor, '#f00');
+  assert.equal(pieceFace({ color: '#f00' }).ringColor, null);
 });

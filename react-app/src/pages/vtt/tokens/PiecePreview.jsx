@@ -147,7 +147,7 @@ export default function PiecePreview({ token, size = 36, count = 1 }) {
   const isCharacter = Boolean(token?.characterId);
   // Art that will not load hands the preview back to its colour, as on the board.
   const { showArtwork, markArtworkFailed } = useArtworkRetry(imageUrl);
-  const { ClassIcon, colourRing } = pieceFace({ ...token, imageUrl }, { artwork: showArtwork });
+  const { ClassIcon, ringColor, fill } = pieceFace({ ...token, imageUrl }, { artwork: showArtwork });
 
   return (
     <Box
@@ -156,11 +156,9 @@ export default function PiecePreview({ token, size = 36, count = 1 }) {
         ...rootSx,
         width: size,
         height: size,
-        bgcolor: token?.color || VTT_COLORS.objectDefault,
-        borderWidth: colourRing ? 5 : 2,
-        borderColor: colourRing
-          ? (token?.color || vttAlpha(VTT_COLORS.black, OPACITY.strong))
-          : vttAlpha(VTT_COLORS.accent, OPACITY.heavy),
+        bgcolor: fill,
+        borderWidth: ringColor ? 5 : 2,
+        borderColor: ringColor || vttAlpha(VTT_COLORS.accent, OPACITY.heavy),
         // A character looks as it will on the map: inked, its solid shadow.
         ...(isCharacter ? characterPieceSx : null),
       }}

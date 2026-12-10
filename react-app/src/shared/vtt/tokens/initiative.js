@@ -11,7 +11,7 @@
 // Everything here is pure: the callers own the reads and the writes.
 
 import { combatantLabel, combatantToToken } from './encounterImport.js';
-import { characterImageUrl, characterPlacement, previewToken } from './placement.js';
+import { characterPlacement, previewToken } from './placement.js';
 import { rosterEntry } from '../../campaign/roster.js';
 import { fightRowFor, parseSourceRef, sameFight } from './encounterSync.js';
 import { DEAD_CONDITION_KEY, normalizeConditions } from '../../character/combat/conditions.js';
@@ -98,15 +98,14 @@ function tokenForCombatant(tokens, combatant, fight) {
 // How a combatant with no piece on the board shows: as the piece it will be
 // once placed, the one dragged from the strip — a creature's
 // (combatantToToken), a party member's from their roster entry
-// (characterPlacement: portrait, colour, class).
+// (characterPlacement: portrait, colour, class), else from what the fight
+// keeps of them.
 function offBoardLook(combatant, { roster, portraits }) {
-  if (combatant?.type === 'player') {
-    const member = rosterEntry(roster, combatant.sourceId);
-    return member
-      ? characterPlacement(member, portraits).token
-      : { imageUrl: characterImageUrl(combatant, portraits), color: combatant.color || null, className: null };
-  }
-  return previewToken(combatantToToken(combatant));
+  if (combatant?.type !== 'player') return previewToken(combatantToToken(combatant));
+  const member = rosterEntry(roster, combatant.sourceId) || {
+    characterId: combatant.sourceId, name: combatant.name, color: combatant.color, portraitPath: combatant.portraitPath,
+  };
+  return characterPlacement(member, portraits).token;
 }
 
 // The GM's order: every combatant of the shown fight, with the piece that

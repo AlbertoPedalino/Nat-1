@@ -106,9 +106,9 @@ export default function TokenSprite({
   // of a crowded board, and giving every goblin a bright ring buries them.
   const isCharacter = Boolean(token.characterId);
   const face = pieceFace(token, { artwork: showArtwork });
+  const { ClassIcon, fill } = face;
   // Scenery (a piece with handles) wears no ring around its picture.
-  const hasUploadedArtworkRing = !isCharacter && face.colourRing && !hasHandles;
-  const { ClassIcon } = face;
+  const ringColor = isCharacter || !hasHandles ? face.ringColor : null;
   // Placement previews have no id until saved; two missing ids are not a match.
   const remotelyExpanded = Boolean(presentedInspection?.tokenId)
     && presentedInspection.tokenId === token.id;
@@ -177,8 +177,9 @@ export default function TokenSprite({
             isCharacter={isCharacter}
             hasHandles={hasHandles}
             showArtwork={showArtwork}
-            hasUploadedArtworkRing={hasUploadedArtworkRing}
             ClassIcon={ClassIcon}
+            fill={fill}
+            ringColor={ringColor}
             dead={dead}
             onArtworkError={markArtworkFailed}
           />

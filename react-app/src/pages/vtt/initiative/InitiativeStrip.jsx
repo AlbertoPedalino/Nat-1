@@ -171,13 +171,13 @@ function FightMenu({ anchor, choices, selectedKey = null, onChoose, onClose }) {
 // hands it back to its colour, as on the board.
 function EntryAvatar({ entry }) {
   const { showArtwork, markArtworkFailed } = useArtworkRetry(entry.imageUrl);
-  const { ClassIcon } = pieceFace(entry, { artwork: showArtwork });
+  const { ClassIcon, fill } = pieceFace(entry, { artwork: showArtwork });
   return (
     <Box
       aria-hidden
       sx={[
         avatarSx,
-        { bgcolor: showArtwork ? 'transparent' : (entry.color || 'secondary.main') },
+        { bgcolor: fill },
         !entry.onBoard && offBoardAvatarSx,
       ]}
     >
