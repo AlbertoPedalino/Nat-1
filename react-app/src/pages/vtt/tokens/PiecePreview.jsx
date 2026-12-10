@@ -1,5 +1,6 @@
 import { Box, Typography } from '@mui/material';
-import { classIcon } from '../../../shared/character/profile/classIcon.js';
+import { pieceFace } from '../../../shared/vtt/tokens/pieceFace.js';
+import { useArtworkRetry } from './useArtworkRetry.js';
 import { VTT_COLORS, vttAlpha } from '../../../shared/vtt/colors.js';
 import { suppressGestureSelection } from '../../../shared/vtt/map/gestureSelection.js';
 import { FONT_SIZES, FONT_WEIGHTS } from '../../../shared/ui/fonts.js';
@@ -144,10 +145,9 @@ export default function PiecePreview({ token, size = 36, count = 1 }) {
   const imageUrl = token?.imageUrl || token?.image_url || null;
   const label = token?.label || 'Piece';
   const isCharacter = Boolean(token?.characterId);
-  const hasUploadedArtworkRing = Boolean(
-    imageUrl && token?.color && (token?.imageFile || token?.imagePath),
-  );
-  const ClassIcon = isCharacter ? classIcon(token?.className) : null;
+  // Art that will not load hands the preview back to its colour, as on the board.
+  const { showArtwork, markArtworkFailed } = useArtworkRetry(imageUrl);
+  const { ClassIcon, colourRing } = pieceFace({ ...token, imageUrl }, { artwork: showArtwork });
 
   return (
     <Box
@@ -157,21 +157,21 @@ export default function PiecePreview({ token, size = 36, count = 1 }) {
         width: size,
         height: size,
         bgcolor: token?.color || VTT_COLORS.objectDefault,
-        borderWidth: isCharacter || hasUploadedArtworkRing ? 5 : 2,
-        borderColor: isCharacter || hasUploadedArtworkRing
+        borderWidth: colourRing ? 5 : 2,
+        borderColor: colourRing
           ? (token?.color || vttAlpha(VTT_COLORS.black, OPACITY.strong))
           : vttAlpha(VTT_COLORS.accent, OPACITY.heavy),
         // A character looks as it will on the map: inked, its solid shadow.
         ...(isCharacter ? characterPieceSx : null),
       }}
     >
-      {imageUrl ? <Box component="img" src={imageUrl} alt="" draggable={false} sx={imageSx} /> : null}
-      {!imageUrl && ClassIcon ? (
+      {showArtwork ? <Box component="img" src={imageUrl} alt="" draggable={false} onError={markArtworkFailed} sx={imageSx} /> : null}
+      {ClassIcon ? (
         <Box data-class-icon={token?.className || 'unknown'} sx={classIconSx}>
           <ClassIcon size={Math.round(size * 0.52)} />
         </Box>
       ) : null}
-      {!imageUrl && !ClassIcon ? (
+      {!showArtwork && !ClassIcon ? (
         <Typography component="span" sx={initialsSx}>{tokenInitials(label)}</Typography>
       ) : null}
       {count > 1 ? <Box sx={countSx}>×{count}</Box> : null}

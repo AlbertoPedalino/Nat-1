@@ -24,7 +24,7 @@ import { failureMessage } from '../../../shared/ui/busyAction.js';
 // the GM steps the turn (commit_fight_turn) or picks which fight is shown.
 export function useSceneInitiative({
   role, spectator, gmPlayerPreview, sceneTurns, gmVitals, monsterDb, roster, notify, activeLayer,
-  visibleTokens, projectedTokens, contentView, setContentView, floatingSheetOpen,
+  visibleTokens, projectedTokens, portraits, contentView, setContentView, floatingSheetOpen,
   setFloatingSheetOpen, mapFullscreen, setPlacementDrag, handleCreatureRoll,
 }) {
   // Initiative. The GM reads the shown fight itself and sees every combatant;
@@ -37,10 +37,10 @@ export function useSceneInitiative({
   // Shown only while a creature of the fight is on the board (showsTurnOrder).
   const initiativeEntries = useMemo(() => {
     const entries = shownFightRow
-      ? turnEntriesFromFight(shownFightRow, visibleTokens, shownTurns)
+      ? turnEntriesFromFight(shownFightRow, visibleTokens, shownTurns, { roster, portraits })
       : turnEntriesFromTokens(gmTurnView ? visibleTokens : projectedTokens);
     return showsTurnOrder(entries) ? entries : [];
-  }, [gmTurnView, projectedTokens, shownFightRow, shownTurns, visibleTokens]);
+  }, [gmTurnView, portraits, projectedTokens, roster, shownFightRow, shownTurns, visibleTokens]);
   const initiativeRound = shownFightRow ? turnBase(shownFightRow.fight).round : shownTurns?.round ?? null;
   const initiativeChoices = useMemo(
     () => (gmTurnView ? sceneFightChoices(visibleTokens, gmVitals.fights) : []),
@@ -150,7 +150,7 @@ export function useSceneInitiative({
     const drag = { onPlacementDragStart: setPlacementDrag, onPlacementDragEnd: () => setPlacementDrag(null) };
     if (entry?.player) {
       const member = rosterEntryFor(entry);
-      if (member) beginPiecePointerDrag(event, characterPlacement(member), drag);
+      if (member) beginPiecePointerDrag(event, characterPlacement(member, portraits), drag);
       return;
     }
     const ref = turnRefFor(entry);
@@ -169,7 +169,7 @@ export function useSceneInitiative({
       token: previewToken(combatantToToken(hydrated, { layer, instanceId: ref.instanceId, fightId: ref.fightId })),
       count: 1,
     }, drag);
-  }, [activeLayer, combatantFor, monsterFor, rosterEntryFor, turnRefFor]);
+  }, [activeLayer, combatantFor, monsterFor, portraits, rosterEntryFor, turnRefFor]);
 
   return {
     gmTurnView, shownTurns, initiativeEntries, initiativeRound, initiativeChoices, turnBusy,

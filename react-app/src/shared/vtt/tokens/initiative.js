@@ -10,7 +10,9 @@
 //
 // Everything here is pure: the callers own the reads and the writes.
 
-import { combatantLabel } from './encounterImport.js';
+import { combatantLabel, combatantToToken } from './encounterImport.js';
+import { characterImageUrl, characterPlacement, previewToken } from './placement.js';
+import { rosterEntry } from '../../campaign/roster.js';
 import { fightRowFor, parseSourceRef, sameFight } from './encounterSync.js';
 import { DEAD_CONDITION_KEY, normalizeConditions } from '../../character/combat/conditions.js';
 import { isSecretPiece } from '../scene/scene.js';
@@ -67,6 +69,8 @@ export function turnEntriesFromTokens(tokens) {
       name: token.secretLabel || token.label || '',
       color: token.color || null,
       imageUrl: token.imageUrl || null,
+      className: token.className || null,
+      characterId: token.characterId || null,
       dead: isTokenDead(token),
       tokenId: token.id,
       onBoard: true,
@@ -91,10 +95,26 @@ function tokenForCombatant(tokens, combatant, fight) {
   }) || null;
 }
 
+// How a combatant with no piece on the board shows: as the piece it will be
+// once placed, the one dragged from the strip — a creature's
+// (combatantToToken), a party member's from their roster entry
+// (characterPlacement: portrait, colour, class).
+function offBoardLook(combatant, { roster, portraits }) {
+  if (combatant?.type === 'player') {
+    const member = rosterEntry(roster, combatant.sourceId);
+    return member
+      ? characterPlacement(member, portraits).token
+      : { imageUrl: characterImageUrl(combatant, portraits), color: combatant.color || null, className: null };
+  }
+  return previewToken(combatantToToken(combatant));
+}
+
 // The GM's order: every combatant of the shown fight, with the piece that
-// stands for it when there is one. `hiddenFromPlayers` marks the turns the
-// table does not see; `onBoard: false` the ones with no piece at all.
-export function turnEntriesFromFight(fightRow, tokens, turns) {
+// stands for it when there is one, else the look of the piece it will be.
+// `hiddenFromPlayers` marks the turns the table does not see; `onBoard:
+// false` the ones with no piece at all. `roster` and `portraits`: the
+// campaign's characters and their faces.
+export function turnEntriesFromFight(fightRow, tokens, turns, { roster = [], portraits = {} } = {}) {
   const fight = fightRow?.fight;
   const combatants = Array.isArray(fight?.combatants) ? fight.combatants : [];
   if (!combatants.length || !showsFight(turns)) return [];
@@ -102,6 +122,7 @@ export function turnEntriesFromFight(fightRow, tokens, turns) {
   const list = tokens || [];
   return combatants.map((combatant, index) => {
     const token = tokenForCombatant(list, combatant, turns);
+    const look = token || offBoardLook(combatant, { roster, portraits });
     return {
       key: `combatant:${combatant?.id ?? index}`,
       combatantId: combatant?.id ?? null,
@@ -109,8 +130,9 @@ export function turnEntriesFromFight(fightRow, tokens, turns) {
       order: index + 1,
       active: index === currentTurn,
       name: token?.secretLabel || token?.label || combatantLabel(combatant),
-      color: token?.color || combatant?.shapeClr || combatant?.color || null,
-      imageUrl: token?.imageUrl || null,
+      color: look.color || null,
+      imageUrl: look.imageUrl || null,
+      className: look.className || null,
       // A character's state is their sheet's, which their piece carries; the
       // fight keeps only a copy, refreshed while a builder tab runs.
       dead: combatant?.type === 'player' && token

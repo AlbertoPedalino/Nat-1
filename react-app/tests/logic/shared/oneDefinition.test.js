@@ -531,6 +531,18 @@ test('seeded random numbers come only from shared/seededRandom.js', () => {
   assert.deepEqual(sourceFilesMatching(/0x6d2b79f5|0x811c9dc5/, { allow: ['shared/seededRandom.js'] }), []);
 });
 
+// What a piece shows on its face (its picture, a party member's class icon,
+// its initials) and whether it wears a colour ring is pieceFace's call: on the
+// board, in a preview and in the initiative strip alike.
+test('a piece face is decided by pieceFace', () => {
+  assert.deepEqual(sourceLinesMatching(/classIcon\(/, {
+    allow: [
+      'shared/vtt/tokens/pieceFace.js', 'shared/character/profile/classIcon.js',
+      'pages/charbuilder/progression/ClassPanel.jsx', 'pages/charsheet/layout/SheetHeader.jsx',
+    ],
+  }), []);
+});
+
 // Word capitalizing and initials go through textCase.js, in any spelling (a
 // token without a picture: tokenInitials).
 test('capitalizing in any spelling goes through shared/ui/textCase.js', () => {

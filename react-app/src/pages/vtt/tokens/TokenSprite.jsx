@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Box, Tooltip } from '@mui/material';
 import { RotateCw } from 'lucide-react';
 import { DEAD_CONDITION_KEY } from '../../../shared/character/combat/conditions.js';
-import { classIcon } from '../../../shared/character/profile/classIcon.js';
+import { pieceFace } from '../../../shared/vtt/tokens/pieceFace.js';
 import { isMapObject, isMapPiece } from '../../../shared/vtt/map/mapObjects.js';
 import ArmorClassShield from '../../../shared/ui/ArmorClassShield.jsx';
 import TokenArt from './TokenArt.jsx';
@@ -105,11 +105,10 @@ export default function TokenSprite({
   // put down. Only these wear a colour: the party is who you need to pick out
   // of a crowded board, and giving every goblin a bright ring buries them.
   const isCharacter = Boolean(token.characterId);
-  const hasUploadedArtworkRing = showArtwork
-    && Boolean(token.imagePath)
-    && !hasHandles
-    && Boolean(token.color);
-  const ClassIcon = isCharacter ? classIcon(token.className) : null;
+  const face = pieceFace(token, { artwork: showArtwork });
+  // Scenery (a piece with handles) wears no ring around its picture.
+  const hasUploadedArtworkRing = !isCharacter && face.colourRing && !hasHandles;
+  const { ClassIcon } = face;
   // Placement previews have no id until saved; two missing ids are not a match.
   const remotelyExpanded = Boolean(presentedInspection?.tokenId)
     && presentedInspection.tokenId === token.id;

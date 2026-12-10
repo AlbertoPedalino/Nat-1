@@ -23,7 +23,7 @@ export default function RosterCharacterList({
     <Stack spacing={0.5}>
       {roster.map((entry) => {
         const isPlaced = placed.has(entry.characterId);
-        const placement = characterPlacement(entry, portraits[entry.portraitPath] || null);
+        const placement = characterPlacement(entry, portraits);
         const piece = placement.token;
         const draggable = !isPlaced && !placementDisabled && !busy;
         return (

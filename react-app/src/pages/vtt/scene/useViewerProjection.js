@@ -6,6 +6,7 @@ import { projectPlayerTokens } from '../../../shared/vtt/session/spectator.js';
 import { isPrivateRoll } from '../../../shared/vtt/rolls/rollFeed.js';
 import { fade } from './sceneEditorStyles.js';
 import { isSecretPiece } from '../../../shared/vtt/scene/scene.js';
+import { characterImageUrl } from '../../../shared/vtt/tokens/placement.js';
 
 // What this viewer may see of the board. The GM gets everything, with the
 // layers they are not editing faded; a projector and the GM's player preview
@@ -59,7 +60,7 @@ export function useViewerProjection({
       .map((token) => {
         // A monster's artwork is a file on the scene; a character's is their
         // portrait, which belongs to the sheet and follows it everywhere.
-        const url = (token.portraitPath && portraits[token.portraitPath])
+        const url = characterImageUrl(token, portraits)
           || (token.imagePath && tokenImageUrls[token.imagePath])
           || null;
         return url ? { ...token, imageUrl: url } : token;
@@ -110,6 +111,7 @@ export function useViewerProjection({
   }, [gmPlayerPreview, hexcrawl.cellsByKey, hexcrawl.visible, spectator]);
 
   return {
+    portraits,
     visibleDrawings,
     visibleTokens,
     projectedTokens,

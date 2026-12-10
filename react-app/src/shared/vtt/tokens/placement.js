@@ -24,14 +24,20 @@ export function characterPiece(entry) {
   };
 }
 
+// A party member's face: their portrait, signed (`portraits`: path -> URL, as
+// usePortraits gives it), or null while it is not there.
+export function characterImageUrl(entry, portraits = {}) {
+  return (entry?.portraitPath && portraits?.[entry.portraitPath]) || null;
+}
+
 // That piece being dragged onto the board (from the party list or the
 // initiative strip): the drop places it (handleDropCharacter); `token` is the
-// preview under the pointer.
-export function characterPlacement(entry, imageUrl = null) {
+// preview under the pointer, with the face the piece will have.
+export function characterPlacement(entry, portraits = {}) {
   return {
     kind: 'character',
     characterId: entry.characterId,
-    token: { ...characterPiece(entry), imageUrl, w: 1, h: 1 },
+    token: { ...characterPiece(entry), imageUrl: characterImageUrl(entry, portraits), w: 1, h: 1 },
   };
 }
 

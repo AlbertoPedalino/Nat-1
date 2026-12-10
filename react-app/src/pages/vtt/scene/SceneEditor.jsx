@@ -282,7 +282,7 @@ export default function SceneEditor({
   ]);
 
   const {
-    visibleDrawings, visibleTokens, projectedTokens, projectedRollBubbles, projectedDiceThrows,
+    portraits, visibleDrawings, visibleTokens, projectedTokens, projectedRollBubbles, projectedDiceThrows,
     projectedHexCells,
   } = useViewerProjection({
     spectator, gmPlayerPreview, role, activeLayer, drawings, tokens, ghosts, draggingRef, gmVitals,
@@ -296,7 +296,7 @@ export default function SceneEditor({
     handleStatBlockRoll, gmInitiativeEntries, handleEntryClick, handleEntryPointerDown,
   } = useSceneInitiative({
     role, spectator, gmPlayerPreview, sceneTurns, gmVitals, monsterDb, roster, notify, activeLayer,
-    visibleTokens, projectedTokens, contentView, setContentView, floatingSheetOpen,
+    visibleTokens, projectedTokens, portraits, contentView, setContentView, floatingSheetOpen,
     setFloatingSheetOpen, mapFullscreen, setPlacementDrag, handleCreatureRoll,
   });
 

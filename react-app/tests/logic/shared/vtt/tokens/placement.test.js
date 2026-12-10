@@ -48,7 +48,9 @@ test('only accepted cells are used, so a player piece stays inside the play area
 // One description of a party member's piece being dragged on, from the party
 // list or the initiative strip: the drop reads the sheet, the preview the rest.
 test('a party member is dragged on as their sheet, on the token layer', () => {
-  const placement = characterPlacement({ characterId: 'char1', name: 'Ana', color: '#f00', className: 'Wizard' }, 'ana.png');
+  const ana = { characterId: 'char1', name: 'Ana', color: '#f00', className: 'Wizard', portraitPath: 'u/ana.webp' };
+  const placement = characterPlacement(ana, { 'u/ana.webp': 'ana.png' });
+  assert.equal(characterPlacement(ana).token.imageUrl, null, 'no face yet: its class icon');
   assert.equal(placement.kind, 'character');
   assert.equal(placement.characterId, 'char1');
   assert.deepEqual(

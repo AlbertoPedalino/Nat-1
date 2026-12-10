@@ -19,6 +19,8 @@ import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 import { centerInScroller } from '../../../shared/ui/scrollReveal.js';
 import BusyDie from '../../../shared/ui/BusyDie.jsx';
 import { tokenInitials } from '../../../shared/ui/textCase.js';
+import { pieceFace } from '../../../shared/vtt/tokens/pieceFace.js';
+import { useArtworkRetry } from '../tokens/useArtworkRetry.js';
 
 // The turn order over the battle map. What it lists is decided by the caller:
 // the pieces the viewer can see (players, projector) or the whole shown fight
@@ -89,18 +91,7 @@ export default function InitiativeStrip({
                   : undefined}
                 sx={[entryBodySx, onEntryClick && entryButtonSx, entry.placeable && onEntryPointerDown && placeableSx]}
               >
-              <Box
-                aria-hidden
-                sx={[
-                  avatarSx,
-                  { bgcolor: entry.imageUrl ? 'transparent' : (entry.color || 'secondary.main') },
-                  !entry.onBoard && offBoardAvatarSx,
-                ]}
-              >
-                {entry.imageUrl
-                  ? <Box component="img" src={entry.imageUrl} alt="" sx={avatarImageSx} />
-                  : tokenInitials(entry.name, 1)}
-              </Box>
+              <EntryAvatar entry={entry} />
               <Typography component="span" sx={[nameSx, !entry.active && compactNameSx]}>{entry.name}</Typography>
               {controls && entry.hiddenFromPlayers ? (
                 <Box component="span" aria-label="Hidden from players" sx={hiddenBadgeSx}><EyeOff size={ICON_SIZES.xxs} /></Box>
@@ -172,6 +163,30 @@ function FightMenu({ anchor, choices, selectedKey = null, onChoose, onClose }) {
         </MenuItem>
       ) : null}
     </MapMenu>
+  );
+}
+
+// A turn's face: the face of its piece (pieceFace) — the one on the board, or
+// the one it will be once placed — at the strip's size. Art that will not load
+// hands it back to its colour, as on the board.
+function EntryAvatar({ entry }) {
+  const { showArtwork, markArtworkFailed } = useArtworkRetry(entry.imageUrl);
+  const { ClassIcon } = pieceFace(entry, { artwork: showArtwork });
+  return (
+    <Box
+      aria-hidden
+      sx={[
+        avatarSx,
+        { bgcolor: showArtwork ? 'transparent' : (entry.color || 'secondary.main') },
+        !entry.onBoard && offBoardAvatarSx,
+      ]}
+    >
+      {showArtwork ? (
+        <Box component="img" src={entry.imageUrl} alt="" onError={markArtworkFailed} sx={avatarImageSx} />
+      ) : ClassIcon ? (
+        <ClassIcon size="50%" />
+      ) : tokenInitials(entry.name, 1)}
+    </Box>
   );
 }
 

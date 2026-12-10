@@ -155,3 +155,41 @@ test('the order is shown only while a creature of the fight is on the board', ()
   assert.equal(showsTurnOrder(turnEntriesFromTokens([{ ...anaPiece, turnOrder: 2 }])), false);
   assert.equal(showsTurnOrder(turnEntriesFromTokens([{ ...goblinPiece, turnOrder: 1 }, { ...anaPiece, turnOrder: 2 }])), true);
 });
+
+// User report 2026-12-10: a combatant whose piece is not on the board lost its
+// picture in the strip. It shows the piece it will be once placed: a
+// creature's art (or its colour), a party member's portrait.
+test('a combatant off the board keeps the look of the piece it will be', () => {
+  const turns = { instanceId: 'enc', fightId: 'f1' };
+  const row = { instance_id: 'enc', fight: { currentTurn: 0, combatants: [
+    { id: 0, name: 'Goblin', type: 'monster', monsterRef: { name: 'Goblin', source: 'XMM' } },
+    { id: 1, name: 'Ana', type: 'player', sourceId: 'char1', portraitPath: 'u/ana.webp', color: '#4f8fd6' },
+    { id: 2, name: 'Guard', type: 'monster', custom: { hpMax: 9, ac: 12, initMod: 0, color: '#55b06d' } },
+  ] } };
+  const [goblin, ana, guard] = turnEntriesFromFight(row, [], turns, { portraits: { 'u/ana.webp': 'https://signed/ana' } });
+  assert.match(goblin.imageUrl, /bestiary\/tokens\/XMM\/Goblin\.webp$/);
+  assert.deepEqual([ana.imageUrl, ana.color], ['https://signed/ana', '#4f8fd6']);
+  assert.deepEqual([guard.imageUrl, guard.color], [null, '#55b06d']);
+  assert.equal(goblin.onBoard, false);
+});
+
+// The strip shows a party member off the board as the piece dragged from it:
+// one description of that piece (characterPlacement), class included.
+test('an off-board party member looks like the piece dragged from the strip', async () => {
+  const { characterPlacement } = await import('../../../../../src/shared/vtt/tokens/placement.js');
+  const { pieceFace } = await import('../../../../../src/shared/vtt/tokens/pieceFace.js');
+  const turns = { instanceId: 'enc', fightId: 'f1' };
+  const row = { instance_id: 'enc', fight: { currentTurn: 0, combatants: [
+    { id: 1, name: 'Ana', type: 'player', sourceId: 'char1' },
+  ] } };
+  const roster = [{ characterId: 'char1', name: 'Ana', color: '#4f8fd6', className: 'Wizard', portraitPath: null }];
+  const [ana] = turnEntriesFromFight(row, [], turns, { roster });
+  const dragged = characterPlacement(roster[0]).token;
+  assert.deepEqual([ana.imageUrl, ana.color, ana.className], [dragged.imageUrl, dragged.color, dragged.className]);
+  assert.ok(pieceFace(ana).ClassIcon, 'no portrait: the class icon, as on the board');
+  assert.equal(pieceFace({ label: 'Goblin' }).ClassIcon, null, 'a creature without art: its initials');
+  assert.deepEqual(
+    [pieceFace({ characterId: 'c', imageUrl: 'x' }).colourRing, pieceFace({ imageUrl: 'x', color: '#f00', imagePath: 'p' }).colourRing, pieceFace({ imageUrl: 'x' }).colourRing],
+    [true, true, false],
+  );
+});
