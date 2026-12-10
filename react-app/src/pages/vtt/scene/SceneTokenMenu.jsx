@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { canMarkToken } from '../../../shared/vtt/scene/scene.js';
 import { parseSourceRef } from '../../../shared/vtt/tokens/encounterSync.js';
 import TokenMenu from '../tokens/TokenMenu.jsx';
+import { isMapObject } from '../../../shared/vtt/map/mapObjects.js';
 
 // A piece's menu with what this viewer may do to it: the GM anything, a player
 // their own pieces, and marks on any creature but not on somebody else's
@@ -53,7 +54,7 @@ export default function SceneTokenMenu({
         ownedCharacterIds: role.ownedCharacterIds,
       })}
       canSetDeathSaves={role.isGm || canMove(menuToken)}
-      canStyleObject={Boolean(menuToken?.iconKey) && (role.isGm || canMove(menuToken))}
+      canStyleObject={isMapObject(menuToken) && (role.isGm || canMove(menuToken))}
       canRemove={role.isGm || canMove(menuToken)}
       onClose={onClose}
       onSave={role.isGm ? onSaveToken : onMarkToken}

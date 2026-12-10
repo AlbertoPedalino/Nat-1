@@ -411,9 +411,11 @@ test('a Lucide map object persists its resized cell dimensions on release', () =
   fireEvent.pointerUp(viewport, { clientX: 100, clientY: 75, pointerId: 7 });
   expect(getComputedStyle(document.body).userSelect).not.toBe('none');
 
+  // An object grows about the middle of its square (centre 25,25), its corner
+  // under the pointer (100,75): 150 x 100 px, 3 x 2 squares.
   expect(onResizeToken).toHaveBeenCalledWith(
     expect.objectContaining({ id: 'door-1' }),
-    { w: 2, h: 1.5 },
+    { w: 3, h: 2 },
   );
 });
 

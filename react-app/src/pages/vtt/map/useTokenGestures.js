@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import {
-  cellSize, dropPosition, screenToWorld, tokenWorldRect,
+  cellSize, dropPosition, resizedSpan, screenToWorld, tokenWorldRect,
 } from '../../../shared/vtt/map/geometry.js';
 import { isMapPiece } from '../../../shared/vtt/map/mapObjects.js';
 import { LONG_PRESS_SLOP } from '../../../shared/ui/longPress.js';
@@ -108,10 +108,13 @@ export function useTokenGestures({
       // hold: pulling it sideways only ever scaled the whole picture up, and a
       // rug could never be fitted to the room it lies in. Dragging one way only
       // is how a picture is now scaled on one axis; both ways scale both.
-      const next = {
-        w: roundSpan(state.width + (at.x - state.from.x) / cell),
-        h: roundSpan(state.height + (at.y - state.from.y) / cell),
-      };
+      const span = resizedSpan(
+        state.token,
+        { w: state.width, h: state.height },
+        { x: (at.x - state.from.x) / cell, y: (at.y - state.from.y) / cell },
+        grid,
+      );
+      const next = { w: roundSpan(span.w), h: roundSpan(span.h) };
       state.next = next;
       setResize({ id: state.token.id, ...next });
       return true;

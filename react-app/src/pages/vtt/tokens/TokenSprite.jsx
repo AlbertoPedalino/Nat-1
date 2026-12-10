@@ -3,7 +3,7 @@ import { Box, Tooltip } from '@mui/material';
 import { RotateCw } from 'lucide-react';
 import { DEAD_CONDITION_KEY } from '../../../shared/character/combat/conditions.js';
 import { classIcon } from '../../../shared/character/profile/classIcon.js';
-import { isMapPiece } from '../../../shared/vtt/map/mapObjects.js';
+import { isMapObject, isMapPiece } from '../../../shared/vtt/map/mapObjects.js';
 import ArmorClassShield from '../../../shared/ui/ArmorClassShield.jsx';
 import TokenArt from './TokenArt.jsx';
 import TokenVitalsStack from './TokenVitalsStack.jsx';
@@ -60,14 +60,14 @@ export default function TokenSprite({
   // and it wants none of the creature furniture either. This is based on what
   // the piece is, not its editing layer: token-maker portraits remain tokens
   // even when the GM happens to create one while arranging the map layer.
-  const isMapObject = Boolean(token.iconKey);
+  const isObject = isMapObject(token);
   // A secret is faded, so the GM sees what the table does not. Not a GM-layer
   // piece while the GM works on the GM layer: there it is what is being edited.
   const fadedAsSecret = token.layer === 'gm' ? !gmLayerActive : isSecretPiece(token);
   // An uploaded picture gets the same corner handles as an icon: it is placed at
   // the size it should cover, and that size is never right on the first drop.
   const hasHandles = isMapPiece(token);
-  const isScenery = hasHandles && !isMapObject;
+  const isScenery = hasHandles && !isObject;
   const conditions = token.conditions || [];
   const dead = conditions.includes(DEAD_CONDITION_KEY);
   const visibleConditions = conditions.filter((condition) => condition !== DEAD_CONDITION_KEY);
@@ -137,7 +137,7 @@ export default function TokenSprite({
       role="button"
       tabIndex={interactive ? 0 : -1}
       aria-label={name || 'Token'}
-      title={isMapObject ? name : undefined}
+      title={isObject ? name : undefined}
       sx={{
         position: 'absolute',
         left: 0,
@@ -173,7 +173,7 @@ export default function TokenSprite({
           <TokenArt
             token={token}
             name={name}
-            isMapObject={isMapObject}
+            isMapObject={isObject}
             isScenery={isScenery}
             isCharacter={isCharacter}
             hasHandles={hasHandles}
@@ -223,7 +223,7 @@ export default function TokenSprite({
         // to be named: nobody discovers a stretch by accident. No modifier is
         // mentioned because none is used — a tablet has no key to hold.
         <Tooltip
-          title={isMapObject ? 'Drag to resize' : 'Drag across to scale · one way only to stretch'}
+          title={isObject ? 'Drag to resize' : 'Drag across to scale · one way only to stretch'}
           placement="right"
           open={resizeHintOpen}
           onOpen={() => { if (!resizingRef.current) setResizeHintOpen(true); }}

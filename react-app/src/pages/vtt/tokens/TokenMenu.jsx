@@ -19,6 +19,7 @@ import ToggleRow from '../../../shared/ui/ToggleRow.jsx';
 import { atDeathsDoor } from '../../../shared/character/combat/mortality.js';
 import { isSecretPiece } from '../../../shared/vtt/scene/scene.js';
 import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
+import { isMapObject } from '../../../shared/vtt/map/mapObjects.js';
 
 // Right-click menu on the piece itself. Label, conditions and removal used to be
 // spread between a top-bar button and nothing at all; they belong on the thing
@@ -48,13 +49,13 @@ export default function TokenMenu({
   const saveObjectColor = useDebouncedCallback((color) => onObjectStyle?.(token, { color }), OBJECT_STYLE_DELAY);
 
   if (!token) return null;
-  const isMapObject = Boolean(token.iconKey);
+  const isObject = isMapObject(token);
   // Read off the piece rather than kept in state: the layer is written
   // optimistically and rolled back if the database refuses, and a local copy
   // would keep showing the tick that never took.
   const hiddenFromPlayers = isSecretPiece(token);
 
-  const menuWidth = isMapObject ? 270 : 360;
+  const menuWidth = isObject ? 270 : 360;
 
   // The bottom row's actions, each shown only when this user may use it.
   const actions = [
@@ -111,20 +112,20 @@ export default function TokenMenu({
           onChange={fields.changeGmOnly}
         />
 
-        {!isMapObject ? <Divider /> : null}
+        {!isObject ? <Divider /> : null}
 
         {/* The same row on every piece. A character's hit points are edited
             as health commands on their sheet, an encounter creature's on its
             fight, any other piece's in its GM-only values: never a copy on
             the piece. Without the commands a character's are not shown. */}
-        {!isMapObject && (onVitals || !token.characterId) ? <>
+        {!isObject && (onVitals || !token.characterId) ? <>
           <TokenHpRow fields={fields} withVitals={Boolean(onVitals)} onClose={onClose} />
           <Divider />
         </> : null}
         </>
       ) : null}
 
-      {isMapObject ? (
+      {isObject ? (
         <Box sx={objectStyleSx}>
           <SectionTitle>Object color</SectionTitle>
           <ColorField
@@ -140,7 +141,7 @@ export default function TokenMenu({
 
       {/* Whether a piece wears a bar is its owner's call, GM or player: it is
           an ordinary column on a row they already control. */}
-      {canShowHp && !isMapObject ? (
+      {canShowHp && !isObject ? (
         <ToggleRow
           dense
           control="checkbox"
@@ -150,7 +151,7 @@ export default function TokenMenu({
         />
       ) : null}
 
-      {!isMapObject && atDeathsDoor({ player: Boolean(token.characterId), hp: hpCurrent }) ? (
+      {!isObject && atDeathsDoor({ player: Boolean(token.characterId), hp: hpCurrent }) ? (
         <DeathSaveControls
           deathSaves={deathSaves}
           disabled={!canSetDeathSaves}
@@ -158,7 +159,7 @@ export default function TokenMenu({
         />
       ) : null}
 
-      {!isMapObject ? (
+      {!isObject ? (
         <TokenMarkers
           conditions={conditions}
           effects={effects}

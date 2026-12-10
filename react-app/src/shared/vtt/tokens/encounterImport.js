@@ -8,6 +8,7 @@ import {
   findMonster, getHP, getMonsterTokenUrls, monsterRefFromTokenUrl,
 } from '../../bestiary/monsterUtils.js';
 import { makeSourceRef } from './encounterSync.js';
+import { isMapObject } from '../map/mapObjects.js';
 import { combatantBestiaryRef } from '../../encounter/combat.js';
 import { numberOrNull } from '../../numbers.js';
 import { SWATCH_COLORS } from '../../ui/swatches.js';
@@ -104,7 +105,7 @@ export function monsterPreviewToken(monster, { layer = 'tokens' } = {}) {
 // before every creature joined a fight): read off its token art, which names
 // the book and the creature, else off its label without the letter.
 export function pictureMonsterRef(token) {
-  if (!token || token.characterId || token.sourceRef || token.iconKey) return null;
+  if (!token || token.characterId || token.sourceRef || isMapObject(token)) return null;
   const art = monsterRefFromTokenUrl(token.imageUrl);
   if (art) return art;
   const name = String(token.label || '').trim().replace(/\s+[A-Z]$/, '');

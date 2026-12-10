@@ -13,6 +13,7 @@ import {
   axialRound, hexPieceAxial, hexPieceCentre, hexPlayAreaForImage, hexWidth, isHexGrid,
 } from './hexGeometry.js';
 import { numberOr } from '../../numbers.js';
+import { isMapObject } from './mapObjects.js';
 
 export const ZOOM_MIN = 0.15;
 export const ZOOM_MAX = 6;
@@ -132,11 +133,41 @@ export function tokenWorldRect(token, grid) {
   }
   const size = cellSize(grid);
   const origin = cellToWorld({ col: numberOr(token?.x, 0), row: numberOr(token?.y, 0) }, grid);
+  const inset = squareInset(token, grid);
   return {
-    x: origin.x,
-    y: origin.y,
+    x: origin.x + inset.x * size,
+    y: origin.y + inset.y * size,
     width: w * size,
     height: h * size,
+  };
+}
+
+// On a square grid x/y name a piece's square. A map object (an icon: a chest,
+// a trap) stands in the middle of it at any size — made smaller or larger, it
+// shrinks or grows about that middle; every other piece lies from the
+// square's corner (scenery is often lined up with the grid's lines).
+function centredOnSquare(piece, grid) {
+  return isMapObject(piece) && !isHexGrid(grid);
+}
+
+// The offset, in squares, from a piece's square to its own box: what
+// tokenWorldRect adds and dropPosition takes back.
+function squareInset(piece, grid) {
+  if (!centredOnSquare(piece, grid)) return { x: 0, y: 0 };
+  return {
+    x: (1 - Math.max(0.1, numberOr(piece.w, 1))) / 2,
+    y: (1 - Math.max(0.1, numberOr(piece.h, 1))) / 2,
+  };
+}
+
+// A piece's span while its resize corner is dragged `delta` squares from
+// where the gesture began (`start`: its span then): the corner follows the
+// pointer, so a piece that grows about its middle grows by twice as much.
+export function resizedSpan(piece, start, delta, grid) {
+  const growth = centredOnSquare(piece, grid) ? 2 : 1;
+  return {
+    w: numberOr(start?.w, 1) + numberOr(delta?.x, 0) * growth,
+    h: numberOr(start?.h, 1) + numberOr(delta?.y, 0) * growth,
   };
 }
 
@@ -173,7 +204,8 @@ export function dropPosition({
   const size = cellSize(grid);
   const offsetX = numberOr(grid?.offsetX, 0);
   const offsetY = numberOr(grid?.offsetY, 0);
-  return snapCell((worldX - offsetX) / size, (worldY - offsetY) / size, { snap });
+  const inset = squareInset(span, grid);
+  return snapCell((worldX - offsetX) / size - inset.x, (worldY - offsetY) / size - inset.y, { snap });
 }
 
 // Topmost token under a point, so a piece stacked on another gets picked first.

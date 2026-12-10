@@ -29,7 +29,14 @@ export function normalizeMapObjectKey(value) {
 // gets resize/rotate handles, while a creature keeps its square.
 export function isMapPiece(token) {
   if (!token || token.characterId) return false;
-  return Boolean(token.iconKey) || (Boolean(token.imagePath) && !token.color);
+  return isMapObject(token) || (Boolean(token.imagePath) && !token.color);
+}
+
+// A map object: an icon standing on the map (a chest, a door, a trap), as
+// opposed to scenery or a creature. It is restyled from its menu, and on a
+// square grid it stands in the middle of its square (geometry.js).
+export function isMapObject(token) {
+  return Boolean(token?.iconKey);
 }
 
 export function mapObjectLabel(key) {

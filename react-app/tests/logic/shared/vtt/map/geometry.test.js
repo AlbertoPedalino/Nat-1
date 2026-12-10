@@ -18,6 +18,7 @@ import {
   worldToCell,
   worldToScreen,
   zoomAt,
+  resizedSpan,
 } from '../../../../../src/shared/vtt/map/geometry.js';
 import { hexToWorld, worldToHex } from '../../../../../src/shared/vtt/map/hexGeometry.js';
 
@@ -190,4 +191,30 @@ test('every square or hex over the picture is inside the fitted play area', () =
       }
     }
   }
+});
+
+// A map object stands in the middle of its square at any size (user report
+// 2026-12-10: a resized icon sat in the square's corner); scenery and creatures
+// lie from the corner as before. Dropping it back reads the same square, so a
+// free drag never makes it creep.
+test('a map object stays centred on its square whatever its size', () => {
+  const grid = { size: 70, offsetX: 0, offsetY: 0 };
+  const chest = { iconKey: 'box', x: 3, y: 2, w: 0.6, h: 1.4 };
+  const rect = tokenWorldRect(chest, grid);
+  assert.deepEqual(
+    [rect.x + rect.width / 2, rect.y + rect.height / 2].map((v) => Math.round(v * 1000) / 1000),
+    [3.5 * 70, 2.5 * 70],
+    'its middle is the square\'s',
+  );
+  const rug = { imagePath: 'rug.png', x: 3, y: 2, w: 0.6, h: 1.4 };
+  assert.deepEqual([tokenWorldRect(rug, grid).x, tokenWorldRect(rug, grid).y], [210, 140], 'scenery lies from the corner');
+
+  for (const snap of [true, false]) {
+    const back = dropPosition({ pointerWorld: { x: rect.x, y: rect.y }, grabOffset: { x: 0, y: 0 }, grid, snap, span: chest });
+    assert.deepEqual([back.x, back.y].map((v) => Math.round(v * 1000) / 1000), [3, 2], `dropped where it stands (snap ${snap})`);
+  }
+
+  // The resize corner follows the pointer: an object grows both ways.
+  assert.deepEqual(resizedSpan(chest, { w: 1, h: 1 }, { x: 0.25, y: 0 }, grid), { w: 1.5, h: 1 });
+  assert.deepEqual(resizedSpan(rug, { w: 1, h: 1 }, { x: 0.25, y: 0 }, grid), { w: 1.25, h: 1 });
 });
