@@ -11,7 +11,7 @@ import { getProficiencyBonus } from '../../shared/character/progression/proficie
 // reuses the same rule with zero duplication.
 //
 // Effect contract (consumers live in the calc layer):
-//   - acBonus { value, requiresArmor }                          → sheetEffects.getAcBonusEffects / ac.js
+//   - acBonus { value, requiresArmor }                          → sheetEffects.acBonusEntries / ac.js
 //   - weaponAttackBonus { value, weaponFilter, requiresSoloWeapon? } → sheetEffects.getWeaponEffectBonuses / weaponActions
 //   - weaponDamageBonus { value, weaponFilter, requiresSoloWeapon? } → sheetEffects.getWeaponEffectBonuses / weaponActions
 //   - sense { senseType, value }                                → visionSenses.collectSenses

@@ -56,13 +56,14 @@ function sumField(inventory, field) {
     .reduce((sum, item) => sum + parseSignedBonus(item[field]), 0);
 }
 
-// Sum `bonusAc` across all equipped items that aren't body armor / shield
-// (those are already folded into armor AC + shield bonus). Captures Cloak of
-// Protection, Ring of Protection, etc.
-export function aggregateMiscAcBonus(inventory) {
+// `bonusAc` of every equipped item that isn't body armor / shield (those are
+// already in the armor's and the shield's own lines), one line per item:
+// Cloak of Protection, Ring of Protection, etc.
+export function miscAcBonusEntries(inventory) {
   return activeEquippedItems(inventory)
     .filter((item) => !isArmorOrShield(item))
-    .reduce((sum, item) => sum + parseSignedBonus(item.bonusAc), 0);
+    .map((item) => ({ source: item.name || 'Item', amount: parseSignedBonus(item.bonusAc) }))
+    .filter((entry) => entry.amount);
 }
 
 // Sum `bonusSavingThrow` across all equipped items. 5etools tags apply to all

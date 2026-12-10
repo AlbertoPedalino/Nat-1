@@ -124,7 +124,7 @@ function AcFormulasSection({ character }) {
       <Stack spacing={0.5} sx={{ minWidth: 0 }}>
         {formulas.map((f) => {
           const val = computeAcFormulaValue(character, f);
-          const abils = (f.abilities || []).map((a) => a.toUpperCase());
+          const abils = (f.abilities || []).map((a) => ABILITY_ABBREVIATIONS[a] || a);
           const blocked = (f.requiresNoArmor && hasArmor) ? 'Blocked: wearing armor' : '';
           return (
             <Box key={f.key} sx={{ minWidth: 0 }}>

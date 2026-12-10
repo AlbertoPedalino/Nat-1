@@ -76,7 +76,7 @@ export default function ScoresStep({ state, dispatch }) {
                         {bonusBreakdown.map((bonus, index) => (
                           <MiniBadge
                             key={`${bonus.source}-${index}`}
-                            label={`${bonus.source} +${bonus.value}`}
+                            label={`${bonus.source} +${bonus.amount}`}
                             color={UI_COLORS.accentPlain}
                           />
                         ))}

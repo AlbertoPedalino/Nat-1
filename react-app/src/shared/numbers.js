@@ -56,3 +56,10 @@ export function withinTypedRange(value, min, max) {
   const high = typedNumber(max);
   return (low == null || value >= low) && (high == null || value <= high);
 }
+
+// The total of a breakdown — [{ source, amount }], one line per thing that
+// adds to a figure (Armor Class, Initiative) — so the figure shown and the
+// lines listed under it can never disagree.
+export function breakdownTotal(parts) {
+  return (parts || []).reduce((sum, part) => sum + (Number(part?.amount) || 0), 0);
+}

@@ -94,6 +94,8 @@ export function wildShapeArmorClass(C) {
   if (ws?.beast?.ac == null) return null;
   return {
     value: Number(ws.beast.ac),
+    // The beast's AC replaces yours whole: one line.
+    parts: [{ source: `Wild Shape (${ws.beast.name})`, amount: Number(ws.beast.ac) }],
     source: `Wild Shape (${ws.beast.name})`,
     label: 'AC (Beast)',
     formulaLabel: 'Beast',

@@ -2,7 +2,7 @@ import { extractFixedProficiencyLabels } from '../progression/typedProficiencies
 import { wildShapeSaveBonus, wildShapeSaveProficient, wildShapeSkillBonus } from '../forms/wildShapeForm.js';
 import { getProficiencyBonus } from '../progression/proficiency.js';
 import { abilityModifier } from '../progression/abilityModifier.js';
-import { abilityScore } from '../progression/abilityScores.js';
+import { abilityModifierPart, abilityScore } from '../progression/abilityScores.js';
 import { characterClassFeatures, primaryClassLevel } from '../progression/classLevel.js';
 import { XP_THRESHOLDS } from '../progression/xp.js';
 import { collectSheetEffects } from './sheetEffects.js';
@@ -10,7 +10,7 @@ import { getNormalizedChoices } from '../progression/choiceNormalization.js';
 import { matchKey, stripSource } from '../../content/nameKeys.js';
 import { SKILLS } from '../../content/rulesVocabulary.js';
 import { asArray } from '../../lists.js';
-import { clamp } from '../../numbers.js';
+import { breakdownTotal, clamp } from '../../numbers.js';
 import { EXHAUSTION_MAX } from '../combat/conditions.js';
 
 const SKILL_ABILITY = Object.freeze(Object.fromEntries(SKILLS.map((skill) => [skill.name, skill.ability])));
@@ -103,7 +103,8 @@ export function collectInitiativeModifiers(C) {
       hasFullProficiency = true;
       out.push({ source: e.note || e.ownerName || 'Proficiency', amount: getPB(C) });
     } else if (t === 'initiativeabilitymod' && e.ability) {
-      out.push({ source: e.note || e.ownerName || String(e.ability).toUpperCase(), amount: getMod(getFinal(C, e.ability)) });
+      const part = abilityModifierPart(C, e.ability);
+      out.push({ source: e.note || e.ownerName || part.source, amount: part.amount });
     } else if (t === 'initiativeflat' && e.value != null) {
       out.push({ source: e.note || e.ownerName || 'Bonus', amount: Number(e.value) || 0 });
     }
@@ -119,7 +120,7 @@ export function collectInitiativeModifiers(C) {
 // Final Initiative modifier: DEX mod + adapter bonuses − exhaustion D20 penalty.
 export function getInitiative(C, sheet) {
   const dex = getMod(getFinal(C, 'dex'));
-  const bonus = collectInitiativeModifiers(C).reduce((sum, m) => sum + (Number(m.amount) || 0), 0);
+  const bonus = breakdownTotal(collectInitiativeModifiers(C));
   return dex + bonus - exhaustionD20Penalty(sheet?.exhaustionLevel);
 }
 

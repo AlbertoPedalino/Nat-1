@@ -1,8 +1,9 @@
-import { getAcBonusEffects } from '../sheet/effectBonuses.js';
+import { acBonusEntries } from '../sheet/effectBonuses.js';
 import { collectSheetEffects } from '../sheet/sheetEffects.js';
 import { wildShapeArmorClass } from '../forms/wildShapeForm.js';
-import { finalAbilityModifier } from '../progression/abilityScores.js';
-import { aggregateMiscAcBonus, armorEnhancement } from '../inventory/itemBonus.js';
+import { abilityModifierPart } from '../progression/abilityScores.js';
+import { armorEnhancement, miscAcBonusEntries } from '../inventory/itemBonus.js';
+import { breakdownTotal } from '../../numbers.js';
 import { matchKey } from '../../content/nameKeys.js';
 import { wildShapeArmorClassWithRules } from '../forms/wildShapeRules.js';
 import { isBodyArmor, isShield, itemBaseType } from '../inventory/itemKinds.js';
@@ -43,81 +44,88 @@ export function getEquippedShield(character, items) {
   return (items || []).find((i) => i.equipped && isShield(i));
 }
 
-function computeArmorItemAc(character, items) {
+// The equipped body armor's lines: the armor (its magic included, as the item
+// is named) and the Dexterity it lets through — all of it for light armor, up
+// to +2 for medium, none for heavy.
+function armorItemBase(character, items) {
   const armor = getEquippedArmor(character, items);
   if (!armor) return null;
-  const dex = finalAbilityModifier(character, 'dex');
-  const base = (Number(armor.ac) || 10) + armorEnhancement(armor);
   const kind = itemBaseType(armor);
-  if (kind === 'LA') return { value: base + dex, source: armor.name || 'Light Armor', label: 'Light Armor' };
-  if (kind === 'MA') return { value: base + Math.min(2, dex), source: armor.name || 'Medium Armor', label: 'Medium Armor' };
-  if (kind === 'HA') return { value: base, source: armor.name || 'Heavy Armor', label: 'Heavy Armor' };
-  return null;
+  const label = { LA: 'Light Armor', MA: 'Medium Armor', HA: 'Heavy Armor' }[kind];
+  if (!label) return null;
+  const parts = [{ source: armor.name || label, amount: (Number(armor.ac) || 10) + armorEnhancement(armor) }];
+  if (kind === 'LA') parts.push(abilityModifierPart(character, 'dex'));
+  if (kind === 'MA') parts.push(abilityModifierPart(character, 'dex', 2));
+  return { parts, source: armor.name || label, label };
 }
 
 export function computeAcFormulaValue(character, formula) {
-  if (!formula) return null;
-  const mods = (formula.abilities || ['dex']).map((a) => finalAbilityModifier(character, a));
-  return (formula.base || 10) + mods.reduce((s, m) => s + m, 0);
+  return formula ? breakdownTotal(acFormulaParts(character, formula)) : null;
 }
 
+// An alternate formula's lines: its base (named after the formula) and each
+// ability it adds (Unarmored Defense: 10, DEX, CON).
+function acFormulaParts(character, formula) {
+  return [
+    { source: formula.label, amount: formula.base || 10 },
+    ...(formula.abilities || ['dex']).map((ability) => abilityModifierPart(character, ability)),
+  ];
+}
+
+// The best Armor Class the character has, with `parts`: one line per thing
+// that adds to it ({ source, amount }), whose total is the `value` — the armor
+// or formula it stands on, the shield, the features and the items on top.
 export function computeBestArmorClass(character, items, shieldTrained) {
   const beastAc = wildShapeArmorClassWithRules(character, wildShapeArmorClass(character));
   if (beastAc) return beastAc;
   const shield = getEquippedShield(character, items);
   const hasShield = !!shield;
-  const shieldBonus = hasShield && shieldTrained !== false ? 2 + armorEnhancement(shield) : 0;
-  const miscAcBonus = aggregateMiscAcBonus(items);
+  // An untrained shield is listed at nothing, so the sheet says why it adds nothing.
+  const shieldPart = hasShield
+    ? (shieldTrained !== false
+      ? { source: shield.name || 'Shield', amount: 2 + armorEnhancement(shield) }
+      : { source: `${shield.name || 'Shield'} (not trained)`, amount: 0 })
+    : null;
+  const shieldBonus = shieldPart?.amount || 0;
+  const wearingArmor = !!getEquippedArmor(character, items);
+  const bonusParts = [...acBonusEntries(character, { wearingArmor }), ...miscAcBonusEntries(items)];
+  // Bonuses that add up to nothing or less are left out, as they always were.
+  const extras = breakdownTotal(bonusParts) > 0 ? bonusParts : [];
+  const candidate = (base, { shieldAllowed = true, ...fields }) => {
+    const parts = [...base, ...(shieldAllowed && shieldPart ? [shieldPart] : []), ...extras];
+    return {
+      ...fields,
+      value: breakdownTotal(parts),
+      parts,
+      shieldApplied: hasShield && shieldAllowed,
+      shieldBonus: shieldAllowed ? shieldBonus : 0,
+    };
+  };
+  const withShield = (label) => `AC (${label}${hasShield ? ' + Shield' : ''})`;
   const candidates = [];
 
-  const armorAc = computeArmorItemAc(character, items);
-  if (armorAc) {
-    candidates.push({
-      value: armorAc.value + shieldBonus,
-      source: armorAc.source,
-      label: `AC (${armorAc.label}${hasShield ? ' + Shield' : ''})`,
-      formulaLabel: armorAc.label,
-      shieldApplied: hasShield,
-      shieldBonus,
-      sourceType: 'armor',
-    });
+  const armor = armorItemBase(character, items);
+  if (armor) {
+    candidates.push(candidate(armor.parts, {
+      source: armor.source, label: withShield(armor.label), formulaLabel: armor.label, sourceType: 'armor',
+    }));
   }
 
-  const formulas = collectAcFormulas(character);
-  formulas.forEach((f) => {
-    if (f.requiresNoArmor && getEquippedArmor(character, items)) return;
+  collectAcFormulas(character).forEach((f) => {
+    if (f.requiresNoArmor && wearingArmor) return;
     if (!f.allowShield && hasShield) return;
-    const baseValue = computeAcFormulaValue(character, f);
-    candidates.push({
-      value: baseValue + shieldBonus,
-      source: f.label,
-      label: `AC (${f.label}${hasShield ? ' + Shield' : ''})`,
-      formulaLabel: f.label,
-      shieldApplied: hasShield && f.allowShield,
-      shieldBonus: hasShield && f.allowShield ? shieldBonus : 0,
-      sourceType: 'formula',
-    });
+    candidates.push(candidate(acFormulaParts(character, f), {
+      shieldAllowed: f.allowShield,
+      source: f.label, label: withShield(f.label), formulaLabel: f.label, sourceType: 'formula',
+    }));
   });
 
-  const dexMod = finalAbilityModifier(character, 'dex');
-  candidates.push({
-    value: 10 + dexMod + shieldBonus,
-    source: 'Base AC',
-    label: `AC (Base${hasShield ? ' + Shield' : ''})`,
-    formulaLabel: '10 + DEX',
-    shieldApplied: hasShield,
-    shieldBonus,
-    sourceType: 'base',
-  });
-
-  const wearingArmor = !!getEquippedArmor(character, items);
-  const acBonus = getAcBonusEffects(character, { wearingArmor }) + miscAcBonus;
-  if (acBonus > 0) {
-    candidates.forEach(c => c.value += acBonus);
-  }
+  candidates.push(candidate([{ source: 'Base', amount: 10 }, abilityModifierPart(character, 'dex')], {
+    source: 'Base AC', label: withShield('Base'), formulaLabel: '10 + DEX', sourceType: 'base',
+  }));
 
   candidates.sort((a, b) => b.value - a.value);
-  return candidates[0] || { value: 10 + acBonus, source: 'Base AC', label: 'AC (Base)', formulaLabel: '10', shieldApplied: false, shieldBonus: 0, sourceType: 'base' };
+  return candidates[0];
 }
 
 // A sheet's Armor Class, the one every reader shows: the sheet's AC tile, the

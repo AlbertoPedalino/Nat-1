@@ -75,7 +75,7 @@ export default function RightTop({ C, sheet, embedded = false, onRoll, onToggleC
   const inv = sheet?.sheetInventory || [];
   const profSets = useProficiencySets();
   const acResult = sheetArmorClass(C, inv, profSets);
-  const { shieldUnproficient, value: ac, source: acSource } = acResult;
+  const { shieldUnproficient, value: ac, source: acSource, parts: acParts } = acResult;
   const showAcBadge = acResult.sourceType === 'formula';
 
   // Two even columns on a wide sheet (one when embedded, its panel being
@@ -96,7 +96,7 @@ export default function RightTop({ C, sheet, embedded = false, onRoll, onToggleC
       ) : null}
       <Box sx={{ ...statCellSx, order: sheetResponsive(embedded, { xs: 1, md: 0 }) }}>
         <Box sx={statRowSx}>
-          <ACDisplay value={ac} shieldUnproficient={shieldUnproficient} source={acSource} showBadge={showAcBadge} badgeLabel={acSource} />
+          <ACDisplay value={ac} parts={acParts} shieldUnproficient={shieldUnproficient} showBadge={showAcBadge} badgeLabel={acSource} />
           <Tooltip title={initTooltip}>
             <RollModeArea
               sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}

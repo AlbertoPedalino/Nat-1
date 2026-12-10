@@ -51,6 +51,6 @@ test('Primal Champion and Body and Mind raise their scores by 4, to a maximum of
   assert.equal(abilityScore(barbarian, 'str'), 24);
   assert.equal(abilityScore(barbarian, 'con'), 25);
   assert.equal(abilityScore(barbarian, 'dex'), 14);
-  assert.deepEqual(abilityScoreBonuses(barbarian, 'con'), [{ source: 'Primal Champion', value: 2 }]);
+  assert.deepEqual(abilityScoreBonuses(barbarian, 'con'), [{ source: 'Primal Champion', amount: 2 }]);
   assert.equal(abilityScore(scores('Monk', 20, { wis: 18 }), 'wis'), 22);
 });

@@ -2,11 +2,11 @@ import { getFeatAsiBonus } from './abilityBonuses.js';
 import { abilityModifier } from './abilityModifier.js';
 import { getFinalAbilityScore } from '../inventory/itemEffects.js';
 import { wildShapeAbilityScore } from '../forms/wildShapeForm.js';
-import { ABILITIES } from '../../content/rulesVocabulary.js';
+import { ABILITIES, ABILITY_ABBREVIATIONS } from '../../content/rulesVocabulary.js';
 import { collectOwnerEntries } from '../sheet/adapterOwners.js';
 import { asArray } from '../../lists.js';
 import { matchKey } from '../../content/nameKeys.js';
-import { clamp } from '../../numbers.js';
+import { breakdownTotal, clamp } from '../../numbers.js';
 
 // A character's ability scores, in one place. The layers, in order:
 //   base        what the player bought, assigned or rolled (8 until set)
@@ -57,21 +57,22 @@ function featureAbilityBonuses(character, stat, scoreBefore) {
   return collectOwnerEntries(character, 'SheetEffects', { only: (entry) => matchKey(entry?.type) === 'abilityscore' })
     .filter(({ entry }) => asArray(entry.abilities).includes(stat))
     .map(({ entry }) => {
-      const value = clamp(Number(entry.value) || 0, 0, Number(entry.max ?? 20) - score);
-      score += value;
-      return { source: entry.note || 'Class Feature', value };
+      const amount = clamp(Number(entry.value) || 0, 0, Number(entry.max ?? 20) - score);
+      score += amount;
+      return { source: entry.note || 'Class Feature', amount };
     })
-    .filter((bonus) => bonus.value > 0);
+    .filter((bonus) => bonus.amount > 0);
 }
 
-// The bonuses on top of the base score, by source, for the builder's breakdown.
+// The bonuses on top of the base score, as a breakdown ({ source, amount }),
+// for the builder.
 export function abilityScoreBonuses(character, stat) {
   const bonuses = [];
   const background = backgroundAbilityBonus(character, stat);
-  if (background) bonuses.push({ source: 'Background', value: background });
+  if (background) bonuses.push({ source: 'Background', amount: background });
   const beforeFeats = baseAbilityScore(character, stat) + background;
   const feats = getFeatAsiBonus(character, stat, beforeFeats);
-  if (feats) bonuses.push({ source: 'Feat/ASI', value: feats });
+  if (feats) bonuses.push({ source: 'Feat/ASI', amount: feats });
   bonuses.push(...featureAbilityBonuses(character, stat, beforeFeats + feats));
   return bonuses;
 }
@@ -79,8 +80,7 @@ export function abilityScoreBonuses(character, stat) {
 // The score the character was built with: base, background, feats/ASI and
 // class features.
 export function builtAbilityScore(character, stat) {
-  return abilityScoreBonuses(character, stat)
-    .reduce((sum, bonus) => sum + bonus.value, baseAbilityScore(character, stat));
+  return baseAbilityScore(character, stat) + breakdownTotal(abilityScoreBonuses(character, stat));
 }
 
 // The score in play. `ignoreWildShape` gives your own score while transformed
@@ -108,4 +108,13 @@ export function builtAbilityScores(character) {
 // adapters read it.
 export function finalAbilityModifier(character, ability, options) {
   return abilityModifier(abilityScore(character, ability, options));
+}
+
+// That modifier as a line of a breakdown ({ source, amount }: DEX +2), held
+// to `cap` when a rule caps it (medium armor: DEX (max +2)).
+export function abilityModifierPart(character, ability, cap = null) {
+  const mod = finalAbilityModifier(character, ability);
+  const amount = cap == null ? mod : Math.min(cap, mod);
+  const name = ABILITY_ABBREVIATIONS[ability] || String(ability).toUpperCase();
+  return { source: amount < mod ? `${name} (max +${cap})` : name, amount };
 }

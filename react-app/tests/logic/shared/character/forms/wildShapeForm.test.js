@@ -13,6 +13,7 @@ const wolf = {
 test('the beast replaces armor class, speed and senses; your own form asks nothing', () => {
   assert.deepEqual(wildShapeArmorClass(wolf), {
     value: 13, source: 'Wild Shape (Wolf)', label: 'AC (Beast)', formulaLabel: 'Beast',
+    parts: [{ source: 'Wild Shape (Wolf)', amount: 13 }],
     shieldApplied: false, shieldBonus: 0, sourceType: 'wildshape',
   });
   assert.deepEqual(wildShapeSpeed(wolf), { walk: 40 });

@@ -3,7 +3,8 @@ import { normalizeSummonedCreature } from './summonedCreatures.js';
 import { spellcastingNumbers } from '../spells/spellcastingNumbers.js';
 import { getProficiencyBonus } from '../progression/proficiency.js';
 import { ABILITIES } from '../../content/rulesVocabulary.js';
-import { abilityScore, finalAbilityModifier } from '../progression/abilityScores.js';
+import { abilityModifierPart, abilityScore } from '../progression/abilityScores.js';
+import { breakdownTotal } from '../../numbers.js';
 import { collectSheetEffects } from '../sheet/sheetEffects.js';
 import { effectKey } from '../sheet/sheetEffectText.js';
 import { wildShapeMaxCr } from './beasts.js';
@@ -45,10 +46,13 @@ export function wildShapeTempHp(C, beast, druidLevel) {
 // Wisdom modifier). `formAc` is wildShapeArmorClass's.
 export function wildShapeArmorClassWithRules(C, formAc) {
   if (!formAc) return formAc;
-  const floor = Math.max(-Infinity, ...wildShapeRules(C).minAc.map((rule) => (
-    Number(rule.base || 0) + finalAbilityModifier(C, rule.ability || 'wis')
-  )));
-  return floor > formAc.value ? { ...formAc, value: floor, formulaLabel: 'Circle Forms' } : formAc;
+  const [best] = wildShapeRules(C).minAc
+    .map((rule) => [{ source: 'Circle Forms', amount: Number(rule.base || 0) }, abilityModifierPart(C, rule.ability || 'wis')])
+    .map((parts) => ({ parts, value: breakdownTotal(parts) }))
+    .sort((a, b) => b.value - a.value);
+  return best && best.value > formAc.value
+    ? { ...formAc, value: best.value, parts: best.parts, formulaLabel: 'Circle Forms' }
+    : formAc;
 }
 
 // A feature form (Bear Form, Cat Form) as the druid who takes it has it: its

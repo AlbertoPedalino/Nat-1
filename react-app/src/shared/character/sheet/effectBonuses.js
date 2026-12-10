@@ -13,18 +13,17 @@ function bladesingerIntMod(character) {
   return Math.max(1, finalAbilityModifier(character, 'int'));
 }
 
-// Additive AC bonus from active effects. Some effects are gated on wearing armor
-// (Fighting Style: Defense → +1 AC only while wearing armor); the caller passes
-// `ctx.wearingArmor` since equipped-armor state lives in the AC layer, not here.
-export function getAcBonusEffects(character = {}, ctx = {}) {
-  let total = 0;
-  collectSheetEffects(character).forEach((effect) => {
-    if (effectKey(effect.type) !== 'acbonus') return;
-    if (effect.requiresArmor && !ctx.wearingArmor) return;
-    if (effect.ability === 'int') total += bladesingerIntMod(character);
-    else total += Number(effect.value ?? 1);
+// AC bonuses from active effects, one line each ({ source, amount }). Some
+// are gated on wearing armor (Fighting Style: Defense → +1 AC only while
+// wearing armor); the caller passes `ctx.wearingArmor` since equipped-armor
+// state lives in the AC layer, not here.
+export function acBonusEntries(character = {}, ctx = {}) {
+  return collectSheetEffects(character).flatMap((effect) => {
+    if (effectKey(effect.type) !== 'acbonus') return [];
+    if (effect.requiresArmor && !ctx.wearingArmor) return [];
+    const amount = effect.ability === 'int' ? bladesingerIntMod(character) : Number(effect.value ?? 1);
+    return [{ source: effect.note || effect.ownerName || 'AC bonus', amount }];
   });
-  return total;
 }
 
 // Weapon-scoped attack/damage bonuses from active effects (e.g. Fighting Style:

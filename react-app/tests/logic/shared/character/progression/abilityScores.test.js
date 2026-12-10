@@ -24,7 +24,7 @@ test('the background bonus follows the chosen pattern', () => {
   const split = manual({ str: 10, dex: 10 }, { backgroundAbilities: ['dex', 'str'], backgroundPattern: [2, 1] });
   assert.equal(builtAbilityScore(split, 'dex'), 12);
   assert.equal(builtAbilityScore(split, 'str'), 11);
-  assert.deepEqual(abilityScoreBonuses(split, 'dex'), [{ source: 'Background', value: 2 }]);
+  assert.deepEqual(abilityScoreBonuses(split, 'dex'), [{ source: 'Background', amount: 2 }]);
 });
 
 test('the score in play adds consumed Tomes; Wild Shape replaces physical scores only', () => {
