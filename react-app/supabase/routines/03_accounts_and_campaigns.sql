@@ -2,8 +2,9 @@
 -- GM Board — accounts and campaigns: the commands and the rows the database
 -- keeps for them.
 --
--- Run AFTER every numbered migration (01, 03, 06 and 15). Safe to re-run at
--- any time: every function and trigger here is the current one.
+-- Run AFTER every numbered script (01_accounts.sql, 03_campaigns.sql and
+-- 06_battle_map.sql hold the tables read here). Safe to re-run at any time:
+-- every function and trigger here is the current one.
 --
 --   1. a profile for every new account;
 --   2. creating a campaign and joining one by its code;

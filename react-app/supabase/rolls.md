@@ -1,8 +1,8 @@
 # Campaign roll logs
 
-Apply `12_rolls.sql` in the Supabase SQL editor after `03_campaigns.sql` and
-`06_vtt.sql`. It grants the campaign GM access to private roll broadcasts;
-it creates no history table. Without these policies, hidden rolls still sync
+The policies are in `03_campaigns.sql` (the GM's private roll channel). They
+grant the campaign GM access to private roll broadcasts; there is no history
+table. Without these policies, hidden rolls still sync
 between tabs of the same browser/account, but cannot reach another device.
 Never fall back to the public channel for hidden rolls.
 

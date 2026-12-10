@@ -8,7 +8,7 @@
 -- NOT part of the numbered setup sequence. Run it once, in the SQL Editor,
 -- right AFTER:
 --   1. the frontend that reads the English names is deployed;
---   2. 10_hexcrawl.sql has been re-run (it renames campaign_hexcrawl.meteo).
+--   2. upgrade_earlier_database.sql has been run (it renames campaign_hexcrawl.meteo).
 -- Best run outside a play session. Safe to re-run: the WHERE clauses only
 -- touch rows that still carry an Italian name.
 --
@@ -20,7 +20,7 @@
 -- Only key names change ("tipo": / \"tipo\":), never a value. No object
 -- carries both the Italian and the English name, so nothing collides.
 --
--- What each updated row goes through: boards.version moves on (18), so every
+-- What each updated row goes through: boards.version moves on, so every
 -- open GM Board reads the new copy at its next check; map_dungeons.updated_at
 -- moves, which the maps follow like any change. A board kept only in one
 -- browser (never synced) is not here and keeps the old names: reset its

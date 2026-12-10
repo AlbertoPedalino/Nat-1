@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from './supabaseStubs.js';
-import { readSupabaseScript, runSupabaseScripts } from './supabaseScripts.js';
+import { actAs, one, readSupabaseScript, runSupabaseScripts } from './supabaseScripts.js';
 
-// characters.sheet_revision (13_character_vitals.sql) and its projection
-// character_sheet_revisions (17): content changes move it and announce it;
+// characters.sheet_revision (04_characters.sql) and its projection
+// character_sheet_revisions (routines/02_characters.sql): content changes move it and announce it;
 // health, no-ops and runtime-only keys never do.
 
 const GM = '00000000-0000-4000-8000-000000000001';
@@ -43,8 +43,6 @@ async function schema({ seed = true } = {}) {
     ['pc', PLAYER, 'Fighter', JSON.stringify(SHEET), CAMPAIGN]);
   return db;
 }
-const as = async (db, uid) => db.exec(`reset role; set test.uid = '${uid}'; set role authenticated;`);
-const one = async (db, sql, params) => (await db.query(sql, params)).rows[0];
 const revision = async (db) => Number((await one(db, "select sheet_revision from public.characters where id = 'pc'")).sheet_revision);
 const events = async (db) => (await db.query('select sheet_revision::int as revision, op from sheet_events')).rows;
 const save = (db, patch) => db.query("update public.characters set data = data || $1::jsonb where id = 'pc'", [JSON.stringify(patch)]);
@@ -56,9 +54,9 @@ async function health(db, patch) {
 test('content changes advance sheet_revision by one and announce it once', async () => {
   const db = await schema();
   try {
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     await db.exec('reset role; delete from sheet_events;');
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     let expected = await revision(db);
     for (const [label, patch] of [
       ['inventory', { inventory: [{ name: 'Rope' }] }],
@@ -87,7 +85,7 @@ test('health, no-ops and runtime-only keys never move it nor produce an event', 
   const db = await schema();
   try {
     await db.exec('delete from sheet_events;');
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     const start = await revision(db);
     assert.equal((await health(db, { ...SHEET, currentHP: 12 })).applied, true, 'HP');
     assert.equal((await health(db, { tempHP: 5 })).applied, true, 'temp HP');
@@ -107,7 +105,7 @@ test('health, no-ops and runtime-only keys never move it nor produce an event', 
 test('a full save conditional on sheet_revision passes when current and never overwrites when stale', async () => {
   const db = await schema();
   try {
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     const base = await revision(db);
     const conditional = (expected, notes) => db.query(
       "update public.characters set data = data || $1::jsonb where id = 'pc' and sheet_revision = $2 returning sheet_revision",
@@ -135,9 +133,9 @@ test('backfill, re-run, RLS, campaign moves and DELETE', async () => {
     await db.query('insert into public.characters (id, owner, name, data) values ($1, $2, $3, $4)', ['old', PLAYER, 'Old', JSON.stringify(SHEET)]);
     await db.exec('alter table public.characters enable trigger sync_character_sheet_revision');
     assert.equal((await one(db, "select count(*)::int as n from public.character_sheet_revisions where character_id = 'old'")).n, 0);
-    const migration = await readSupabaseScript('routines/02_characters.sql');
-    await db.exec(migration);
-    await db.exec(migration);
+    const routine = await readSupabaseScript('routines/02_characters.sql');
+    await db.exec(routine);
+    await db.exec(routine);
     assert.equal((await one(db, "select count(*)::int as n from public.character_sheet_revisions where character_id = 'old'")).n, 1);
     const published = (await db.query("select tablename from pg_publication_tables where pubname = 'supabase_realtime'")).rows.map((r) => r.tablename);
     assert.ok(published.includes('character_sheet_revisions'));
@@ -145,7 +143,7 @@ test('backfill, re-run, RLS, campaign moves and DELETE', async () => {
 
     // Readable by the owner, the campaign GM and members; nobody else; nobody writes.
     const visible = async (uid) => {
-      await as(db, uid);
+      await actAs(db, uid);
       const n = (await one(db, "select count(*)::int as n from public.character_sheet_revisions where character_id = 'pc'")).n;
       await db.exec('reset role;');
       return n;
@@ -153,7 +151,7 @@ test('backfill, re-run, RLS, campaign moves and DELETE', async () => {
     assert.equal(await visible(PLAYER), 1);
     assert.equal(await visible(GM), 1);
     assert.equal(await visible(OUTSIDER), 0);
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     await assert.rejects(db.query("update public.character_sheet_revisions set sheet_revision = 50 where character_id = 'pc'").then((r) => {
       if (!r.affectedRows) throw new Error('no row written');
     }));

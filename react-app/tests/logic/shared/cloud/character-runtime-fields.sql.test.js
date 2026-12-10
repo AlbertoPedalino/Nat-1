@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from './supabaseStubs.js';
-import { SUPABASE_DIR, runSupabaseScripts } from './supabaseScripts.js';
+import { SUPABASE_DIR, one, runSupabaseScripts } from './supabaseScripts.js';
 import { RUNTIME_ONLY_CHARACTER_FIELDS } from '../../../../src/shared/character/profile/runtimeFields.js';
 
 // Runtime-only character fields (the optional-feature catalog) are never
@@ -25,7 +25,6 @@ async function schema() {
   `);
   return db;
 }
-const one = async (db, sql, params) => (await db.query(sql, params)).rows[0];
 const sheet = (db, id = 'pc') => one(db, 'select * from public.characters where id = $1', [id]);
 const digest = (db, id = 'pc') => one(db, 'select row_revision, digest from public.character_digests where character_id = $1', [id]);
 // A row written before the database stripped the catalog.

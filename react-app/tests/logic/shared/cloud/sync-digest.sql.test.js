@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from './supabaseStubs.js';
-import { runSupabaseScripts } from './supabaseScripts.js';
+import { actAs, runSupabaseScripts } from './supabaseScripts.js';
 
 
 const GM = '00000000-0000-4000-8000-000000000001';
@@ -35,7 +35,6 @@ async function schema() {
   return db;
 }
 
-const as = async (db, uid) => db.exec(`reset role; set test.uid = '${uid}'; set role authenticated;`);
 const asAdmin = async (db) => db.exec('reset role;');
 const digest = async (db, keys) => (await db.query('select public.sync_digest($1) as d', [keys])).rows[0].d;
 
@@ -47,7 +46,7 @@ const KEYS = [
 test('one call answers every open key, and an answer moves only when its rows do', async () => {
   const db = await schema();
   try {
-    await as(db, GM);
+    await actAs(db, GM);
     const before = await digest(db, KEYS);
     assert.deepEqual(Object.keys(before).sort(), [...KEYS].sort());
     assert.equal(before['nonsense:1'], null, 'an unknown kind answers null');
@@ -88,21 +87,21 @@ test('one call answers every open key, and an answer moves only when its rows do
 test('every answer goes through the caller\'s row security', async () => {
   const db = await schema();
   try {
-    await as(db, GM);
+    await actAs(db, GM);
     const gm = await digest(db, [`tokens:${SCENE}`, 'sheet:pc', 'my:encounters']);
 
     // The player sees the live scene's public pieces, never the GM layer.
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     const player = await digest(db, [`tokens:${SCENE}`, 'sheet:pc', 'my:encounters']);
     assert.notEqual(player[`tokens:${SCENE}`], gm[`tokens:${SCENE}`]);
     await db.exec(`reset role; update public.map_tokens set x = 9 where id = '${AMBUSH}'`);
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     assert.equal((await digest(db, [`tokens:${SCENE}`]))[`tokens:${SCENE}`], player[`tokens:${SCENE}`],
       'a hidden piece moving tells the player nothing');
     assert.notEqual(player['my:encounters'], gm['my:encounters'], 'my: lists only the caller\'s own instances');
 
     // Someone outside the campaign reads nothing.
-    await as(db, STRANGER);
+    await actAs(db, STRANGER);
     const stranger = await digest(db, [`scene:${SCENE}`, 'sheet:pc']);
     assert.equal(stranger[`scene:${SCENE}`], null);
     assert.equal(stranger['sheet:pc'], null);

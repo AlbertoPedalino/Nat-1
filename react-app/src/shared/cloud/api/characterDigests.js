@@ -1,7 +1,7 @@
 import { requireClient } from '../supabaseClient.js';
 import { toCharacterDigest } from '../../campaign/characterDigest.js';
 
-// Reads for `character_digests` (16_character_digests.sql) and for the one
+// Reads for `character_digests` (04_characters.sql) and for the one
 // case a digest consumer needs a whole sheet: deriving max HP when its basis
 // moved.
 

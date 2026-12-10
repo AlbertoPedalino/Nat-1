@@ -12,7 +12,7 @@ import { syncKeys } from '../../cloud/sync/syncKeys.js';
 // player follows automatically; there is nothing for them to pick.
 //
 // This hook answers one question: which scene of this campaign is live. It
-// follows `campaign_live_scenes` (15_live_scenes.sql), a one-row-per-campaign
+// follows `campaign_live_scenes` (06_battle_map.sql), a one-row-per-campaign
 // projection the database keeps from `map_scenes.is_live`, and never the scene
 // row itself — that is useSceneLive's, so a fog stroke reaches a player once.
 //

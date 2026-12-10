@@ -10,7 +10,7 @@ import { syncKeys } from './syncKeys.js';
 // Whether the whole sheet this view holds is still the cloud's.
 //
 // Follows one character's row in `character_sheet_revisions`
-// (17_character_sheet_revisions.sql): a few bytes that change only when the
+// (04_characters.sql): a few bytes that change only when the
 // sheet's content does — never with hit points, which the character digest
 // carries. Nothing here downloads a sheet: when the cloud's `sheet_revision`
 // moves past the one this view holds, `onNewer(revision)` is called once and

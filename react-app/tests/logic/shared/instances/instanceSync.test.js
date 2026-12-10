@@ -42,7 +42,7 @@ const WRITE = {
   dmscreen: (id, n = 1) => dmScreen.persistNotes(id, [{ id: 'n', title: 'T', body: `B${n}` }]),
 };
 
-// What supabase/18_section_versions.sql does on every write: the database owns
+// What supabase/routines/05_tool_saves.sql does on every write: the database owns
 // `version` (0 on insert, +1 when data changes) and `updated_at`; whatever the
 // client sends for them is ignored.
 let clock = Date.parse('2026-09-01T00:00:00Z');

@@ -102,7 +102,7 @@ export function secretVitals(row) {
 }
 
 // The one write for a standalone piece's hit points. RLS keeps it to the GM.
-// Temporary ones and the maximum's bonus (21_token_hp_modifiers.sql) are
+// Temporary ones and the maximum's bonus (06_battle_map.sql) are
 // written only when given, so an edit of the hit points alone keeps them.
 export async function setTokenHp(tokenId, { hpCurrent = null, hpMax = null, ...rest } = {}) {
   const round = (value) => (value == null || value === '' || !Number.isFinite(Number(value))

@@ -1,35 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from '../supabaseStubs.js';
+import { UPGRADE_SCRIPT, one, readSupabaseScript as script } from '../supabaseScripts.js';
 
-// supabase/18_section_versions.sql on a real Postgres: the database alone owns
-// `version` (and `updated_at`) of GM Board / Encounter Builder / DM Screen rows.
+// The saves' version on a real Postgres: the database alone owns `version`
+// (and `updated_at`) of GM Board / Encounter Builder / DM Screen rows — the
+// column in 02_tool_saves.sql, the trigger in routines/05_tool_saves.sql.
 
-const DIR = new URL('../../../../../supabase/', import.meta.url);
 const USER = '00000000-0000-0000-0000-0000000000a1';
-const script = (name) => readFile(new URL(name, DIR), 'utf8');
-// The version column (18) and the trigger that keeps it (routines/05_tool_saves.sql).
+// What a project runs over its saves: the upgrade of an earlier database, the
+// tables, the trigger.
 const versions = async (db) => {
-  await db.exec(await script('18_section_versions.sql'));
+  await db.exec(await script(UPGRADE_SCRIPT));
+  await db.exec(await script('02_tool_saves.sql'));
   await db.exec(await script('routines/05_tool_saves.sql'));
 };
 
 async function database() {
   const db = new PGlite();
   await db.exec(SUPABASE_STUBS);
-  await db.exec(await script('01_schema.sql'));
-  await db.exec(await script('02_sections.sql'));
+  await db.exec(await script('01_accounts.sql'));
+  await db.exec(await script('02_tool_saves.sql'));
   await db.exec(`insert into auth.users (id) values ('${USER}')`);
   return db;
 }
 
-const one = async (db, sql, params) => (await db.query(sql, params)).rows[0];
 
-test('the migration backfills existing rows, and re-running it changes nothing', async () => {
+test('rows saved before versions existed get version 0, and re-running changes nothing', async () => {
   const db = await database();
   for (const table of ['boards', 'encounters', 'dm_screens']) {
+    // As an earlier database kept them: no version column yet.
+    await db.exec(`alter table public.${table} drop column version`);
     await db.query(`insert into public.${table} (id, owner, name, data) values ('before', $1, 'Old', '{"a":"1"}')`, [USER]);
   }
   await versions(db);

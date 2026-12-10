@@ -3,7 +3,7 @@ import { isUniqueViolation } from '../cloud/pgErrors.js';
 // The only Supabase path for tool instances (tables `boards`, `encounters`,
 // `dm_screens`; rows are owner-only by RLS).
 //
-// A row's `version` (supabase/18_section_versions.sql) is its data revision,
+// A row's `version` (supabase/02_tool_saves.sql) is its data revision,
 // maintained by the database alone: 0 on INSERT, +1 on every UPDATE that
 // changes `data`, untouched by name/link updates. An UPDATE of data is
 // conditional on the version the writer started from, so two copies can never

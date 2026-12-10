@@ -83,7 +83,7 @@ vi.mock('../../../../src/pages/dmscreen/notes/NoteBoard.jsx', () => ({ default: 
 const SETTLE_MS = 80; // background syncs run on a 0 ms debounce here
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
-// What supabase/18_section_versions.sql does: the database owns `version`
+// What supabase/routines/05_tool_saves.sql does: the database owns `version`
 // (0 on insert, +1 when data changes) and `updated_at`; client values are ignored.
 function versioned(previous, next) {
   const now = new Date().toISOString();

@@ -1,14 +1,13 @@
 -- ============================================================================
 -- GM Board — the rules of fights, in one place.
 --
--- Run AFTER every numbered migration (it needs their tables and columns:
--- 06_vtt.sql, 08_encounter_fights.sql, 14_token_vitals.sql,
--- 20_scene_turns.sql, 21_token_hp_modifiers.sql). Safe to re-run at any time,
+-- Run AFTER every numbered script (it needs the tables of 05_fights.sql and
+-- 06_battle_map.sql). Safe to re-run at any time,
 -- and the way to bring a database up to date with these rules: every
 -- function and trigger here is the current one, so running this file never
 -- puts back an older version of anything.
 --
--- The numbered migrations hold what a database keeps (tables, columns,
+-- The numbered scripts hold what a database keeps (tables, columns,
 -- policies, realtime); this file holds what it does with them:
 --   1. readers and helpers every rule below shares;
 --   2. a monster's vitals (token health) — its combatant in the fight is the
@@ -171,7 +170,6 @@ end;
 $$;
 
 -- The linked combatant of a piece, read past RLS (players cannot see fights).
-drop function if exists public.linked_fight_combatant(text);
 create or replace function public.linked_fight_combatant(p_source_ref text, p_scene uuid)
 returns jsonb language sql stable security definer set search_path = public as $$
   select c.value
@@ -344,7 +342,7 @@ grant execute on function public.commit_fight_combatant_vitals(text, text, jsonb
 
 -- Marks on a linked piece become a mark on its combatant, with the monster
 -- mortality rule the builder uses: Dead means 0 HP, removing Dead restores 1.
--- The player mark RPCs of 06_vtt.sql find it at call time.
+-- Called by mark_token (routines/04_battle_map.sql).
 create or replace function public.forward_token_marks(p_token public.map_tokens, p_patch jsonb)
 returns boolean language plpgsql security definer set search_path = public as $$
 declare
@@ -574,7 +572,7 @@ declare
 begin
   if tg_op = 'INSERT'
      and new.source_ref is not null
-     and public.is_campaign_gm(public.map_scene_campaign(new.scene_id))
+     and public.runs_scene(new.scene_id)
      and public.linked_fight_combatant(new.source_ref, new.scene_id) is not null then
     insert into public.map_scene_turns (scene_id, instance_id, fight_id)
     values (
@@ -717,7 +715,6 @@ $$;
 -- Of the list sent, only the joining creatures are taken: everyone already in
 -- the fight stays exactly as stored, in the order sent. Runs as the caller:
 -- encounter_fights RLS keeps it to the owner.
-drop function if exists public.join_fight_combatants(text, jsonb, jsonb);
 create or replace function public.join_fight_combatants(p_fight_id text, p_base_ids jsonb, p_combatants jsonb, p_encounter jsonb default null)
 returns jsonb language plpgsql security invoker set search_path = public as $$
 declare
@@ -845,10 +842,6 @@ drop trigger if exists project_fight_turns on public.encounter_fights;
 create trigger project_fight_turns after insert or update or delete on public.encounter_fights
 for each row execute function public.project_fight_turns();
 
--- A legacy guard, replaced by guard_token_public_vitals.
-drop trigger if exists guard_linked_token_vitals on public.map_tokens;
-drop function if exists public.guard_linked_token_vitals();
-
 drop trigger if exists guard_token_public_vitals on public.map_tokens;
 create trigger guard_token_public_vitals before insert or update on public.map_tokens
 for each row execute function public.guard_token_public_vitals();
@@ -873,18 +866,6 @@ for each row execute function public.project_scene_turn_choice();
 
 
 -- 6) Existing rows brought in line (safe to repeat) ===========================
-
--- The HP a legacy piece carried on its public row become its private value.
--- Pieces linked to a cloud fight are skipped (the fight is their source); an
--- existing private value is never overwritten.
-insert into public.map_token_secrets (token_id, hp_current, hp_max)
-select t.id, t.hp_current, t.hp_max
-  from public.map_tokens t
- where (t.hp_current is not null or t.hp_max is not null)
-   and public.linked_fight_combatant(t.source_ref, t.scene_id) is null
-on conflict (token_id) do update
-   set hp_current = excluded.hp_current, hp_max = excluded.hp_max
- where public.map_token_secrets.hp_current is null and public.map_token_secrets.hp_max is null;
 
 -- Every piece takes its projection now: linked monsters from their fight
 -- (stale public HP ignored), others from their private value, hidden HP

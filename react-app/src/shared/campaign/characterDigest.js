@@ -1,5 +1,5 @@
 // Character digests: what the battle map and the encounter builder know about
-// a sheet (16_character_digests.sql).
+// a sheet (04_characters.sql).
 //
 // A digest carries the roster facts and the synced vitals as they are stored,
 // plus `hpBasis`, a hash of every part of the sheet that could feed max HP.

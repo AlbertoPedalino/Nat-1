@@ -5,8 +5,8 @@ import { extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Every postgres_changes subscription in the app names its table literally, and
-// that table is published by a numbered Supabase script. `characters` is
-// REST/RPC only (04_characters_realtime.sql): following it would push the whole
+// that table is in the publication 08_realtime.sql keeps. `characters` is
+// REST/RPC only (08_realtime.sql): following it would push the whole
 // sheet blob on every autosave. Reads and writes of `characters` over REST are
 // not subscriptions and are not checked here.
 
@@ -45,16 +45,12 @@ async function subscriptions() {
   return found;
 }
 
+// The one list of streamed tables, in 08_realtime.sql.
 async function publishedTables() {
-  const scripts = (await readdir(SUPABASE)).filter((name) => /^\d{2}_.*\.sql$/.test(name));
-  const tables = new Set();
-  for (const name of scripts) {
-    const sql = await readFile(join(SUPABASE, name), 'utf8');
-    for (const match of sql.matchAll(/alter publication supabase_realtime add table public\.([a-z0-9_]+)/g)) {
-      tables.add(match[1]);
-    }
-  }
-  return tables;
+  const sql = (await readFile(join(SUPABASE, '08_realtime.sql'), 'utf8')).replace(/--[^\n]*/g, '');
+  const list = sql.match(/streamed text\[\] := array\[([^\]]*)\]/);
+  assert.ok(list, '08_realtime.sql keeps the list of streamed tables');
+  return new Set([...list[1].matchAll(/'([a-z0-9_]+)'/g)].map((match) => match[1]));
 }
 
 test('postgres_changes subscriptions name a published table literally, never characters', async () => {

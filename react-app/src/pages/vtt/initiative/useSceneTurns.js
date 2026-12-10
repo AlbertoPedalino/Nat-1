@@ -3,7 +3,7 @@ import { fetchSceneTurns, setSceneTurnFight } from '../../../shared/cloud/api/vt
 import { toSceneTurns } from '../../../shared/vtt/tokens/initiative.js';
 
 // Which fight this scene shows as its initiative, and that fight's round
-// (`map_scene_turns`, 20_scene_turns.sql; its rules in routines/01_fights.sql). One small row per scene: read on
+// (`map_scene_turns`, 06_battle_map.sql; its rules in routines/01_fights.sql). One small row per scene: read on
 // mount and by the scene's recovery, then followed through the scene channel
 // (`handleEvent`, wired into useSceneLive).
 export function useSceneTurns({ sceneId, isGm }) {
@@ -20,7 +20,7 @@ export function useSceneTurns({ sceneId, isGm }) {
     try {
       fresh = await fetchSceneTurns(sceneId);
     } catch (_) {
-      // Offline, or a database without 20_scene_turns.sql: nothing to show.
+      // Offline, or a database without `map_scene_turns`: nothing to show.
       return false;
     }
     if (request === requestRef.current) setTurns(fresh);

@@ -4,7 +4,7 @@ import { sheetVitalsFromDigest } from '../../../shared/campaign/characterDigest.
 import { sheetVitalsToCombat } from '../../../shared/encounter/sheetSync.js';
 
 // Linked players' sheet vitals into the encounter: one digest channel for all
-// of them (16_character_digests.sql), instead of one full-sheet subscription
+// of them (04_characters.sql), instead of one full-sheet subscription
 // per character. A combatant is synced once its max HP is known, then again
 // only when what it would receive actually changes — or when the active fight
 // changes, since a newly resumed fight has not heard any of it yet.

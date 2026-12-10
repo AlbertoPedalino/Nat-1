@@ -33,7 +33,7 @@ function mergeRecovered(held, fetched, diff, inScope) {
   return next;
 }
 
-// Character digests (16_character_digests.sql) for everyone who needs to know
+// Character digests (04_characters.sql) for everyone who needs to know
 // about sheets without reading them: the battle map roster and the encounter
 // builder. One channel, whatever the number of characters:
 //   - `campaignId`: every sheet of a campaign (characters may join or leave);

@@ -117,7 +117,7 @@ export function useSceneLive({
         { table: 'map_tokens', filter: `scene_id=eq.${sceneId}`, onChange: (payload) => handlers.current.onTokenEvent?.(payload) },
         { table: 'map_scenes', event: 'UPDATE', filter: `id=eq.${sceneId}`, onChange: (payload) => handlers.current.onSceneEvent?.(payload) },
         { table: 'map_drawings', filter: `scene_id=eq.${sceneId}`, onChange: (payload) => handlers.current.onDrawingEvent?.(payload) },
-        // Which fight the scene shows, and its round (20_scene_turns.sql).
+        // Which fight the scene shows, and its round (06_battle_map.sql).
         { table: 'map_scene_turns', filter: `scene_id=eq.${sceneId}`, onChange: (payload) => handlers.current.onTurnsEvent?.(payload) },
       ],
       broadcasts: {

@@ -1,7 +1,8 @@
 -- ============================================================================
 -- GM Board — saves of the GM Board, the Encounter Builder and the DM Screen.
 --
--- Run AFTER every numbered migration (02 and 18). Safe to re-run at any time.
+-- Run AFTER every numbered script (02_tool_saves.sql holds the tables read
+-- here). Safe to re-run at any time.
 -- ============================================================================
 
 
@@ -26,20 +27,15 @@ begin
 end;
 $$;
 
-drop trigger if exists boards_version on public.boards;
-
-create trigger boards_version
-  before insert or update on public.boards
-  for each row execute function public.section_instance_version();
-
-drop trigger if exists encounters_version on public.encounters;
-
-create trigger encounters_version
-  before insert or update on public.encounters
-  for each row execute function public.section_instance_version();
-
-drop trigger if exists dm_screens_version on public.dm_screens;
-
-create trigger dm_screens_version
-  before insert or update on public.dm_screens
-  for each row execute function public.section_instance_version();
+-- On every tool's table (tool_save_tables, 02_tool_saves.sql): `<table>_version`.
+do $$
+declare
+  t text;
+begin
+  foreach t in array public.tool_save_tables() loop
+    execute format('drop trigger if exists %I on public.%I', t || '_version', t);
+    execute format(
+      'create trigger %I before insert or update on public.%I for each row execute function public.section_instance_version()',
+      t || '_version', t);
+  end loop;
+end $$;

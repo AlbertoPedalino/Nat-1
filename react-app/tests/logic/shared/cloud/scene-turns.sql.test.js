@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from './supabaseStubs.js';
-import { runSupabaseScripts } from './supabaseScripts.js';
+import { actAs, runSupabaseScripts } from './supabaseScripts.js';
 
 
 const GM = '00000000-0000-4000-8000-000000000001';
@@ -48,7 +48,6 @@ async function schema() {
   return db;
 }
 
-const as = async (db, uid) => db.exec(`reset role; set test.uid = '${uid}'; set role authenticated;`);
 const asAdmin = async (db) => db.exec('reset role;');
 const slots = async (db) => Object.fromEntries((await db.query(
   'select id, turn_order, turn_active from public.map_tokens order by id',
@@ -61,7 +60,7 @@ const step = async (db, base, direction = 1) => (await db.query(
 )).rows[0].r;
 
 async function placeFight(db) {
-  await as(db, GM);
+  await actAs(db, GM);
   await db.query('select public.set_live_scene($1)', [SCENE]);
   await db.exec(`
     insert into public.map_tokens (id, scene_id, layer, label, source_ref) values
@@ -83,7 +82,7 @@ test('placing a fight shows it; the turn moves only through the GM and reaches p
     });
 
     // Players read the order through the pieces they can see: never the boss.
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     const visible = (await db.query('select id, turn_order, turn_active from public.map_tokens order by turn_order')).rows;
     assert.deepEqual(visible.map((row) => row.id), [GOBLIN, HERO]);
     assert.equal((await db.query('select round from public.map_scene_turns')).rows[0].round, 1);
@@ -96,16 +95,16 @@ test('placing a fight shows it; the turn moves only through the GM and reaches p
     assert.deepEqual((await slots(db))[HERO], [3, false], 'a written slot is recomputed');
 
     // GM: next turn is the boss — players see no one acting.
-    await as(db, GM);
+    await actAs(db, GM);
     const toBoss = await step(db, { currentTurn: 0, round: 1, turnRevision: 0 });
     assert.equal(toBoss.applied, true);
     assert.equal(toBoss.row.fight.currentTurn, 1);
     assert.equal(toBoss.row.fight.turnRevision, 1);
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     assert.equal((await db.query('select count(*)::int as n from public.map_tokens where turn_active')).rows[0].n, 0);
 
     // A stale base changes nothing and hands back the current row.
-    await as(db, GM);
+    await actAs(db, GM);
     const stale = await step(db, { currentTurn: 0, round: 1, turnRevision: 0 });
     assert.equal(stale.applied, false);
     assert.equal(stale.row.fight.currentTurn, 1);
@@ -115,14 +114,14 @@ test('placing a fight shows it; the turn moves only through the GM and reaches p
     assert.deepEqual((await slots(db))[HERO], [3, true]);
 
     // Wrapping round: the scene row follows the fight.
-    await as(db, GM);
+    await actAs(db, GM);
     await step(db, { currentTurn: 2, round: 1, turnRevision: 2 });
     await asAdmin(db);
     assert.equal((await shown(db)).round, 2);
     assert.deepEqual((await slots(db))[GOBLIN], [1, true]);
 
     // Back one: previous round's last combatant.
-    await as(db, GM);
+    await actAs(db, GM);
     const back = await step(db, { turnRevision: 3 }, -1);
     assert.equal(back.row.fight.currentTurn, 2);
     assert.equal(back.row.fight.round, 1);
@@ -151,7 +150,7 @@ test('an ordinary fight save cannot put an older turn back, but keeps its own tu
     });
 
     // A save that saw the latest revision is the builder's own move: kept.
-    await as(db, GM);
+    await actAs(db, GM);
     await db.query("update public.encounter_fights set fight = $1 where id = 'f1'", [
       fightJson({ turn: 1, round: 1, turnRevision: 2, order: ['p1', 'm1', 'm2'] }),
     ]);
@@ -179,23 +178,23 @@ test('dead combatants are skipped, and the shown fight can be changed, hidden or
       "insert into public.encounter_fights (id, instance_id, owner, name, fight) values ('f2', 'other', $1, 'Theirs', $2)",
       [PLAYER, fightJson()],
     );
-    await as(db, GM);
+    await actAs(db, GM);
     await db.query(`update public.map_scene_turns set fight_id = 'f2', instance_id = 'other' where scene_id = '${SCENE}'`);
     await asAdmin(db);
     assert.equal((await shown(db)).fight_id, null);
 
-    await as(db, GM);
+    await actAs(db, GM);
     await db.query(`update public.map_scene_turns set fight_id = 'f1', instance_id = 'inst' where scene_id = '${SCENE}'`);
     await asAdmin(db);
     assert.deepEqual((await slots(db))[HERO], [3, true]);
 
-    await as(db, GM);
+    await actAs(db, GM);
     await db.query("delete from public.encounter_fights where id = 'f1'");
     await asAdmin(db);
     assert.equal((await shown(db)).fight_id, null, 'a deleted fight is shown nowhere');
     assert.deepEqual((await slots(db))[HERO], [null, false]);
 
-    await as(db, GM);
+    await actAs(db, GM);
     await db.query(`delete from public.map_scenes where id = '${SCENE}'`);
     await asAdmin(db);
     assert.equal((await db.query('select count(*)::int as n from public.map_scene_turns')).rows[0].n, 0);

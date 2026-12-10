@@ -1,38 +1,54 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
+import { SUPABASE_STUBS } from '../supabaseStubs.js';
+import { readSupabaseScript, runSupabaseScripts, runUpgradeScript } from '../supabaseScripts.js';
 
-test('campaign links survive board removal and migration reruns preserve explicit unlinks', async () => {
+const GM = '00000000-0000-4000-8000-000000000001';
+const OTHER = '00000000-0000-4000-8000-000000000002';
+
+// A campaign's tool group is its own column (03_campaigns.sql). An earlier
+// database reached it through the hexcrawl board; the upgrade script carries
+// those links over once and never again.
+test('campaign links survive board removal and upgrade reruns preserve explicit unlinks', async () => {
   const db = new PGlite();
   try {
+    await db.exec(SUPABASE_STUBS);
+    await runSupabaseScripts(db, { routines: false });
     await db.exec(`
-      create table boards (id text primary key, owner text, link_group_id text);
-      create table encounters (id text primary key);
-      create table campaigns (id text primary key, gm text,
-        hexcrawl_board_id text references boards(id) on delete set null);
-      insert into boards values ('board', 'gm', 'link_party'), ('solo', 'gm', null), ('foreign', 'other', 'link_private');
-      insert into campaigns values ('campaign', 'gm', 'board'), ('solo-campaign', 'gm', 'solo'), ('foreign-campaign', 'gm', 'foreign');
+      -- As an earlier database kept campaigns: no group of their own yet.
+      alter table public.campaigns drop column link_group_id;
+      insert into auth.users (id) values ('${GM}'), ('${OTHER}');
+      insert into public.boards (id, owner, data, link_group_id) values
+        ('board', '${GM}', '{}', 'link_party'), ('solo', '${GM}', '{}', null), ('foreign', '${OTHER}', '{}', 'link_private');
+      insert into public.campaigns (id, name, gm, join_code, hexcrawl_board_id) values
+        ('10000000-0000-4000-8000-000000000001', 'Party', '${GM}', 'A', 'board'),
+        ('10000000-0000-4000-8000-000000000002', 'Solo', '${GM}', 'B', 'solo'),
+        ('10000000-0000-4000-8000-000000000003', 'Foreign', '${GM}', 'C', 'foreign');
     `);
-    const migration = await readFile(new URL('../../../../../supabase/11_campaign_tools.sql', import.meta.url), 'utf8');
-    await db.exec(migration);
-    const read = async (id) => (await db.query('select * from campaigns where id = $1', [id])).rows[0];
-    assert.equal((await read('campaign')).link_group_id, 'link_party');
-    await db.exec("insert into encounters values ('enc-one'), ('enc-two'); update campaigns set dungeon_encounter_id = 'enc-two' where id = 'campaign'");
-    await db.exec(migration);
-    assert.equal((await read('campaign')).dungeon_encounter_id, 'enc-two', 'rerunning preserves the chosen destination');
-    assert.match((await read('solo-campaign')).link_group_id, /^link_/);
-    assert.equal((await read('foreign-campaign')).link_group_id, null, 'migration cannot borrow another owner’s group');
-    await db.exec("delete from boards where id = 'board'");
-    assert.equal((await read('campaign')).hexcrawl_board_id, null);
-    assert.equal((await read('campaign')).link_group_id, 'link_party', 'removing a board leaves the campaign group intact');
-    assert.equal((await read('campaign')).dungeon_encounter_id, 'enc-two', 'removing a board preserves the dungeon destination');
-    await db.exec("delete from encounters where id = 'enc-two'");
-    assert.equal((await read('campaign')).dungeon_encounter_id, null);
-    assert.equal((await read('campaign')).link_group_id, 'link_party', 'deleting a builder keeps other campaign links intact');
-    await db.exec("update campaigns set link_group_id = null where id = 'solo-campaign'");
-    await db.exec(migration);
-    assert.equal((await read('solo-campaign')).link_group_id, null, 'rerunning must not recreate a removed link');
-    assert.equal((await read('campaign')).link_group_id, 'link_party');
+    const upgrade = async () => {
+      await runUpgradeScript(db);
+      await db.exec(await readSupabaseScript('03_campaigns.sql'));
+    };
+    const read = async (name) => (await db.query('select * from public.campaigns where name = $1', [name])).rows[0];
+    await upgrade();
+    assert.equal((await read('Party')).link_group_id, 'link_party');
+    await db.exec(`insert into public.encounters (id, owner, data) values ('enc-one', '${GM}', '{}'), ('enc-two', '${GM}', '{}');
+      update public.campaigns set dungeon_encounter_id = 'enc-two' where name = 'Party'`);
+    await upgrade();
+    assert.equal((await read('Party')).dungeon_encounter_id, 'enc-two', 'rerunning preserves the chosen destination');
+    assert.match((await read('Solo')).link_group_id, /^link_/);
+    assert.equal((await read('Foreign')).link_group_id, null, 'the upgrade cannot borrow another owner’s group');
+    await db.exec("delete from public.boards where id = 'board'");
+    assert.equal((await read('Party')).hexcrawl_board_id, null);
+    assert.equal((await read('Party')).link_group_id, 'link_party', 'removing a board leaves the campaign group intact');
+    assert.equal((await read('Party')).dungeon_encounter_id, 'enc-two', 'removing a board preserves the dungeon destination');
+    await db.exec("delete from public.encounters where id = 'enc-two'");
+    assert.equal((await read('Party')).dungeon_encounter_id, null);
+    assert.equal((await read('Party')).link_group_id, 'link_party', 'deleting a builder keeps other campaign links intact');
+    await db.exec("update public.campaigns set link_group_id = null where name = 'Solo'");
+    await upgrade();
+    assert.equal((await read('Solo')).link_group_id, null, 'rerunning must not recreate a removed link');
+    assert.equal((await read('Party')).link_group_id, 'link_party');
   } finally { await db.close(); }
 });

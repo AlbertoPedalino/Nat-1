@@ -2,11 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from './supabaseStubs.js';
-import { readSupabaseScript, runSupabaseScripts } from './supabaseScripts.js';
+import { UPGRADE_SCRIPT, actAs, one, readSupabaseScript, runSupabaseScripts } from './supabaseScripts.js';
 import { applyVitalCommand } from '../../../../src/shared/character/combat/vitalCommands.js';
 import { SYNCED_DATA_KEYS } from '../../../../src/shared/character/combat/vitals.js';
 
-// commit_character_vitals (13_character_vitals.sql): a health command commits an
+// commit_character_vitals (routines/02_characters.sql): a health command commits an
 // absolute vitals patch against the character digest the client computed it
 // from — its revision and its max-HP basis — and answers with vitals only.
 
@@ -36,8 +36,6 @@ async function schema() {
   return db;
 }
 
-const as = async (db, uid) => db.exec(`reset role; set test.uid = '${uid}'; set role authenticated;`);
-const one = async (db, sql, params) => (await db.query(sql, params)).rows[0];
 const sheet = (db) => one(db, "select * from public.characters where id = 'pc'");
 // What a client holds: the digest (revision, basis, vitals).
 async function digest(db) {
@@ -51,7 +49,7 @@ async function command(db, held, cmd) {
     ['pc', held.revision, held.hpBasis, JSON.stringify(patch)])).result;
 }
 
-test('the migration keeps one command signature, re-runnable, callable by authenticated users only', async () => {
+test('one command signature, re-runnable, callable by authenticated users only', async () => {
   const db = await schema();
   try {
     // A database that ran earlier versions still has the ledger and both old forms.
@@ -62,11 +60,11 @@ test('the migration keeps one command signature, re-runnable, callable by authen
       create function public.commit_character_vitals(p_id text, p_revision bigint, p_patch jsonb)
         returns jsonb language sql as $$ select '{}'::jsonb $$;
     `);
-    // The table goes with 13, the old command forms with the routine.
-    const migration = await readSupabaseScript('13_character_vitals.sql');
+    // The upgrade script retires them; the routine keeps the current form.
+    const upgrade = await readSupabaseScript(UPGRADE_SCRIPT);
     const routine = await readSupabaseScript('routines/02_characters.sql');
     for (let run = 0; run < 2; run += 1) {
-      await db.exec(migration);
+      await db.exec(upgrade);
       await db.exec(routine);
     }
     assert.equal((await one(db, "select to_regclass('public.character_vital_operations') as t")).t, null);
@@ -85,7 +83,7 @@ test('the migration keeps one command signature, re-runnable, callable by authen
 test('an applied command answers with vitals, the new digest revision and the basis — never the sheet', async () => {
   const db = await schema();
   try {
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     const held = await digest(db);
     const answer = await command(db, held, { type: 'modifyHp', delta: -8 });
     assert.deepEqual(Object.keys(answer).sort(), ANSWER_KEYS);
@@ -106,7 +104,7 @@ test('an applied command answers with vitals, the new digest revision and the ba
 test('a stale digest or a stale max-HP basis is never applied, and the answer is still vitals only', async () => {
   const db = await schema();
   try {
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     const stale = await digest(db);
     await command(db, stale, { type: 'modifyHp', delta: -10 }); // another client wins
     const conflict = await command(db, stale, { type: 'modifyHp', delta: -3 });
@@ -131,7 +129,7 @@ test('a stale digest or a stale max-HP basis is never applied, and the answer is
 test('saving notes, resources, slots or coins does not conflict with a health command; structure does', async () => {
   const db = await schema();
   try {
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     const held = await digest(db);
     const rowBefore = Number((await sheet(db)).row_revision);
     await db.query(`update public.characters set data = data || '{"notes":"typing","currency":{"gp":3},"spellSlotsUsed":{"1":1},"resources":{"rage":1}}' where id = 'pc'`);
@@ -151,7 +149,7 @@ test('saving notes, resources, slots or coins does not conflict with a health co
 test('concurrent damage and healing never overwrite each other', async () => {
   const db = await schema();
   try {
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     const a = await digest(db);
     const b = await digest(db); // two devices hold the same digest
     assert.equal((await command(db, a, { type: 'modifyHp', delta: -10 })).applied, true);
@@ -168,7 +166,7 @@ test('concurrent damage and healing never overwrite each other', async () => {
 test('ordinary saves still cannot change health; a no-op command keeps the digest revision; RLS decides who commits', async () => {
   const db = await schema();
   try {
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     await db.query("update public.characters set data = data || '{\"currentHP\":1,\"notes\":\"x\"}' where id = 'pc'");
     assert.equal((await sheet(db)).data.currentHP, 30, 'a full-sheet save preserves canonical HP');
 
@@ -179,15 +177,15 @@ test('ordinary saves still cannot change health; a no-op command keeps the diges
     assert.equal(same.applied, true);
     assert.equal(same.digestRevision, held.revision, 'nothing changed, so the digest did not move');
 
-    await as(db, GM); // the campaign GM may change a player's health
+    await actAs(db, GM); // the campaign GM may change a player's health
     assert.equal((await command(db, await digest(db), { type: 'modifyHp', delta: -2 })).applied, true);
 
-    await as(db, OUTSIDER);
+    await actAs(db, OUTSIDER);
     await assert.rejects(
       db.query('select public.commit_character_vitals($1, $2, $3, $4)', ['pc', held.revision, held.hpBasis, '{"currentHP":1}']),
       /permission|unavailable/i,
     );
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     assert.deepEqual([(await sheet(db)).data.currentHP, (await sheet(db)).data.tempHP], [30, 3], 'the GM damage (absorbed by temp HP) stands');
   } finally { await db.close(); }
 });
@@ -198,7 +196,7 @@ test('ordinary saves still cannot change health; a no-op command keeps the diges
 test('effects are a vital: committed by command, in the digest, safe from saves, no sheet revision', async () => {
   const db = await schema();
   try {
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     const held = await digest(db);
     const revisionBefore = Number((await sheet(db)).sheet_revision);
     const answer = await command(db, held, { type: 'addCombatantEffect', payload: { text: 'Guidance' } });

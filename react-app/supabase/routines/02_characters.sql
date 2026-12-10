@@ -1,8 +1,8 @@
 -- ============================================================================
 -- GM Board — the rules of character sheets, in one place.
 --
--- Run AFTER every numbered migration (01, 03, 13, 16 and 17 hold the tables
--- and columns read here). Safe to re-run at any time: every function and
+-- Run AFTER every numbered script (04_characters.sql holds the tables read
+-- here). Safe to re-run at any time: every function and
 -- trigger here is the current one.
 --
 --   1. what a sheet keeps (runtime fields never stored) and its vitals: the
@@ -108,14 +108,6 @@ drop trigger if exists protect_character_vitals on public.characters;
 
 create trigger protect_character_vitals before update on public.characters
 for each row execute function public.protect_character_vitals();
-
--- Retired: the per-command operation ledger and its UUID-keyed RPC, and the
--- form that was committed against `characters.row_revision` and answered with
--- the whole row. A health command is committed once against a known digest; a
--- failed or conflicting command is never replayed by the database.
-drop function if exists public.commit_character_vitals(text, bigint, uuid, jsonb);
-
-drop function if exists public.commit_character_vitals(text, bigint, jsonb);
 
 -- What a health command answers with: the vitals as stored, the revision of
 -- the character digest (section 2) and its max-HP basis. Never

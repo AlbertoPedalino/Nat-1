@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from './supabaseStubs.js';
-import { runSupabaseScripts } from './supabaseScripts.js';
+import { actAs, runSupabaseScripts } from './supabaseScripts.js';
 
 
 const GM = '00000000-0000-4000-8000-000000000001';
@@ -30,7 +30,6 @@ async function schema() {
   return db;
 }
 
-const as = async (db, uid) => db.exec(`reset role; set test.uid = '${uid}'; set role authenticated;`);
 
 // The client sets the owner on upload the way Supabase Storage does.
 const upload = (db, uid, name) => db.query(
@@ -45,16 +44,16 @@ const remove = async (db, name) => (await db.query(
 test('a player uploads a token picture only into a live scene of their campaign', async () => {
   const db = await schema();
   try {
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     await assert.doesNotReject(upload(db, PLAYER, `${CAMPAIGN}/${LIVE}/goblin.webp`));
     await assert.rejects(upload(db, PLAYER, `${CAMPAIGN}/${PREP}/early.webp`), /row-level security/);
     await assert.rejects(upload(db, PLAYER, `${CAMPAIGN}/${LIVE}/deeper/x.webp`), /row-level security/);
     await assert.rejects(upload(db, PLAYER, `${CAMPAIGN}/x.webp`), /row-level security/);
 
-    await as(db, STRANGER);
+    await actAs(db, STRANGER);
     await assert.rejects(upload(db, STRANGER, `${CAMPAIGN}/${LIVE}/intruder.webp`), /row-level security/);
 
-    await as(db, GM);
+    await actAs(db, GM);
     await assert.doesNotReject(upload(db, GM, `${CAMPAIGN}/${PREP}/map.webp`));
   } finally {
     await db.close();
@@ -64,16 +63,16 @@ test('a player uploads a token picture only into a live scene of their campaign'
 test('a player deletes only the pictures they uploaded; the GM deletes any', async () => {
   const db = await schema();
   try {
-    await as(db, GM);
+    await actAs(db, GM);
     await upload(db, GM, `${CAMPAIGN}/${LIVE}/map.webp`);
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     await upload(db, PLAYER, `${CAMPAIGN}/${LIVE}/mine.webp`);
 
     assert.equal(await remove(db, `${CAMPAIGN}/${LIVE}/map.webp`), 0);
     assert.equal(await remove(db, `${CAMPAIGN}/${LIVE}/mine.webp`), 1);
 
     await upload(db, PLAYER, `${CAMPAIGN}/${LIVE}/again.webp`);
-    await as(db, GM);
+    await actAs(db, GM);
     assert.equal(await remove(db, `${CAMPAIGN}/${LIVE}/again.webp`), 1);
     assert.equal(await remove(db, `${CAMPAIGN}/${LIVE}/map.webp`), 1);
   } finally {

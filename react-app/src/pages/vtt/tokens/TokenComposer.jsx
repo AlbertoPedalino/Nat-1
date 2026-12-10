@@ -17,7 +17,7 @@ import { CloseButton } from '../../../shared/ui/CornerCloseButton.jsx';
 // A loose piece built by hand: a name, a colour and a picture. Drag the preview
 // onto the map to put it exactly, or press Place to drop it in view. The GM and
 // the players share it; a player's picture goes into a live scene of their
-// campaign, which is all supabase/25_player_token_images.sql lets them upload.
+// campaign, which is all supabase/06_battle_map.sql lets them upload.
 export default function TokenComposer({
   layer = 'tokens',
   emptyLabel = 'Token',

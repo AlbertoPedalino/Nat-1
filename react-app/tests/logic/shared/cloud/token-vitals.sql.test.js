@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from './supabaseStubs.js';
-import { runSupabaseRoutines, runSupabaseScripts } from './supabaseScripts.js';
+import { actAs, runSupabaseRoutines, runSupabaseScripts, runUpgradeScript } from './supabaseScripts.js';
 
 const GM = '00000000-0000-4000-8000-00000000000a';
 const PLAYER = '00000000-0000-4000-8000-00000000000b';
@@ -25,9 +25,9 @@ function fightJson({ goblinHp = 30, turn = 0 } = {}) {
   });
 }
 
-// The whole schema as a project that has not yet run the routines: rows as
-// the previous frontend left them, then routines/01_fights.sql brings them in
-// line — twice, as re-running it must lose nothing.
+// Rows as an earlier frontend left them, before the routines ran: the
+// upgrade script and the routines bring them in line — each twice, as
+// re-running must lose nothing.
 async function setup() {
   const db = new PGlite();
   await db.exec(SUPABASE_STUBS);
@@ -54,14 +54,13 @@ async function setup() {
       ('${ORPHAN}', '${SCENE}', 'inst:gone:m9', 7, 10, true);
     insert into map_token_secrets (token_id, label) values ('${LEGACY_HIDDEN}', 'Mimic');
   `);
-  // The player mark RPCs of 06_vtt.sql find the forwarding function at call
-  // time, so they were defined long before the routines.
+  await runUpgradeScript(db);
+  await runUpgradeScript(db);
   await runSupabaseRoutines(db);
   await runSupabaseRoutines(db); // safe to rerun: nothing is lost the second time
   return db;
 }
 
-const as = (db, uid) => db.exec(`reset role; set test.uid = '${uid}'; set role authenticated;`);
 const token = async (db, id) => (await db.query('select * from map_tokens where id = $1', [id])).rows[0];
 const secret = async (db, id) => (await db.query('select * from map_token_secrets where token_id = $1', [id])).rows[0];
 const fight = async (db) => (await db.query("select * from encounter_fights where id = 'f1'")).rows[0];
@@ -75,7 +74,7 @@ const publicHp = (row) => [row.hp_current, row.hp_max];
 test('enemy vitals: encounter_fights is the only authority for linked monsters', async () => {
   const db = await setup();
   try {
-    await as(db, GM);
+    await actAs(db, GM);
     const hit = await commit(db, { hpCurrent: 30 }, { hpCurrent: 20 });
     assert.equal(hit.applied, true);
     assert.equal((await goblin(db)).hpCurrent, 20);
@@ -95,10 +94,10 @@ test('enemy vitals: encounter_fights is the only authority for linked monsters',
     assert.equal((await goblin(db)).hpCurrent, 20, 'a stale full fight save keeps HP');
 
     // A player cannot write the fight; a mark on a visible piece reaches it.
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     await assert.rejects(commit(db, null, { hpCurrent: 1 }), /unavailable|permission/i);
     await db.query("select set_token_conditions($1, '{prone,dead}')", [LINKED]);
-    await as(db, GM);
+    await actAs(db, GM);
     assert.equal((await goblin(db)).hpCurrent, 0);
     assert.deepEqual((await token(db, LINKED)).conditions, ['prone', 'dead']);
     assert.equal((await fight(db)).fight.combatants.find((c) => c.id === 'p1').hpCurrent, 12);
@@ -109,13 +108,13 @@ test('hidden HP never reach a table, a row or an event a player can read', async
   const db = await setup();
   try {
     // Monster in a fight, bar off: the public row has no HP; the GM reads the fight.
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     assert.deepEqual(publicHp(await token(db, HIDDEN)), [null, null]);
     assert.deepEqual(publicHp(await token(db, LINKED)), [30, 30], 'bar on: fight values, stale 99 ignored');
     assert.equal(await secret(db, LEGACY_HIDDEN), undefined, 'the private source is invisible to players');
     assert.equal((await db.query('select count(*)::int as n from map_token_secrets')).rows[0].n, 0);
     assert.equal((await db.query("select count(*)::int as n from encounter_fights")).rows[0].n, 0);
-    await as(db, GM);
+    await actAs(db, GM);
     assert.equal((await goblin(db)).hpCurrent, 30);
 
     // HP change while hidden: the public row (= the realtime payload, old and
@@ -155,7 +154,7 @@ test('hidden HP never reach a table, a row or an event a player can read', async
     assert.equal((await goblin(db)).hpCurrent, 11);
 
     // A player cannot write HP anywhere.
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     await db.exec(`update map_tokens set hp_current = 99, show_hp = true where id = '${HIDDEN}'`);
     await db.exec(`update map_token_secrets set hp_current = 99 where token_id = '${LEGACY_HIDDEN}'`);
     await assert.rejects(db.exec(`insert into map_token_secrets (token_id, hp_current) values ('${LINKED}', 99)`), /row-level security/i);
@@ -163,7 +162,7 @@ test('hidden HP never reach a table, a row or an event a player can read', async
       ('00000000-0000-4000-8000-0000000000f1', '${SCENE}', 50, 50, true)`);
     assert.deepEqual(publicHp(await token(db, '00000000-0000-4000-8000-0000000000f1')), [null, null],
       'a new piece has no HP until the GM sets its private value');
-    await as(db, GM);
+    await actAs(db, GM);
     assert.equal((await secret(db, LEGACY_HIDDEN)).hp_current, 3);
     assert.equal((await goblin(db)).hpCurrent, 11);
     assert.deepEqual(publicHp(await token(db, HIDDEN)), [null, null], 'the player could not turn the bar on (RLS)');
@@ -177,12 +176,12 @@ test('hidden HP never reach a table, a row or an event a player can read', async
 
     // A fight whose id matches a piece but is owned by someone other than the
     // campaign GM controls nothing on that piece.
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     await db.query(
       "insert into encounter_fights (id, instance_id, owner, name, fight) values ('gone', 'inst', $1, 'X', $2)",
       [PLAYER, JSON.stringify({ combatants: [{ id: 'm9', type: 'monster', hpCurrent: 1, hpMax: 1, activeConditions: ['prone'] }] })],
     );
-    await as(db, GM);
+    await actAs(db, GM);
     assert.deepEqual(publicHp(await token(db, ORPHAN)), [7, 10]);
     assert.deepEqual((await token(db, ORPHAN)).conditions, []);
   } finally { await db.close(); }
@@ -199,7 +198,7 @@ test('creature reminders: builder, linked pieces and player marks share the comb
     const both = [...bane, { key: 'custom', text: 'Hexed' }];
 
     // Encounter builder -> every linked piece, with hit points left alone.
-    await as(db, GM);
+    await actAs(db, GM);
     assert.equal((await commit(db, { hpCurrent: 30 }, { activeEffects: bane })).applied, true);
     assert.deepEqual((await goblin(db)).activeEffects, bane);
     assert.equal((await goblin(db)).hpCurrent, 30);
@@ -207,10 +206,10 @@ test('creature reminders: builder, linked pieces and player marks share the comb
     assert.deepEqual((await token(db, HIDDEN)).effects, bane, 'a piece with its bar off still shows reminders');
 
     // A player's mark on the piece -> the combatant, then back to both pieces.
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     await db.query('select set_token_effects($1, $2)', [LINKED, JSON.stringify(both)]);
     assert.deepEqual((await token(db, HIDDEN)).effects, both);
-    await as(db, GM);
+    await actAs(db, GM);
     assert.deepEqual((await goblin(db)).activeEffects, both);
 
     // A value written straight onto a linked piece's row is discarded.
@@ -223,10 +222,10 @@ test('creature reminders: builder, linked pieces and player marks share the comb
     assert.deepEqual((await token(db, HIDDEN)).effects, bane);
 
     // A standalone piece: its own row is the list.
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     await db.query('select set_token_effects($1, $2)', [LEGACY_SHOWN, JSON.stringify(both)]);
     assert.deepEqual((await token(db, LEGACY_SHOWN)).effects, both);
-    await as(db, GM);
+    await actAs(db, GM);
     assert.deepEqual((await goblin(db)).activeEffects, bane, 'and it touches no fight');
   } finally { await db.close(); }
 });

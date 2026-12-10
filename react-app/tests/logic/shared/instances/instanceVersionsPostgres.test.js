@@ -1,11 +1,11 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from '../cloud/supabaseStubs.js';
+import { readSupabaseScript } from '../cloud/supabaseScripts.js';
 
-// The sync engine against a real Postgres built from the real migrations
-// (02_sections.sql + 18_section_versions.sql). A small PostgREST stand-in turns
+// The sync engine against a real Postgres built from the real scripts
+// (02_tool_saves.sql + routines/05_tool_saves.sql). A small PostgREST stand-in turns
 // the client's query builder into SQL, so version checks, the increment
 // trigger and unique ids are the database's own. Two devices are two
 // localStorage contents sharing that database.
@@ -13,12 +13,11 @@ import { SUPABASE_STUBS } from '../cloud/supabaseStubs.js';
 // The database is built before the browser shims below: PGlite picks its
 // runtime from the globals it finds.
 const USER = '00000000-0000-0000-0000-0000000000b2';
-const DIR = new URL('../../../../supabase/', import.meta.url);
 
 const db = new PGlite();
 await db.exec(SUPABASE_STUBS);
-for (const file of ['01_schema.sql', '02_sections.sql', '18_section_versions.sql', 'routines/05_tool_saves.sql']) {
-  await db.exec(await readFile(new URL(file, DIR), 'utf8'));
+for (const file of ['01_accounts.sql', '02_tool_saves.sql', 'routines/05_tool_saves.sql']) {
+  await db.exec(await readSupabaseScript(file));
 }
 await db.exec(`insert into auth.users (id) values ('${USER}')`);
 

@@ -6,7 +6,7 @@ import { fetchRow } from '../../instances/instanceCloud.js';
 import { getSection, sanitizeInstanceId } from '../../instances/sectionRegistry.js';
 
 // Cloud side of the hexcrawl. Three stores, split by how often each is written
-// (see supabase/10_hexcrawl.sql): the clock is one row per campaign, the log is
+// (see supabase/07_hexcrawl.sql): the clock is one row per campaign, the log is
 // append-only, and every hex is its own row so a click is an upsert and not a
 // read-modify-write of the whole map.
 //
@@ -247,7 +247,7 @@ export async function readHexcrawlBoard(boardId) {
   return { id: row.id, name: row.name || id, state, tables, version: Number(row.version) };
 }
 
-// The board's data revision (supabase/18_section_versions.sql): it changes
+// The board's data revision (supabase/02_tool_saves.sql): it changes
 // exactly when its data does, so an open map rereads the board only then.
 export async function readHexcrawlBoardVersion(boardId) {
   const id = sanitizeInstanceId(boardId);

@@ -6,11 +6,11 @@ Encounter/fight/token snapshots are display caches.
 
 ## Deploy
 
-1. Run `13_character_vitals.sql` in the project's Supabase SQL Editor, after the
-   existing `01_schema.sql` and `04_characters_realtime.sql` (which keeps `characters`
-   out of Realtime), then `routines/02_characters.sql`, which holds the rules
-   below. Both are safe to run again and retain every character's existing
-   values.
+1. Run `04_characters.sql` (the sheet and its revisions) and `08_realtime.sql`
+   (which keeps `characters` out of Realtime) in the project's Supabase SQL
+   Editor, in the setup order of `CLOUD_SETUP.md`, then
+   `routines/02_characters.sql`, which holds the rules below. All are safe to
+   run again and retain every character's existing values.
 2. Deploy the matching frontend build.
 3. Open a character in two encounters, an embedded sheet and `/campaign-sheet`.
    Apply damage from both users, then return to Builder and relaunch/resume an
@@ -20,7 +20,7 @@ Encounter/fight/token snapshots are display caches.
 
 Health controls submit an intent (damage, heal, set HP, rest, etc.). The client
 computes an absolute vitals patch from what it already follows: the character
-digest (`16_character_digests.sql`: vitals, `row_revision`, `hpBasis`) and a
+digest (`character_digests`: vitals, `row_revision`, `hpBasis`) and a
 base max HP derived for that `hpBasis` (the sheet derives its own; the battle
 map and the builder use `useCharacterDigests().baseMax`). Nothing is read first.
 `commit_character_vitals(p_id, p_digest_revision, p_hp_basis, p_patch)` locks
@@ -42,9 +42,10 @@ and the user repeats it if it still makes sense. An RPC error or a
 timeout (8 s, `HEALTH_COMMAND_TIMEOUT_MS`) is not retried; the tab's followers
 of that character run their light recovery (`CHARACTER_RECHECK_EVENT`). A
 request that timed out may still commit later; its digest then arrives like any
-other change. No operation ledger or history is stored: rerunning this
-migration drops the former `character_vital_operations` table and both former
-RPC signatures. The RPC uses caller RLS and fails when the caller cannot update
+other change. No operation ledger or history is stored (on a project set up
+with earlier scripts, `maintenance/upgrade_earlier_database.sql` drops the
+former `character_vital_operations` table and both former RPC signatures). The
+RPC uses caller RLS and fails when the caller cannot update
 the character.
 
 Rare legacy path (`healthCommandRoute` names why): a caller with no digest yet,
@@ -75,7 +76,7 @@ synchronization remain local.
 one, in `protect_character_vitals`, when `name` or `data` outside the vitals and
 the runtime-only keys changes (an item, a note, a resource, a level). Health
 commands, no-ops, campaign moves and a save that only re-adds a runtime-only key
-leave it alone. `17_character_sheet_revisions.sql` projects it to
+leave it alone. `routines/02_characters.sql` projects it to
 `character_sheet_revisions` (one row per character, no sheet content, RLS as the
 digests, Realtime with DELETE), which is what an open sheet follows
 (`useCharacterSheetRevision`): nobody subscribes to `characters`, which is not in

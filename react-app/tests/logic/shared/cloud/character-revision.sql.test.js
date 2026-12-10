@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from './supabaseStubs.js';
-import { runSupabaseScripts } from './supabaseScripts.js';
+import { actAs, one, runSupabaseScripts } from './supabaseScripts.js';
 
 // Open sheets decide whether to download a character again by comparing
 // `row_revision` (useCloudCharacterRow). That only works if every write path
@@ -35,8 +35,6 @@ async function schema() {
   return db;
 }
 
-const as = async (db, uid) => db.exec(`reset role; set test.uid = '${uid}'; set role authenticated;`);
-const one = async (db, sql, params) => (await db.query(sql, params)).rows[0];
 const row = (db) => one(db, "select * from public.characters where id = 'pc'");
 const revision = async (db) => Number((await row(db)).row_revision);
 const digestRevision = async (db) => Number((await one(db, "select row_revision from public.character_digests where character_id = 'pc'")).row_revision);
@@ -48,7 +46,7 @@ const commit = async (db, patch) => (await one(db, 'select public.commit_charact
 test('every write path that changes a character advances row_revision exactly once', async () => {
   const db = await schema();
   try {
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     let expected = await revision(db);
     const advanced = async (label) => {
       expected += 1;
@@ -84,7 +82,7 @@ test('every write path that changes a character advances row_revision exactly on
     assert.equal(result.digestRevision, expected, 'the command answers with that digest revision');
 
     // A GM editing someone else's sheet (updateForeignCharacter).
-    await as(db, GM);
+    await actAs(db, GM);
     await db.query("update public.characters set data = data || '{\"notes\":\"gm note\"}' where id = 'pc'");
     await advanced('a GM edit advances the revision');
 
@@ -98,7 +96,7 @@ test('every write path that changes a character advances row_revision exactly on
 test('writes that change nothing keep the revision, and a client cannot set it', async () => {
   const db = await schema();
   try {
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     const start = await row(db);
 
     // An unchanged autosave (same data, a fresh client timestamp).

@@ -3,7 +3,7 @@ import { SHEET_CONFLICT } from '../../../../src/shared/cloud/api/cloudCharacters
 import { CHARACTER_SHEET_SAVED_EVENT } from '../../../../src/shared/cloud/sync/characterEvents.js';
 
 // The builder's cloud saves against a server that behaves like the database
-// (13_character_vitals.sql): an existing row is updated only at the expected
+// (routines/02_characters.sql): an existing row is updated only at the expected
 // sheet_revision; vitals and runtime-only keys never move that revision.
 
 const VITALS = ['currentHP', 'tempHP', 'maxHPBonus', 'deathSaves', 'activeConditions'];

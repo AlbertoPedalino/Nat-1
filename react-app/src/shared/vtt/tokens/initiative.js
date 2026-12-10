@@ -1,4 +1,4 @@
-// Initiative on the battle map (20_scene_turns.sql; its rules in routines/01_fights.sql).
+// Initiative on the battle map (06_battle_map.sql; its rules in routines/01_fights.sql).
 //
 // The turn is the fight's: `currentTurn` and `round` inside its
 // encounter_fights row. A scene shows one fight (`map_scene_turns`), and the

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { SUPABASE_STUBS } from './supabaseStubs.js';
-import { runSupabaseScripts } from './supabaseScripts.js';
+import { actAs, one, runSupabaseScripts } from './supabaseScripts.js';
 
 
 const GM = '00000000-0000-4000-8000-000000000001';
@@ -29,9 +29,7 @@ async function schema() {
   return db;
 }
 
-const as = async (db, uid) => db.exec(`reset role; set test.uid = '${uid}'; set role authenticated;`);
 const asAdmin = async (db) => db.exec('reset role;');
-const one = async (db, sql, params) => (await db.query(sql, params)).rows[0];
 
 test('campaign_live_scenes follows is_live with one change per switch, and only members read it', async () => {
   const db = await schema();
@@ -47,14 +45,14 @@ test('campaign_live_scenes follows is_live with one change per switch, and only 
     const live = async () => (await one(db, `select scene_id from public.campaign_live_scenes where campaign_id = '${CAMPAIGN}'`))?.scene_id ?? null;
     const changes = async () => (await db.query('select scene_id from live_changes')).rows.map((row) => row.scene_id);
 
-    await as(db, GM);
+    await actAs(db, GM);
     await db.query('select public.set_live_scene($1)', [SCENE_A]);
     await asAdmin(db);
     assert.equal(await live(), SCENE_A);
     await db.exec('delete from live_changes');
 
     // Switching clears A and marks B in two statements; followers see one step.
-    await as(db, GM);
+    await actAs(db, GM);
     await db.query('select public.set_live_scene($1)', [SCENE_B]);
     await asAdmin(db);
     assert.equal(await live(), SCENE_B);
@@ -62,27 +60,27 @@ test('campaign_live_scenes follows is_live with one change per switch, and only 
 
     // Scene edits that do not touch is_live change nothing here.
     await db.exec('delete from live_changes');
-    await as(db, GM);
+    await actAs(db, GM);
     await db.query(`update public.map_scenes set name = 'Renamed', fog = '{"cols":1}' where id = $1`, [SCENE_B]);
     await asAdmin(db);
     assert.deepEqual(await changes(), []);
 
     // Members read it; outsiders do not; nobody writes it by hand.
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     assert.equal((await db.query('select scene_id from public.campaign_live_scenes')).rows[0].scene_id, SCENE_B);
     await assert.rejects(db.query(`insert into public.campaign_live_scenes (campaign_id, scene_id) values ('${CAMPAIGN}', null)`));
     await db.query(`update public.campaign_live_scenes set scene_id = null where campaign_id = '${CAMPAIGN}'`);
-    await as(db, OUTSIDER);
+    await actAs(db, OUTSIDER);
     assert.equal((await db.query('select * from public.campaign_live_scenes')).rows.length, 0);
     await asAdmin(db);
     assert.equal(await live(), SCENE_B, 'a player update is silently refused by RLS');
 
     // Ending the session and deleting the live scene both clear it.
-    await as(db, GM);
+    await actAs(db, GM);
     await db.query('select public.clear_live_scene($1)', [CAMPAIGN]);
     await asAdmin(db);
     assert.equal(await live(), null);
-    await as(db, GM);
+    await actAs(db, GM);
     await db.query('select public.set_live_scene($1)', [SCENE_A]);
     await db.query('delete from public.map_scenes where id = $1', [SCENE_A]);
     await asAdmin(db);
@@ -153,11 +151,11 @@ test('character_digests changes only when the roster, vitals or max-HP inputs ch
     assert.equal((await digest()).digest.portraitPath, 'art/aria.webp');
 
     // Readers: owner, campaign members and GM; not outsiders. Writers: nobody.
-    await as(db, GM);
+    await actAs(db, GM);
     assert.equal((await db.query('select * from public.character_digests')).rows.length, 1);
-    await as(db, OUTSIDER);
+    await actAs(db, OUTSIDER);
     assert.equal((await db.query('select * from public.character_digests')).rows.length, 0);
-    await as(db, PLAYER);
+    await actAs(db, PLAYER);
     assert.equal((await db.query('select * from public.character_digests')).rows.length, 1);
     await assert.rejects(db.query(
       "insert into public.character_digests (character_id, digest) values ('forged', '{}')",
