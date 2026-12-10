@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { colorForName } from '../../../../src/shared/ui/swatches.js';
 import { customCreature, encounterLineSummary, isCustomCreature } from '../../../../src/shared/bestiary/customCreature.js';
 import {
-  changeEncounterMonsterCount, getMonsterTokenUrls, hydrateEncounterItems, monsterKey, serializeEncounterItem,
+  changeEncounterMonsterCount, hydrateEncounterItems, monsterKey, monsterTokenUrl, serializeEncounterItem,
 } from '../../../../src/shared/bestiary/monsterUtils.js';
 import { buildCombat, combatantCreature, restoreFight, snapshotFight } from '../../../../src/shared/encounter/combat.js';
 import { combatantToToken, monsterPreviewToken } from '../../../../src/shared/vtt/tokens/encounterImport.js';
@@ -19,7 +19,7 @@ test('a typed-in creature carries its numbers and colour', () => {
   assert.equal(customCreature({ name: '  ' }), null);
   assert.equal(customCreature({ name: 'Ooze', ac: 500 }).custom.ac, 99);
   assert.equal(customCreature({ name: 'Ooze' }).custom.color, colorForName('Ooze'), 'no colour picked: the one its name gets');
-  assert.deepEqual(getMonsterTokenUrls(guard), [], 'no art, not even the fallback');
+  assert.equal(monsterTokenUrl(guard), null, 'no art, never another creature\'s');
   assert.notEqual(monsterKey(guard), monsterKey(customCreature({ ...GUARD, hpMax: 20 })), 'other numbers, another line');
 });
 
@@ -40,7 +40,7 @@ test('a typed-in creature survives the card: saved, read back, launched', () => 
   const combat = buildCombat([read], [], 'card', () => 0.5);
   assert.equal(combat.combatants.length, 2);
   const [first] = combat.combatants;
-  assert.deepEqual([first.hpMax, first.ac, first.initMod, first.color, first.monsterData], [9, 12, -1, '#4f8fd6', null]);
+  assert.deepEqual([first.hpMax, first.ac, first.initMod, first.custom.color, first.monsterData], [9, 12, -1, '#4f8fd6', null]);
   const restored = restoreFight({ fight: snapshotFight(combat) }, []).combatants[0];
   assert.deepEqual(combatantCreature(restored), guard, 'the fight keeps what it is');
 });
@@ -55,4 +55,13 @@ test('a typed-in creature is a coloured token on the map', () => {
   assert.deepEqual([preview.image_url, preview.color, preview.hp_current], [null, '#4f8fd6', 9]);
   // A combatant typed in before creatures kept their record: no art either.
   assert.equal(combatantToToken({ name: 'Old guard', type: 'monster', hpMax: 5 }).image_url, null);
+});
+
+// One rule for art everywhere (user decision 2026-12-10): a bestiary creature
+// by its book has its token, anything else is drawn by its initials.
+test('a creature without a known book has no art either', () => {
+  assert.match(monsterTokenUrl({ name: 'Goblin', source: 'XMM' }), /bestiary\/tokens\/XMM\/Goblin\.webp$/);
+  assert.equal(monsterTokenUrl({ name: 'Goblin' }), null);
+  assert.equal(monsterTokenUrl(null), null);
+  assert.equal(combatantToToken({ name: 'Goblin', type: 'monster', monsterRef: { name: 'Goblin' } }).image_url, null);
 });

@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material';
 import { VTT_COLORS, vttAlpha } from '../../../shared/vtt/colors.js';
 import MapObjectGlyph from '../objects/MapObjectGlyph.jsx';
-import { initials } from '../../../shared/ui/textCase.js';
+import { tokenInitials } from '../../../shared/ui/textCase.js';
 import {
   initialsSx,
   classIconSx,
@@ -110,7 +110,7 @@ export default function TokenArt({
           <ClassIcon size="50%" />
         </Box>
       ) : (
-        <Typography sx={initialsSx}>{initials(name)}</Typography>
+        <Typography sx={initialsSx}>{tokenInitials(name)}</Typography>
       )}
     </Box>
   );

@@ -4,6 +4,8 @@ import { Plus, Minus } from 'lucide-react';
 import { FONT_SIZES } from '../../ui/fonts.js';
 import { TEXT_STYLES } from '../../ui/textStyles.js';
 import { stepButtonSx } from '../../ui/pressable.js';
+import { wholeNumberText } from '../../numbers.js';
+import { selectFieldText } from '../../ui/interactive.js';
 
 // Visual presets for the call sites (sheet HP block vs encounter combatant card).
 // Add a key here for a new look instead of leaking inner `sx` through props —
@@ -66,11 +68,8 @@ export default function HpStepper({
       <TextField
         size="small"
         value={amount}
-        onChange={(event) => {
-          const v = event.target.value;
-          if (v === '' || /^\d*$/.test(v)) onAmount(v);
-        }}
-        onFocus={(event) => event.target.select()}
+        onChange={(event) => onAmount(wholeNumberText(event.target.value))}
+        onFocus={selectFieldText}
         slotProps={{ htmlInput: { inputMode: 'numeric', 'aria-label': 'Step amount', style: { textAlign: 'center' } } }}
         sx={{ width: amountWidth, flex: '0 0 auto', '& input': amountInputSx }}
       />

@@ -31,12 +31,6 @@ export function normalizeCoinAmount(value) {
   return Number.isFinite(amount) ? Math.max(0, amount) : 0;
 }
 
-export function sanitizeCoinInput(value) {
-  return String(value ?? '')
-    .replace(/\D/g, '')
-    .replace(/^0+(?=\d)/, '');
-}
-
 // Custom currency entries (banknotes, gems, tokens, pine cones...) live next to
 // the standard coins under `currency.custom`. Their weight is identical to a
 // coin (XPHB: 50 units = 1 lb), so no per-entry weight is stored.

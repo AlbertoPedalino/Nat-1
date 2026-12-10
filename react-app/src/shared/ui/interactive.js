@@ -112,3 +112,9 @@ export const DRAG_SOURCE_SX = Object.freeze({
   WebkitTouchCallout: 'none',
   userSelect: 'none',
 });
+
+// A figure about to be replaced (hit points, a step, an XP change) is selected
+// whole when its field takes focus, so typing overwrites it: `onFocus`.
+export function selectFieldText(event) {
+  event.target.select?.();
+}

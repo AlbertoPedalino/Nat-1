@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Grid, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Grid, Stack, Tab, Tabs, Typography } from '@mui/material';
 import BuilderPanel from '../layout/BuilderPanel.jsx';
 import { STANDARD_ARRAY } from '../constants.js';
 import { pointBuySpent } from '../progression/calculations.js';
@@ -15,6 +15,7 @@ import BuilderBox from '../layout/BuilderBox.jsx';
 import { tileSx } from '../../../shared/ui/interactive.js';
 import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
 import LabeledSlider from '../../../shared/ui/LabeledSlider.jsx';
+import SpinField from '../../../shared/ui/SpinField.jsx';
 
 function scoreMod(value) {
   if (value == null) return '-';
@@ -108,11 +109,10 @@ export default function ScoresStep({ state, dispatch }) {
                     </Stack>
                   ) : null}
                   {character.scoreMethod === 'manual' ? (
-                    <TextField
+                    <SpinField
                       fullWidth
-                      type="number"
                       value={scores[stat] ?? ''}
-                      onChange={(event) => dispatch({ type: 'score/set', bucket, stat, value: Number(event.target.value) || 1 })}
+                      onChange={(typed) => dispatch({ type: 'score/set', bucket, stat, value: Number(typed) || 1 })}
                       sx={{ mt: 1.5 }}
                       slotProps={{ htmlInput: { min: 1, max: 30 } }}
                     />

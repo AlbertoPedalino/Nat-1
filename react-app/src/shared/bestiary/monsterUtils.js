@@ -1,4 +1,4 @@
-import { FALLBACK_MONSTER_TOKEN, GAME_IMAGE_BASE } from '../content/gameData.js';
+import { GAME_IMAGE_BASE } from '../content/gameData.js';
 import { crKey, crXP } from './challengeRating.js';
 import { clampInt, numberOr, positiveOr } from '../numbers.js';
 import { makeId } from '../ids.js';
@@ -138,19 +138,18 @@ export function findMonster(monsters, ref, { strictSource = false } = {}) {
     && ((!strictSource && !ref.source) || monster.source === ref.source)) || null;
 }
 
-export function getMonsterTokenUrls(monster) {
-  // A creature typed in by hand has no art: it is its colour and its initial.
-  if (isCustomCreature(monster)) return [];
-  if (!monster?.name || !monster?.source) return [FALLBACK_MONSTER_TOKEN];
+// A bestiary creature's token art, or null: without its book there is no
+// address, and a creature typed in by hand has none. Wherever art is missing
+// (none, or it fails to load) the creature is shown by its initials — never
+// another creature's picture.
+export function monsterTokenUrl(monster) {
+  if (isCustomCreature(monster) || !monster?.name || !monster?.source) return null;
   const encodedName = encodeURIComponent(String(monster.name).replace(/[’]/g, "'"));
-  return [
-    `${GAME_IMAGE_BASE}bestiary/tokens/${monster.source}/${encodedName}.webp`,
-    FALLBACK_MONSTER_TOKEN,
-  ];
+  return `${GAME_IMAGE_BASE}bestiary/tokens/${monster.source}/${encodedName}.webp`;
 }
 
 // The creature a token art address above names ({ name, source }), or null:
-// the way back from getMonsterTokenUrls, for a piece that kept only its art.
+// the way back from monsterTokenUrl, for a piece that kept only its art.
 const TOKEN_ART = /\/bestiary\/tokens\/([^/]+)\/([^/?#]+)\.webp(?:[?#].*)?$/i;
 
 export function monsterRefFromTokenUrl(url) {

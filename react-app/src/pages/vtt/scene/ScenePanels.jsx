@@ -1,4 +1,4 @@
-import { Box, Button, Stack, TextField } from '@mui/material';
+import { Box, Button, Stack } from '@mui/material';
 import {
   Cloud,
   Eye,
@@ -13,6 +13,7 @@ import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 import Caption from '../../../shared/ui/Caption.jsx';
 import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
 import { goldToggleSx } from '../../../shared/ui/actionButton.js';
+import SpinField from '../../../shared/ui/SpinField.jsx';
 
 // The scene's settings, split by the question they answer. Each one is a panel
 // behind its own icon on the rail rather than a strip across the top: the map is
@@ -74,12 +75,10 @@ export function FogPanel({ scene, busy, paintMode, brushSize, onEnableFog, onPai
           { value: 'hide', icon: EyeOff, ariaLabel: 'Cover with fog' },
         ]}
       />
-      <TextField
+      <SpinField
         label="Brush (cells)"
-        size="small"
-        type="number"
         value={brushSize}
-        onChange={(event) => onBrushSizeChange(Number(event.target.value))}
+        onChange={(typed) => onBrushSizeChange(Number(typed))}
         slotProps={{ htmlInput: { min: 1 / Math.max(1, scene.fog.scale || 1), step: 'any' } }}
       />
       <Stack direction="row" spacing={1}>

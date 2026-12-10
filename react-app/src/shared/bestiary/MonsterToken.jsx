@@ -1,43 +1,30 @@
 import { useState } from 'react';
 import { Avatar } from '@mui/material';
-import { getMonsterTokenUrls } from './monsterUtils.js';
+import { monsterTokenUrl } from './monsterUtils.js';
 import { isCustomCreature } from './customCreature.js';
-import { initials } from '../ui/textCase.js';
+import { tokenInitials } from '../ui/textCase.js';
 import { UI_COLORS, uiAlpha, OPACITY } from '../ui/colors.js';
 import { SURFACES, tintedSurfaceSx } from '../ui/surfaces.js';
 import { FONT_SIZES } from '../ui/fonts.js';
 import { TEXT_STYLES } from '../ui/textStyles.js';
 
-// A creature's token: its bestiary art, else the fallback art. When no picture
-// comes at all, a sheet of paper (SURFACES.paper) with its initial, as every
-// missing picture of the app, never an empty disc. A creature typed in by hand
-// has no art: its initials on its own colour, as its piece on the battle map.
-export default function MonsterToken({ monster, size = 32, fallbackText = '?' }) {
-  const urls = getMonsterTokenUrls(monster);
-  const [index, setIndex] = useState(0);
-  const [missing, setMissing] = useState(false);
-  if (isCustomCreature(monster)) {
-    return (
-      <Avatar data-piece-preview sx={[sizeSx(size), CUSTOM_SX, { bgcolor: monster.custom.color }]}>
-        {initials(monster.name) || fallbackText}
-      </Avatar>
-    );
-  }
+// A creature's token: its bestiary art (monsterTokenUrl). Without art — none,
+// it fails to load, or a creature typed in by hand — its initials, as its piece
+// on the battle map: on its own colour when it has one, else on a sheet of
+// paper (SURFACES.paper) as every missing picture of the app.
+export default function MonsterToken({ monster, size = 32 }) {
+  const url = monsterTokenUrl(monster);
+  const [failedUrl, setFailedUrl] = useState(null);
+  const color = isCustomCreature(monster) ? monster.custom.color : null;
+  const showArt = Boolean(url) && failedUrl !== url;
   return (
     <Avatar
       data-piece-preview
-      src={missing ? undefined : urls[index]}
-      slotProps={{
-        img: {
-          onError: () => {
-            if (index >= urls.length - 1) setMissing(true);
-            else setIndex(index + 1);
-          },
-        },
-      }}
-      sx={[sizeSx(size), missing ? MISSING_SX : ART_SX]}
+      src={showArt ? url : undefined}
+      slotProps={{ img: { onError: () => setFailedUrl(url) } }}
+      sx={[sizeSx(size), showArt ? ART_SX : color ? { ...CUSTOM_SX, bgcolor: color } : MISSING_SX]}
     >
-      {fallbackText}
+      {tokenInitials(monster?.name)}
     </Avatar>
   );
 }
@@ -50,7 +37,7 @@ const sizeSx = (size) => ({
 
 // Lettered as a piece's initials on the battle map.
 const CUSTOM_SX = {
-  ...TEXT_STYLES.title,
+  ...TEXT_STYLES.figure,
   color: UI_COLORS.accentHighlight,
   border: `1px solid ${uiAlpha(UI_COLORS.black, OPACITY.line)}`,
 };

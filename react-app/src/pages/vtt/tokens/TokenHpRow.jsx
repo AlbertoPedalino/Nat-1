@@ -1,10 +1,11 @@
-import { Box, Stack, TextField, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import { VTT_COLORS } from '../../../shared/vtt/colors.js';
 import HpStepper from '../../../shared/character/combat/HpStepper.jsx';
 import { signed } from '../../../shared/ui/numberFormat.js';
 import { STEP_TARGETS } from './useTokenMenuState.js';
 import { battleMapCompactFieldSx } from '../map/battleMapSurface.js';
 import { FONT_SIZES, FONT_WEIGHTS, LINE_HEIGHTS } from '../../../shared/ui/fonts.js';
+import SpinField from '../../../shared/ui/SpinField.jsx';
 
 // The piece menu's `HP / Max / Temp` row and its one "+ 5 -" stepper. `fields`
 // is the menu's state (useTokenMenuState); `withVitals` is set for the GM, whose
@@ -19,12 +20,10 @@ export default function TokenHpRow({ fields, withVitals, onClose }) {
 
   return (
     <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-      <TextField
+      <SpinField
         label="HP"
-        size="small"
-        type="number"
         value={hpCurrent}
-        onChange={(event) => changeHpCurrent(event.target.value)}
+        onChange={changeHpCurrent}
         onFocus={() => setStepTarget('hp')}
         onBlur={() => save({})}
         onKeyDown={(event) => {
@@ -35,12 +34,10 @@ export default function TokenHpRow({ fields, withVitals, onClose }) {
       />
       <Typography sx={slashSx}>/</Typography>
       <Box sx={maxSlotSx}>
-        <TextField
+        <SpinField
           label="Max"
-          size="small"
-          type="number"
           value={hpMax}
-          onChange={(event) => changeHpMax(event.target.value)}
+          onChange={changeHpMax}
           onFocus={() => setStepTarget('max')}
           onBlur={() => (withVitals ? flushVitals() : save({}))}
           onKeyDown={(event) => {
@@ -63,12 +60,10 @@ export default function TokenHpRow({ fields, withVitals, onClose }) {
       </Box>
       {withVitals ? (
         <>
-        <TextField
+        <SpinField
           label="Temp"
-          size="small"
-          type="number"
           value={tempHp}
-          onChange={(event) => changeTempHp(event.target.value)}
+          onChange={changeTempHp}
           onFocus={() => setStepTarget('temp')}
           onBlur={flushVitals}
           onKeyDown={(event) => {

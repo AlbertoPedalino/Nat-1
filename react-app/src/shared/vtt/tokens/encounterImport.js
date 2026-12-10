@@ -5,7 +5,7 @@
 // lives here, pure, because the mapping is where the judgement calls are.
 
 import {
-  findMonster, getMonsterTokenUrls, monsterRefFromTokenUrl,
+  findMonster, monsterRefFromTokenUrl, monsterTokenUrl,
 } from '../../bestiary/monsterUtils.js';
 import { makeSourceRef } from './encounterSync.js';
 import { isMapObject } from '../map/mapObjects.js';
@@ -48,10 +48,9 @@ export function combatantToToken(combatant, { layer = 'tokens', instanceId, figh
   // A snapshotted combatant keeps `monsterRef` — the name and source — even
   // when the stat block itself was not re-linked. Art only needs those two, so
   // the picture survives an import made without the bestiary loaded; only the
-  // size falls back to one square. A creature typed in by hand has no art (and
-  // no bestiary fallback either): it is a token of its own colour.
-  const creature = combatantCreature(combatant);
-  const [artwork] = creature ? getMonsterTokenUrls(creature) : [];
+  // size falls back to one square. Without art (typed in by hand, or a
+  // creature whose book is unknown) it is a token of its own colour.
+  const artwork = monsterTokenUrl(combatantCreature(combatant));
   return {
     layer,
     label: combatantLabel(combatant),

@@ -1,4 +1,4 @@
-import { Grid, Stack, TextField } from '@mui/material';
+import { Grid, Stack } from '@mui/material';
 import BuilderPanel from '../layout/BuilderPanel.jsx';
 import { getProficiencyBonus } from '../../../shared/character/progression/proficiency.js';
 import { computeMaxHp, hitDieFaces } from '../../../shared/character/combat/hp.js';
@@ -8,6 +8,7 @@ import { ENTITY_COLORS } from '../../../shared/ui/entityColors.js';
 import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
 import SelectField from '../../../shared/ui/SelectField.jsx';
+import SpinField, { SPIN_FIELD_SX } from '../../../shared/ui/SpinField.jsx';
 
 export default function LevelPanel({ character, dispatch }) {
   const tab = character.activeClassTab || 0;
@@ -72,14 +73,12 @@ export default function LevelPanel({ character, dispatch }) {
           <Grid size={{ xs: 12 }}>
             <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
               {rollLevels.map((level) => (
-                <TextField
+                <SpinField
                   key={level}
-                  size="small"
-                  type="number"
                   label={isExtra ? `${extraClass?.name || 'MC'} Lv ${level}` : `Lv ${level}`}
                   value={character.hpManualRolls[rollKeyFor(level)] || ''}
-                  sx={{ width: 92 }}
-                  onChange={(event) => dispatch({ type: 'hp/roll', key: rollKeyFor(level), value: Number(event.target.value) || 0 })}
+                  sx={SPIN_FIELD_SX}
+                  onChange={(typed) => dispatch({ type: 'hp/roll', key: rollKeyFor(level), value: Number(typed) || 0 })}
                   slotProps={{ htmlInput: { min: 1, max: faces || 12 } }}
                 />
               ))}

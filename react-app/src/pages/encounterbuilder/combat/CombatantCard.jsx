@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Avatar, Box, Button, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Avatar, Box, Button, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import { ExternalLink } from 'lucide-react';
 import HpStepper from '../../../shared/character/combat/HpStepper.jsx';
 import { campaignSheetUrl } from '../../../shared/character/profile/characterRoutes.js';
@@ -27,6 +27,8 @@ import CornerCloseButton from '../../../shared/ui/CornerCloseButton.jsx';
 import DisclosureButton from '../../../shared/ui/DisclosureButton.jsx';
 import CollapsibleBody from '../../../shared/ui/CollapsibleBody.jsx';
 import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
+import SpinField from '../../../shared/ui/SpinField.jsx';
+import { selectFieldText } from '../../../shared/ui/interactive.js';
 
 export default function CombatantCard({ combatant, active }) {
   const dispatch = useEncounterDispatch();
@@ -77,18 +79,17 @@ export default function CombatantCard({ combatant, active }) {
       <Box sx={rowSx}>
         {/* Identity cluster: initiative + token + name + AC */}
         <Box sx={identityClusterSx}>
-          <TextField
-            size="small"
+          <SpinField
             label="Init"
-            type="number"
             value={combatant.initiative}
-            onChange={(event) => dispatch({ type: 'setInitiative', id: combatant.id, value: event.target.value })}
+            onChange={(typed) => dispatch({ type: 'setInitiative', id: combatant.id, value: typed })}
             sx={{ width: 62, flex: '0 0 auto' }}
           />
           <Stack direction="row" spacing={1} sx={{ minWidth: 0, alignItems: 'center', flex: 1 }}>
             {creature ? (
-              <Box onClick={openDetails} sx={{ cursor: 'pointer' }}>
-                <MonsterToken monster={creature} size={34} fallbackText={combatant.name?.[0]} />
+              // A stat block to open only for a bestiary creature.
+              <Box onClick={combatant.monsterData ? openDetails : undefined} sx={{ cursor: combatant.monsterData ? 'pointer' : 'default' }}>
+                <MonsterToken monster={creature} size={34} />
               </Box>
             ) : (
               <PortraitBadge
@@ -270,13 +271,11 @@ export default function CombatantCard({ combatant, active }) {
 
 function HpField({ label, value, onChange }) {
   return (
-    <TextField
-      size="small"
+    <SpinField
       label={label}
-      type="number"
       value={value}
-      onChange={(event) => onChange(event.target.value)}
-      onFocus={selectInputText}
+      onChange={onChange}
+      onFocus={selectFieldText}
       sx={hpFieldSx}
     />
   );
@@ -307,9 +306,3 @@ function DeathSaves({ combatant }) {
     />
   );
 }
-
-
-function selectInputText(event) {
-  event.target.select();
-}
-

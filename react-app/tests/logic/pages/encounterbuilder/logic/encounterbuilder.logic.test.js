@@ -934,11 +934,11 @@ test('saving empties the composer; a library launch leaves it alone', () => {
   assert.equal(state.library.length, 1);
 });
 
-// A reinforcement from the bestiary joins the fight and the encounter's card,
-// as a creature placed on the battle map does; the fight carries the card it
-// changed, so it is not taken for one launched before. One typed by hand
-// joins the fight only.
-test('a reinforcement joins the fight and its card, and leaves both; a hand-typed one the fight only', async () => {
+// A reinforcement — from the bestiary or typed in by hand — joins the fight
+// and the encounter's card, as a creature placed on the battle map does; the
+// fight carries the card it changed, so it is not taken for one launched
+// before.
+test('a reinforcement joins the fight and its card, and leaves both, typed in by hand as well', async () => {
   const goblin = { name: 'Goblin', source: 'MM', cr: '1/4', dex: 14, hp: { average: 7 }, ac: [15] };
   const hobgoblin = { name: 'Hobgoblin', source: 'MM', cr: '1/2', dex: 12, hp: { average: 11 }, ac: [18] };
   let state = encounterReducer(createInitialState(), { type: 'addMonster', monster: goblin });
@@ -966,7 +966,7 @@ test('a reinforcement joins the fight and its card, and leaves both; a hand-type
   const manual = encounterReducer(state, { type: 'addMonsterCombatant', monster: guardCreature });
   assert.equal(monstersIn(manual.combat), 3);
   const guard = manual.combat.combatants.find((c) => c.name === 'Guard');
-  assert.deepEqual([guard.hpMax, guard.ac, guard.initMod, guard.color], [9, 12, 1, '#4f8fd6']);
+  assert.deepEqual([guard.hpMax, guard.ac, guard.initMod, guard.custom.color], [9, 12, 1, '#4f8fd6']);
   assert.deepEqual(manual.library[0].encounter.map((item) => [item.name, item.qty]), [['Goblin', 1], ['Hobgoblin', 1], ['Guard', 1]]);
   assert.deepEqual(manual.library[0].encounter[2].custom, guardCreature.custom);
   assert.equal(manual.library[0].totalXp, 150);

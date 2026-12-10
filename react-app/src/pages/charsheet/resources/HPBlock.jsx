@@ -19,6 +19,7 @@ import { PANEL_TONES } from '../../../shared/ui/entityColors.js';
 import CardSection from '../../../shared/ui/CardSection.jsx';
 import { INK_SOLID } from '../../../shared/ui/shadows.js';
 import { textTone } from '../../../shared/ui/pressable.js';
+import { selectFieldText } from '../../../shared/ui/interactive.js';
 
 // When the panel fills its row (embedded sheet) the content follows the panel:
 // 90% of it, never below the desktop column's 260px nor above 680px, never
@@ -114,7 +115,7 @@ export default function HPBlock({
       size="small"
       value={editVal}
       onChange={(e) => setEditVal(e.target.value)}
-      onFocus={(e) => e.target.select()}
+      onFocus={selectFieldText}
       onBlur={commitEdit}
       onKeyDown={onEditKey}
       slotProps={{ htmlInput: { inputMode: 'numeric', style: { textAlign: 'center', padding: '1px 3px' } } }}

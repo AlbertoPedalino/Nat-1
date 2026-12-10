@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Box, TextField, Tooltip, Typography } from '@mui/material';
-import { CUSTOM_CURRENCY_TONE, normalizeCoinAmount, sanitizeCoinInput } from './currency.js';
+import { CUSTOM_CURRENCY_TONE, normalizeCoinAmount } from './currency.js';
 import IconColorPicker from '../../ui/IconColorPicker.jsx';
 import { UI_COLORS, uiAlpha, OPACITY } from '../../ui/colors.js';
 import { currencyVariant } from './currencyVariants.js';
@@ -10,6 +10,7 @@ import CountStepper from '../../ui/CountStepper.jsx';
 import CornerCloseButton from '../../ui/CornerCloseButton.jsx';
 import { INK_EDGE, INK_SOLID } from '../../ui/shadows.js';
 import { HOVER_GROW_SX } from '../../ui/pressable.js';
+import { wholeNumberText } from '../../numbers.js';
 
 export function CurrencyCoinBox({
   coin,
@@ -52,13 +53,13 @@ export function CurrencyCoinBox({
   };
 
   const handleChange = (event) => {
-    const nextDraft = sanitizeCoinInput(event.target.value);
+    const nextDraft = wholeNumberText(event.target.value);
     setDraft(nextDraft);
     commit(nextDraft);
   };
 
   const handleStepChange = (event) => {
-    setStepDraft(sanitizeCoinInput(event.target.value));
+    setStepDraft(wholeNumberText(event.target.value));
   };
 
   const handleBlur = () => {

@@ -40,6 +40,12 @@ export function clampInt(value, min, max, fallback = min) {
   return Number.isFinite(n) ? clamp(n, min, max) : fallback;
 }
 
+// A whole amount as it is being typed (coins, an XP change, a step of hit
+// points): digits only, no leading zeros, '' while empty.
+export function wholeNumberText(value) {
+  return String(value ?? '').replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+}
+
 // A number typed by hand ('2,5' and '2.5' alike), or null for an empty or
 // unreadable field.
 export function typedNumber(raw) {

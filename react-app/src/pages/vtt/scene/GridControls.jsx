@@ -1,13 +1,13 @@
-import { Stack, TextField } from '@mui/material';
+import { Stack } from '@mui/material';
 import { Grid3x3, Hexagon } from 'lucide-react';
 import ColorField from '../../../shared/ui/ColorField.jsx';
 import { DEFAULT_GRID } from '../../../shared/vtt/scene/scene.js';
-import { numberSx } from './panelStyles.js';
 import SectionTitle from '../../../shared/ui/SectionTitle.jsx';
 import ToggleRow from '../../../shared/ui/ToggleRow.jsx';
 import { gridCellWord, gridShape } from '../../../shared/vtt/map/hexGeometry.js';
 import { capitalize } from '../../../shared/ui/textCase.js';
 import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
+import SpinField, { SPIN_FIELD_SX } from '../../../shared/ui/SpinField.jsx';
 
 // The scene panel's Grid section: shape, calibration over the picture, how the
 // lines look, and whether scenery snaps to the cells.
@@ -41,29 +41,23 @@ export function GridControls({ grid, onGridChange }) {
 
       <SectionTitle hint="The cell size almost never matches the image, so all three numbers are editable: set Cell to the width of one square on the picture, then nudge the offsets until the lines sit on it.">Alignment</SectionTitle>
       <Stack direction="row" spacing={0.75}>
-        <TextField
+        <SpinField
           label="Cell"
-          size="small"
-          type="number"
           value={grid.size}
-          onChange={(event) => setGrid({ size: Number(event.target.value) })}
-          sx={numberSx}
+          onChange={(typed) => setGrid({ size: Number(typed) })}
+          sx={SPIN_FIELD_SX}
         />
-        <TextField
+        <SpinField
           label="Offset X"
-          size="small"
-          type="number"
           value={grid.offsetX}
-          onChange={(event) => setGrid({ offsetX: Number(event.target.value) })}
-          sx={numberSx}
+          onChange={(typed) => setGrid({ offsetX: Number(typed) })}
+          sx={SPIN_FIELD_SX}
         />
-        <TextField
+        <SpinField
           label="Offset Y"
-          size="small"
-          type="number"
           value={grid.offsetY}
-          onChange={(event) => setGrid({ offsetY: Number(event.target.value) })}
-          sx={numberSx}
+          onChange={(typed) => setGrid({ offsetY: Number(typed) })}
+          sx={SPIN_FIELD_SX}
         />
       </Stack>
 
@@ -79,14 +73,12 @@ export function GridControls({ grid, onGridChange }) {
           label="Grid colour"
           size={34}
         />
-        <TextField
+        <SpinField
           label="Line"
-          size="small"
-          type="number"
           value={grid.lineWidth ?? DEFAULT_GRID.lineWidth}
-          onChange={(event) => setGrid({ lineWidth: Number(event.target.value) })}
+          onChange={(typed) => setGrid({ lineWidth: Number(typed) })}
           slotProps={{ htmlInput: { min: 0.5, max: 6, step: 0.5 } }}
-          sx={numberSx}
+          sx={SPIN_FIELD_SX}
         />
         <ToggleRow
           label="Show"

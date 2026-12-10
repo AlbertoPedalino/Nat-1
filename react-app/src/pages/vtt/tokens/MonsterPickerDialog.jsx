@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Stack, TextField } from '@mui/material';
+import { Stack } from '@mui/material';
 import { useMonsterDb } from '../../../shared/bestiary/useMonsterDb.js';
 import MonsterBrowser from '../../../shared/bestiary/MonsterBrowser.jsx';
 import { monsterFilterDefaults } from '../../../shared/bestiary/filters.js';
@@ -10,6 +10,7 @@ import GmLayerSwitch from './GmLayerSwitch.jsx';
 import { placementLayer, previewToken } from '../../../shared/vtt/tokens/placement.js';
 import Caption from '../../../shared/ui/Caption.jsx';
 import { DoneButton } from '../../../shared/ui/SheetDialog.jsx';
+import SpinField from '../../../shared/ui/SpinField.jsx';
 
 
 // The encounter builder's own bestiary panel, in a dialog. Same filters, same
@@ -52,12 +53,10 @@ export default function MonsterPickerDialog({
         {/* Placement options above the list: they apply to whichever creature
             you then pick, and hunting for them afterwards is worse. */}
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-          <TextField
-            size="small"
-            type="number"
+          <SpinField
             label="How many"
             value={count}
-            onChange={(event) => setCount(Number(event.target.value))}
+            onChange={(typed) => setCount(Number(typed))}
             sx={{ width: 110 }}
           />
           <GmLayerSwitch checked={hidden} onChange={setHidden} />

@@ -18,6 +18,7 @@ import { mapIconButtonSx } from '../map/battleMapSurface.js';
 import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 import { centerInScroller } from '../../../shared/ui/scrollReveal.js';
 import BusyDie from '../../../shared/ui/BusyDie.jsx';
+import { tokenInitials } from '../../../shared/ui/textCase.js';
 
 // The turn order over the battle map. What it lists is decided by the caller:
 // the pieces the viewer can see (players, projector) or the whole shown fight
@@ -98,7 +99,7 @@ export default function InitiativeStrip({
               >
                 {entry.imageUrl
                   ? <Box component="img" src={entry.imageUrl} alt="" sx={avatarImageSx} />
-                  : initial(entry.name)}
+                  : tokenInitials(entry.name, 1)}
               </Box>
               <Typography component="span" sx={[nameSx, !entry.active && compactNameSx]}>{entry.name}</Typography>
               {controls && entry.hiddenFromPlayers ? (
@@ -172,10 +173,6 @@ function FightMenu({ anchor, choices, selectedKey = null, onChoose, onClose }) {
       ) : null}
     </MapMenu>
   );
-}
-
-function initial(name) {
-  return String(name || '?').trim().charAt(0).toUpperCase() || '?';
 }
 
 function entryTitle(entry, gmView) {

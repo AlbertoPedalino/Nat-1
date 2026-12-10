@@ -531,9 +531,10 @@ test('seeded random numbers come only from shared/seededRandom.js', () => {
   assert.deepEqual(sourceFilesMatching(/0x6d2b79f5|0x811c9dc5/, { allow: ['shared/seededRandom.js'] }), []);
 });
 
-// Word capitalizing and initials go through textCase.js, in any spelling.
+// Word capitalizing and initials go through textCase.js, in any spelling (a
+// token without a picture: tokenInitials).
 test('capitalizing in any spelling goes through shared/ui/textCase.js', () => {
-  assert.deepEqual(sourceLinesMatching(/\[0\]\??\.toUpperCase\(\)\s*\+|\b\w\/g, \(\w+\) => \w+\.toUpperCase\(\)|function (toTitleCase|initials)\(/, {
+  assert.deepEqual(sourceLinesMatching(/\w\[0\]\??\.toUpperCase\(\)|\.charAt\(0\)\.toUpperCase\(\)|\b\w\/g, \(\w+\) => \w+\.toUpperCase\(\)|function (toTitleCase|initials|initial)\(/, {
     allow: ['shared/ui/textCase.js'],
   }), []);
 });
@@ -1103,9 +1104,16 @@ test('every filter takes several choices at once', () => {
 // and its label, filled for a screen's own action (`main`), outlined
 // otherwise. A number typed by hand is a NumberField (comma or point, the
 // decimal keypad, its unit after it): the range filters, a weight, a price.
-test('an add button is an AddButton and a typed number a NumberField', () => {
+// A number stepped through (a count, a score, hit points, a grid offset) is a
+// SpinField: no screen builds its own number input.
+test('an add button is an AddButton and a typed number a NumberField or a SpinField', () => {
   assert.deepEqual(sourceLinesMatching(/startIcon=\{<Plus/, { allow: ['shared/ui/AddButton.jsx'] }), []);
   assert.deepEqual(sourceLinesMatching(/inputMode: 'decimal'/, { allow: ['shared/ui/NumberField.jsx'] }), []);
+  assert.deepEqual(sourceLinesMatching(/type="number"|type: 'number'/, { allow: ['shared/ui/SpinField.jsx'] }), []);
+  // A whole amount being typed is filtered by wholeNumberText (numbers.js), and
+  // a figure about to be overwritten is selected by selectFieldText.
+  assert.deepEqual(sourceLinesMatching(/replace\(\/\\D\/g/, { allow: ['shared/numbers.js'] }), []);
+  assert.deepEqual(sourceLinesMatching(/onFocus=\{\([^)]*\) => [^}]*\.select\(\)/), []);
 });
 
 // Every list of items (the sheet's Add Item and Inventory, the builder's Add

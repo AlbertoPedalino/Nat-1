@@ -1,4 +1,4 @@
-import { Box, Button, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Stack, Typography } from '@mui/material';
 import { Check, Handshake, X } from 'lucide-react';
 import SheetDialog, { DialogSection, ResetButton } from '../../../shared/ui/SheetDialog.jsx';
 import {
@@ -22,6 +22,7 @@ import Caption from '../../../shared/ui/Caption.jsx';
 import { SURFACES, calloutSx, meterTrackSx, tintedSurfaceSx } from '../../../shared/ui/surfaces.js';
 import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 import SelectorGroup from '../../../shared/gmboard/ui/SelectorGroup.jsx';
+import SpinField from '../../../shared/ui/SpinField.jsx';
 
 const ACTION_UI = Object.freeze([
   { id: 'passed', Icon: Check, color: 'success' },
@@ -77,16 +78,14 @@ function NegotiationDialogView({ open, onClose, state, dispatch }) {
           />
         </DialogSection>
 
-        <TextField
+        <SpinField
           label="Threshold / DC"
-          type="number"
           value={negotiation.threshold ?? ''}
-          onChange={(event) => dispatch({ type: 'setNegotiationThreshold', value: event.target.value })}
+          onChange={(typed) => dispatch({ type: 'setNegotiationThreshold', value: typed })}
           placeholder="Set the threshold"
-          size="small"
           fullWidth
           helperText="The roll is made separately; record its outcome using the buttons below."
-          slotProps={{ htmlInput: { min: MIN_THRESHOLD, max: MAX_THRESHOLD, inputMode: 'numeric' } }}
+          slotProps={{ htmlInput: { min: MIN_THRESHOLD, max: MAX_THRESHOLD } }}
         />
 
         <Box sx={meterGridSx}>

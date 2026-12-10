@@ -2,6 +2,7 @@ import { Box } from '@mui/material';
 import { OPACITY, UI_COLORS, uiMix } from './colors.js';
 import { PARTICLE_GLYPHS, particleLayout } from './momentParticles.js';
 import { GONE_WHEN_REDUCED } from './motion.js';
+import { capitalize } from './textCase.js';
 
 // A roll's moment's particles round its bubble (momentParticles.js): its
 // glyphs laid out for the throw (`seed`), moving in their mode and drawn in
@@ -151,7 +152,7 @@ export default function MomentParticles({
   }
 
   const { ms, easing, frames } = MODES[mode];
-  const name = `gbParticle${mode[0].toUpperCase()}${mode.slice(1)}`;
+  const name = `gbParticle${capitalize(mode)}`;
   return (
     <Box aria-hidden sx={{ ...layerSx, [`@keyframes ${name}`]: frames }}>
       {layout.map(({ x, y, delay: wait, dx, dy, turn }, index) => {

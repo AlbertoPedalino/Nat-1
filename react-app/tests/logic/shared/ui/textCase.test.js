@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { capitalize, titleCase } from '../../../../src/shared/ui/textCase.js';
+import { capitalize, titleCase, tokenInitials } from '../../../../src/shared/ui/textCase.js';
 
 test('capitalize raises the first letter and keeps the rest', () => {
   assert.equal(capitalize('beast'), 'Beast');
@@ -15,4 +15,12 @@ test('titleCase capitalizes every word; underscores are spaces, apostrophes are 
   assert.equal(titleCase('animal_handling'), 'Animal Handling');
   assert.equal(titleCase('very rare'), 'Very Rare');
   assert.equal(titleCase('d20 test'), 'D20 Test');
+});
+
+// A token without a picture (map piece, initiative strip, creature) never shows an empty disc.
+test('a token without a picture shows its initials, or a question mark', () => {
+  assert.equal(tokenInitials('Goblin Boss'), 'GB');
+  assert.equal(tokenInitials('Goblin Boss', 1), 'G');
+  assert.equal(tokenInitials('  '), '?');
+  assert.equal(tokenInitials(null), '?');
 });

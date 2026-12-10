@@ -6,6 +6,8 @@ import { UI_COLORS } from '../../ui/colors.js';
 import { FONT_SIZES } from '../../ui/fonts.js';
 import { TEXT_STYLES } from '../../ui/textStyles.js';
 import { stepButtonSx } from '../../ui/pressable.js';
+import { wholeNumberText } from '../../numbers.js';
+import { selectFieldText } from '../../ui/interactive.js';
 
 // Styling for the two known call sites. Add a key here to introduce a new look
 // instead of leaking `sx` for the inner input/fieldset through props.
@@ -58,8 +60,8 @@ export default function XpDeltaControl({ currentXp, onApply, variant = 'default'
         type="text"
         value={delta}
         placeholder="± XP"
-        onFocus={(event) => event.currentTarget.select()}
-        onChange={(event) => setDelta(event.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''))}
+        onFocus={selectFieldText}
+        onChange={(event) => setDelta(wholeNumberText(event.target.value))}
         onKeyDown={(event) => { if (event.key === 'Enter') apply(1); }}
         sx={{ flex: 1, '& input': { textAlign: 'center', ...inputSx } }}
         slotProps={{ input: { inputMode: 'numeric', sx: fieldSx } }}

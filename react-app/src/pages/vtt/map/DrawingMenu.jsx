@@ -22,6 +22,7 @@ import { useDebouncedPatch } from '../../../shared/ui/useDebouncedPatch.js';
 import ToggleRow from '../../../shared/ui/ToggleRow.jsx';
 import LabeledSlider from '../../../shared/ui/LabeledSlider.jsx';
 import { CONTROL_LABEL_SX } from '../../../shared/ui/controlLabel.js';
+import SpinField from '../../../shared/ui/SpinField.jsx';
 
 // Right-click (or a long press) on a mark: the same idea as a piece's menu.
 // Its label, who sees it, its colour, its size, its thickness, and taking it
@@ -218,14 +219,12 @@ export default function DrawingMenu({
 
       {area ? (
         <Stack direction="row" spacing={0.5}>
-          <TextField
+          <SpinField
             label={sizeLabel}
-            size="small"
-            type="number"
             value={sizeFeet}
-            onChange={(event) => {
-              setSizeFeet(event.target.value);
-              const patch = sizePatch(event.target.value, breadthFeet);
+            onChange={(typed) => {
+              setSizeFeet(typed);
+              const patch = sizePatch(typed, breadthFeet);
               if (patch) {
                 preview(patch);
                 saveSoon(patch);
@@ -236,14 +235,12 @@ export default function DrawingMenu({
             sx={{ ...battleMapCompactFieldSx, flex: 1 }}
           />
           {area.shape === 'line' ? (
-            <TextField
+            <SpinField
               label="Width (ft)"
-              size="small"
-              type="number"
               value={breadthFeet}
-              onChange={(event) => {
-                setBreadthFeet(event.target.value);
-                const patch = sizePatch(sizeFeet, event.target.value);
+              onChange={(typed) => {
+                setBreadthFeet(typed);
+                const patch = sizePatch(sizeFeet, typed);
                 if (patch) {
                   preview(patch);
                   saveSoon(patch);

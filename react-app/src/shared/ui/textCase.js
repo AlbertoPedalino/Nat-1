@@ -21,3 +21,9 @@ export function initials(value, count = 2) {
   return String(value ?? '').split(/\s+/).filter(Boolean).slice(0, count)
     .map((word) => word[0].toUpperCase()).join('');
 }
+
+// What a token without a picture shows: the initials of its name, a '?' when
+// it has none — never an empty disc.
+export function tokenInitials(value, count = 2) {
+  return initials(value, count) || '?';
+}

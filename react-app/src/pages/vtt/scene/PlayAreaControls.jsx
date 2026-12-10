@@ -1,12 +1,7 @@
-import {
-  Button,
-  Stack,
-  TextField,
-  Tooltip,
-} from '@mui/material';
-import { numberSx } from './panelStyles.js';
+import { Button, Stack, Tooltip } from '@mui/material';
 import { gridCellWord } from '../../../shared/vtt/map/hexGeometry.js';
 import Caption from '../../../shared/ui/Caption.jsx';
+import SpinField, { SPIN_FIELD_SX } from '../../../shared/ui/SpinField.jsx';
 
 // The scene panel's Play area section: the part of the scene the players
 // receive; outside it is staging.
@@ -26,14 +21,12 @@ export function PlayAreaControls({ scene, busy, onPlayAreaChange, onFitPlayArea 
         <>
           <Stack direction="row" spacing={0.75}>
             {['x', 'y', 'w', 'h'].map((key) => (
-              <TextField
+              <SpinField
                 key={key}
                 label={key.toUpperCase()}
-                size="small"
-                type="number"
                 value={scene.playArea[key]}
-                onChange={(event) => onPlayAreaChange({ ...scene.playArea, [key]: Number(event.target.value) })}
-                sx={numberSx}
+                onChange={(typed) => onPlayAreaChange({ ...scene.playArea, [key]: Number(typed) })}
+                sx={SPIN_FIELD_SX}
               />
             ))}
           </Stack>

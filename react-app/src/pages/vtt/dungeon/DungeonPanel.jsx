@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, Button, Stack, TextField, Typography, useTheme } from '@mui/material';
+import { Box, Button, Stack, Typography, useTheme } from '@mui/material';
 import { Users } from 'lucide-react';
 import { DUNGEON_POPULATION_OPTIONS, TIER_OPTIONS } from '../../../shared/gmboard/boardOptions.js';
 import { MAX_ROOM_COUNT, MIN_ROOM_COUNT, isValidRoomCount } from '../../../shared/dungeon/dungeon.js';
@@ -20,6 +20,7 @@ import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 import BusyDie from '../../../shared/ui/BusyDie.jsx';
 import { INK_EDGE } from '../../../shared/ui/shadows.js';
 import ClearButton from '../../../shared/ui/ClearButton.jsx';
+import SpinField, { SPIN_FIELD_SX } from '../../../shared/ui/SpinField.jsx';
 
 // The dungeon this map is being played as.
 //
@@ -45,15 +46,13 @@ export default function DungeonPanel({
   return (
     <Stack spacing={1}>
       <Stack direction="row" spacing={0.75}>
-        <TextField
+        <SpinField
           label="Rooms"
-          size="small"
-          type="number"
           value={rooms}
           disabled={busy}
-          onChange={(event) => setRooms(event.target.value)}
+          onChange={setRooms}
           slotProps={{ htmlInput: { min: MIN_ROOM_COUNT, max: MAX_ROOM_COUNT } }}
-          sx={{ width: 90 }}
+          sx={SPIN_FIELD_SX}
         />
         <SelectField
           label="How busy"

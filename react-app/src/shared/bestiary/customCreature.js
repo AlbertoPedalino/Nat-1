@@ -26,7 +26,7 @@ export function isCustomCreature(monster) {
 // second "Bandit" with more hit points is a line of its own.
 export function customCreatureKey(monster) {
   const { hpMax, ac, initMod, color } = monster.custom;
-  return `${monster.name}__custom:${hpMax}:${ac}:${initMod}:${color || ''}`;
+  return `${monster.name}__custom:${hpMax}:${ac}:${initMod}:${color}`;
 }
 
 // How an encounter's line reads under its name: a bestiary creature by its

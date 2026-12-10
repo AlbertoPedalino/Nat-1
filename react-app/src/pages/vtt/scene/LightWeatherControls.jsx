@@ -1,15 +1,9 @@
 import { useState } from 'react';
-import {
-  Button,
-  Popover,
-  Stack,
-  TextField,
-} from '@mui/material';
+import { Button, Popover, Stack } from '@mui/material';
 import { ChevronDown, Cloud } from 'lucide-react';
 import { VTT_COLORS, vttAlpha } from '../../../shared/vtt/colors.js';
 import { atmosphereFor } from '../../../shared/vtt/scene/atmosphere.js';
 import { IMAGE_FILTER_PRESETS, imageFilterFor } from '../../../shared/vtt/scene/imageFilters.js';
-import { numberSx } from './panelStyles.js';
 import SectionTitle from '../../../shared/ui/SectionTitle.jsx';
 import { AtmospherePicker, atmospherePresetsByType } from './AtmospherePicker.jsx';
 import { ATMOSPHERE_ICONS } from '../../../shared/ui/gameIcons.js';
@@ -19,6 +13,7 @@ import Caption from '../../../shared/ui/Caption.jsx';
 import SelectField from '../../../shared/ui/SelectField.jsx';
 import LabeledSlider from '../../../shared/ui/LabeledSlider.jsx';
 import { MAP_PAPER_SX } from '../../../shared/ui/mapPaper.js';
+import SpinField, { SPIN_FIELD_SX } from '../../../shared/ui/SpinField.jsx';
 
 // The scene panel's Light & weather section: the light filter and the
 // atmosphere of the picture on show. Both belong to a picture, so without one
@@ -169,14 +164,12 @@ function ImageAtmosphereSection({ scene, onAtmosphereChange }) {
         <Stack spacing={0.5}>
           <SectionTitle hint="Direction is measured clockwise; movement changes how quickly the atmospheric field crosses the view.">Wind</SectionTitle>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <TextField
-              size="small"
+            <SpinField
               label="Direction"
-              type="number"
               value={atmosphere.direction}
-              onChange={(event) => setAtmosphere({ direction: Number(event.target.value) })}
+              onChange={(typed) => setAtmosphere({ direction: Number(typed) })}
               slotProps={{ htmlInput: { min: 0, max: 359, step: 1 } }}
-              sx={numberSx}
+              sx={SPIN_FIELD_SX}
             />
             <SelectField
               label="Movement"

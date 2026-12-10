@@ -3,7 +3,7 @@ import { classIcon } from '../../../shared/character/profile/classIcon.js';
 import { VTT_COLORS, vttAlpha } from '../../../shared/vtt/colors.js';
 import { suppressGestureSelection } from '../../../shared/vtt/map/gestureSelection.js';
 import { FONT_SIZES, FONT_WEIGHTS } from '../../../shared/ui/fonts.js';
-import { initials } from '../../../shared/ui/textCase.js';
+import { tokenInitials } from '../../../shared/ui/textCase.js';
 import { TEXT_STYLES } from '../../../shared/ui/textStyles.js';
 import { OPACITY } from '../../../shared/ui/colors.js';
 import { CONTROL_HEIGHTS } from '../../../shared/ui/controlHeights.js';
@@ -148,7 +148,6 @@ export default function PiecePreview({ token, size = 36, count = 1 }) {
     imageUrl && token?.color && (token?.imageFile || token?.imagePath),
   );
   const ClassIcon = isCharacter ? classIcon(token?.className) : null;
-  const labelInitials = initials(label);
 
   return (
     <Box
@@ -173,7 +172,7 @@ export default function PiecePreview({ token, size = 36, count = 1 }) {
         </Box>
       ) : null}
       {!imageUrl && !ClassIcon ? (
-        <Typography component="span" sx={initialsSx}>{labelInitials || '?'}</Typography>
+        <Typography component="span" sx={initialsSx}>{tokenInitials(label)}</Typography>
       ) : null}
       {count > 1 ? <Box sx={countSx}>×{count}</Box> : null}
     </Box>

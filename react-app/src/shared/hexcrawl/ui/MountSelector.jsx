@@ -1,8 +1,9 @@
-import { Box, TextField, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { MAX_MOUNT_SPEED, MIN_MOUNT_SPEED, MOUNT_OPTIONS, normalizeMountSpeed } from '../../gmboard/boardOptions.js';
 import SelectorGroup from '../../gmboard/ui/SelectorGroup.jsx';
 import { FONT_SIZES, LINE_HEIGHTS } from '../../ui/fonts.js';
 import { GAME_ICONS } from '../../ui/gameIcons.js';
+import SpinField, { SPIN_FIELD_SX } from '../../ui/SpinField.jsx';
 
 // What the party is travelling on, as a multiplier on its speed.
 //
@@ -33,15 +34,13 @@ export default function MountSelector({
           dense={dense}
           disabled={disabled}
         />
-        <TextField
+        <SpinField
           label="Speed ×"
-          size="small"
-          type="number"
           value={speed}
           disabled={disabled}
-          onChange={(event) => onChange(normalizeMountSpeed(event.target.value))}
+          onChange={(typed) => onChange(normalizeMountSpeed(typed))}
           slotProps={{ htmlInput: { min: MIN_MOUNT_SPEED, max: MAX_MOUNT_SPEED, step: 0.25 } }}
-          sx={numberSx}
+          sx={SPIN_FIELD_SX}
         />
       </Box>
       <Typography sx={hintSx}>{effect}</Typography>
@@ -71,7 +70,5 @@ const rowSx = {
   flexWrap: 'wrap',
   gap: 0.75,
 };
-
-const numberSx = { width: 92, flexShrink: 0 };
 
 const hintSx = { fontSize: FONT_SIZES.sm, color: 'text.secondary', lineHeight: LINE_HEIGHTS.normal, mt: 0.75 };

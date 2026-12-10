@@ -1,4 +1,4 @@
-import { TextField } from '@mui/material';
+import SpinField from '../ui/SpinField.jsx';
 
 const FIELDS = [
   { key: 'hpMax', label: 'HP', width: 86 },
@@ -12,13 +12,11 @@ const FIELDS = [
 // changed, as a patch. The caller lays them out.
 export default function CombatStatFields({ value, onChange }) {
   return FIELDS.map(({ key, label, width }) => (
-    <TextField
+    <SpinField
       key={key}
-      size="small"
       label={label}
-      type="number"
       value={value?.[key] ?? ''}
-      onChange={(event) => onChange({ [key]: event.target.value })}
+      onChange={(typed) => onChange({ [key]: typed })}
       sx={{ width }}
     />
   ));

@@ -1,4 +1,4 @@
-import { Button, Stack, TextField } from '@mui/material';
+import { Button, Stack } from '@mui/material';
 import {
   Circle,
   Ruler,
@@ -10,6 +10,7 @@ import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 import Caption from '../../../shared/ui/Caption.jsx';
 import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
 import { goldToggleSx } from '../../../shared/ui/actionButton.js';
+import SpinField from '../../../shared/ui/SpinField.jsx';
 
 // The 5e templates, the way Roll20 offers them: pick a shape, then drag from
 // the origin. The number is the same for all of them — how far it reaches —
@@ -58,23 +59,19 @@ export function MeasurePanel({
       />
 
       {miles ? (
-        <TextField
+        <SpinField
           label={`Miles per ${cellWord}`}
-          size="small"
-          type="number"
           value={milesPerCell}
           disabled={!onMilesPerCellChange}
           helperText={`The ruler answers in miles, and says how many ${cellPlural} that was.`}
-          onChange={(event) => onMilesPerCellChange?.(Number(event.target.value))}
+          onChange={(typed) => onMilesPerCellChange?.(Number(typed))}
           slotProps={{ htmlInput: { min: 0.1, step: 0.5 } }}
         />
       ) : (
-        <TextField
+        <SpinField
           label={`Feet per ${cellWord}`}
-          size="small"
-          type="number"
           value={feetPerCell}
-          onChange={(event) => onFeetPerCellChange(Number(event.target.value))}
+          onChange={(typed) => onFeetPerCellChange(Number(typed))}
         />
       )}
 

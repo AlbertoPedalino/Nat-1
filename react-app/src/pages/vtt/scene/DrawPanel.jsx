@@ -19,6 +19,7 @@ import Caption from '../../../shared/ui/Caption.jsx';
 import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
 import { goldToggleSx } from '../../../shared/ui/actionButton.js';
 import TipIconButton from '../../../shared/ui/TipIconButton.jsx';
+import SpinField from '../../../shared/ui/SpinField.jsx';
 
 // Shared by both audiences: drawing and notes are everyone's. The laser is its
 // own tool — it leaves nothing behind, so it does not belong beside the ones
@@ -64,12 +65,10 @@ export function DrawPanel({
           label="Ink colour"
           size={34}
         />
-        <TextField
+        <SpinField
           label="Size"
-          size="small"
-          type="number"
           value={drawWidth}
-          onChange={(event) => onDrawWidthChange(Number(event.target.value))}
+          onChange={(typed) => onDrawWidthChange(Number(typed))}
           sx={{ flex: 1 }}
         />
         <TipIconButton title="Undo your last mark" size="small" onClick={onUndoDrawing} disabled={busy || !canUndo}>
@@ -130,23 +129,19 @@ export function AreaOptions({ options, feetPerCell, gridShape, onChange, onFeetP
       />
 
       <Stack direction="row" spacing={1}>
-        <TextField
+        <SpinField
           label={`Feet per ${cellWord}`}
-          size="small"
-          type="number"
           value={feetPerCell}
           disabled={!onFeetPerCellChange}
-          onChange={(event) => onFeetPerCellChange?.(Number(event.target.value))}
+          onChange={(typed) => onFeetPerCellChange?.(Number(typed))}
           slotProps={{ htmlInput: { min: 0, step: 5 } }}
           sx={{ flex: 1 }}
         />
         {options.shape === 'line' ? (
-          <TextField
+          <SpinField
             label="Width (ft)"
-            size="small"
-            type="number"
             value={options.breadthFt}
-            onChange={(event) => onChange?.({ breadthFt: feetField(event.target.value) })}
+            onChange={(typed) => onChange?.({ breadthFt: feetField(typed) })}
             slotProps={{ htmlInput: { min: 0, step: 5 } }}
             sx={{ flex: 1 }}
           />

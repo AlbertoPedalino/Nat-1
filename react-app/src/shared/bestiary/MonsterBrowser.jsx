@@ -116,7 +116,7 @@ export default memo(function MonsterBrowser({
             onClick={() => onSelect?.(monster)}
             onKeyDown={(event) => { if (event.key === 'Enter') onSelect?.(monster); }}
             sx={onPointerDragStart ? DRAG_SOURCE_SX : null}
-            leading={<MonsterToken monster={monster} size={30} fallbackText={monster.name?.[0]} />}
+            leading={<MonsterToken monster={monster} size={30} />}
             title={monster.name}
             subtitle={`${getType(monster.type)} · ${monster.source}`}
             meta={`CR ${crKey(monster.cr)} · ${formatNumber(crXP(monster.cr))} XP`}

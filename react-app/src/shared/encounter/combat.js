@@ -83,20 +83,21 @@ function createLabeler(existing = []) {
 }
 
 // What a fight takes from a creature: a bestiary one's stat block, or the
-// numbers and colour a creature typed in by hand carries (customCreature.js).
+// numbers a creature typed in by hand carries, with its record (`custom`: its
+// colour is read from there, customCreature.js).
 export function creatureFields(monster) {
   if (isCustomCreature(monster)) {
-    const { hpMax, ac, initMod, color } = monster.custom;
-    return { name: monster.name, hpMax, ac, initMod, color, custom: monster.custom };
+    const { hpMax, ac, initMod } = monster.custom;
+    return { name: monster.name, hpMax, ac, initMod, custom: monster.custom };
   }
   return { monster, hpMax: getHP(monster.hp), ac: getAC(monster.ac), initMod: abilityModifier(monster.dex) };
 }
 
 // A creature in a fight (creatureFields) at full hit points, with its
 // letter-and-shape label from `assignLabel`. A typed-in one keeps its record
-// (`custom`) and its token colour.
+// (`custom`).
 function makeMonsterCombatant({
-  id, monster = null, name = monster?.name, hpMax, ac, initMod, tempHP = 0, color = null, custom = null, initiative, assignLabel,
+  id, monster = null, name = monster?.name, hpMax, ac, initMod, tempHP = 0, custom = null, initiative, assignLabel,
 }) {
   return {
     id,
@@ -114,7 +115,7 @@ function makeMonsterCombatant({
     deathSaves: { success: 0, fail: 0 },
     isDead: false,
     monsterData: monster,
-    ...(custom ? { custom, color } : {}),
+    ...(custom ? { custom } : {}),
     ...assignLabel(name),
   };
 }

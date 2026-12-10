@@ -40,7 +40,7 @@ export function StatBlockHeader({ monster, onClose }) {
   return (
     <>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0, pr: onClose ? 4 : 0 }}>
-        <MonsterToken monster={monster} size={58} fallbackText={monster.name?.[0]} />
+        <MonsterToken monster={monster} size={58} />
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="h2" component="div" noWrap>
             {url ? <Link href={url} target="_blank" rel="noopener" color="inherit" underline="hover">{monster.name}</Link> : monster.name}
