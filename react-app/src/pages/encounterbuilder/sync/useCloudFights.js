@@ -149,7 +149,7 @@ export function useCloudFights({
   const absorbMapChanges = useCallback((entry) => {
     dispatchRef.current({ type: 'absorbFightTurn', fightId: entry.id, fight: entry.fight });
     dispatchRef.current({
-      type: 'absorbFightRoster', fightId: entry.id, fight: entry.fight, monsters: monstersRef.current,
+      type: 'absorbFightRoster', fightId: entry.id, fight: entry.fight, monsters: monstersRef.current, encounter: entry.encounter,
     });
   }, []);
 

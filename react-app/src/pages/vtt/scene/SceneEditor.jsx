@@ -22,6 +22,7 @@ import HexResultDialog from '../hexcrawl/HexResultDialog.jsx';
 import { useConditionEntries } from '../../../shared/character/combat/useConditionEntries.js';
 import EncounterImportDialog from '../tokens/EncounterImportDialog.jsx';
 import MonsterPickerDialog from '../tokens/MonsterPickerDialog.jsx';
+import NewEncounterDialog from '../tokens/NewEncounterDialog.jsx';
 import DiceToast from '../../../shared/character/dice/DiceToast.jsx';
 import RollsButton from '../rolls/RollsButton.jsx';
 import SceneToolRail from './SceneToolRail.jsx';
@@ -234,7 +235,7 @@ export default function SceneEditor({
   const {
     viewCenterRef, handleAddImage, handlePlaceCharacter, handleDropCharacter,
     handlePlaceMonster, handleJoinEncounter, handleAddToken, handlePlaceObject, handleImportEncounter,
-    handleDropPlacement,
+    handleDropPlacement, newEncounterAsk, confirmNewEncounter, cancelNewEncounter,
   } = useTokenPlacement({
     scene, role, notify, activeLayer, tokens, setTokens, roster, monsterDb, dungeon,
     setBusy, setImportOpen, setPlacementDrag, shownImageForViewport, sceneEncounter,
@@ -614,6 +615,15 @@ export default function SceneEditor({
         onPlacementDragStart={setPlacementDrag}
         onPlacementDragEnd={() => setPlacementDrag(null)}
       />
+
+      {newEncounterAsk ? (
+        <NewEncounterDialog
+          defaultName={scene.name || 'Map'}
+          questOptions={sceneEncounter.questOptions()}
+          onCancel={cancelNewEncounter}
+          onConfirm={confirmNewEncounter}
+        />
+      ) : null}
 
       <EncounterImportDialog
         open={importOpen}

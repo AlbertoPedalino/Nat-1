@@ -93,8 +93,9 @@ test('placing still happens, with a warning, when the fight cannot be put online
 });
 
 const OGRE = { name: 'Ogre', source: 'XMM', size: 'L', hp: { average: 59 } };
-const joining = (combatants) => ({
+const joining = (combatants, { needsNew = false } = {}) => ({
   joinCreatures: vi.fn(async () => ({ instanceId: 'enc', fightId: 'f1', name: 'Crypt', combatants })),
+  needsNewEncounter: () => needsNew,
 });
 
 // A creature from Pieces is a combatant of the scene's fight: its piece points
@@ -107,7 +108,7 @@ test('a creature placed from Pieces lands as the pieces of the combatants that j
   ]);
   const { result, notify } = setup({ sceneEncounter });
   await act(() => result.current.placement.handlePlaceMonster(OGRE, 2, { layer: 'tokens', position: { x: 1, y: 1 } }));
-  expect(sceneEncounter.joinCreatures).toHaveBeenCalledWith(OGRE, 2);
+  expect(sceneEncounter.joinCreatures).toHaveBeenCalledWith(OGRE, 2, { newEncounter: undefined });
   expect(createToken.mock.calls.map(([, row]) => [row.label, row.source_ref, row.w])).toEqual([
     ['Ogre A', 'enc:f1:4', 2],
     ['Ogre B', 'enc:f1:5', 2],
@@ -123,7 +124,7 @@ test('a piece with no fight joins the scene\'s fight where it stands, keeping it
   };
   const { result } = setup({ sceneEncounter, tokens: [picture], monsters: [OGRE] });
   await act(() => result.current.placement.handleJoinEncounter(picture));
-  expect(sceneEncounter.joinCreatures).toHaveBeenCalledWith(OGRE, 1, { piece: picture });
+  expect(sceneEncounter.joinCreatures).toHaveBeenCalledWith(OGRE, 1, { piece: picture, newEncounter: undefined });
   expect(updateToken).toHaveBeenCalledWith('p1', { source_ref: 'enc:f1:7', label: 'Ogre C' });
   expect(result.current.tokens[0]).toMatchObject({ id: 'p1', sourceRef: 'enc:f1:7', label: 'Ogre C', x: 3 });
 });
@@ -134,4 +135,25 @@ test('a piece whose creature cannot be told is left alone, with the reason', asy
   await act(() => result.current.placement.handleJoinEncounter({ id: 'p2', label: 'Chest' }));
   expect(sceneEncounter.joinCreatures).not.toHaveBeenCalled();
   expect(notify).toHaveBeenCalledWith('error', expect.stringMatching(/Could not tell which creature/));
+});
+
+// A map with no encounter asks for the new one's name and quest first; the
+// creature is placed with the answer, or not at all.
+test('a creature starting an encounter waits for its name and quest', async () => {
+  createToken.mockClear();
+  const sceneEncounter = joining([{ id: 0, name: 'Ogre', label: 'A', monsterData: OGRE }], { needsNew: true });
+  const { result } = setup({ sceneEncounter });
+  await act(() => result.current.placement.handlePlaceMonster(OGRE, 1, { layer: 'tokens' }));
+  expect(sceneEncounter.joinCreatures).not.toHaveBeenCalled();
+  expect(result.current.placement.newEncounterAsk).toBeTruthy();
+
+  await act(() => result.current.placement.confirmNewEncounter({ name: 'Bridge ambush', quest: 'Act I' }));
+  expect(sceneEncounter.joinCreatures).toHaveBeenCalledWith(OGRE, 1, { newEncounter: { name: 'Bridge ambush', quest: 'Act I' } });
+  expect(createToken).toHaveBeenCalledTimes(1);
+  expect(result.current.placement.newEncounterAsk).toBeNull();
+
+  await act(() => result.current.placement.handlePlaceMonster(OGRE, 1, { layer: 'tokens' }));
+  act(() => result.current.placement.cancelNewEncounter());
+  expect(sceneEncounter.joinCreatures).toHaveBeenCalledTimes(1);
+  expect(result.current.placement.newEncounterAsk).toBeNull();
 });

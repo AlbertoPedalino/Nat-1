@@ -1,4 +1,7 @@
-import { absorbFightRoster, absorbFightTurn, buildCombat, autoFightName } from '../../../shared/encounter/combat.js';
+import {
+  absorbFightRoster, absorbFightTurn, addMonsterCombatant, buildCombat, autoFightName,
+} from '../../../shared/encounter/combat.js';
+import { cardWithMonsters, fightCard } from './libraryState.js';
 import { freeId, makeFightEntry } from '../../../shared/encounter/fightRecord.js';
 import { applySheetVitals } from '../../../shared/encounter/combatantVitals.js';
 import { combatantToSheetPatch, resolveCombatVitals } from '../../../shared/encounter/sheetSync.js';
@@ -33,10 +36,12 @@ export function syncCombatantVitals(state, sourceId, vitals) {
 // `absorb(combat)`; any other fight is not ours to apply. The same combat back
 // answers with the same state, so absorbing the echo of our own write neither
 // re-renders nor saves.
-function absorbIntoActiveFight(state, fightId, absorb) {
+// `encounter`: the card the row now carries, which the fight takes with what
+// it absorbs (withCombat).
+function absorbIntoActiveFight(state, fightId, absorb, encounter = undefined) {
   if (!state.combat || fightId == null || String(state.combat.fightId) !== String(fightId)) return state;
   const combat = absorb(state.combat);
-  return combat === state.combat ? state : withCombat(state, combat);
+  return combat === state.combat ? state : withCombat(state, combat, {}, encounter);
 }
 
 // Enemy vitals, the row being the only authority for them.
@@ -49,9 +54,12 @@ export function absorbActiveFightTurn(state, fightId, fight) {
   return absorbIntoActiveFight(state, fightId, (combat) => absorbFightTurn(combat, fight));
 }
 
-// The creatures that joined the fight on the battle map.
-export function absorbActiveFightRoster(state, fightId, fight, monsters) {
-  return absorbIntoActiveFight(state, fightId, (combat) => absorbFightRoster(combat, fight, monsters));
+// The creatures that joined the fight on the battle map, and the encounter's
+// card with them (`encounter`, the row's copy): the fight on screen saves that
+// copy back with every save (withCombat), so it must hold the new one or the
+// fight would read as launched before its card changed.
+export function absorbActiveFightRoster(state, fightId, fight, monsters, encounter = null) {
+  return absorbIntoActiveFight(state, fightId, (combat) => absorbFightRoster(combat, fight, monsters), encounter || undefined);
 }
 
 // Every launch is of a library card (`entry`: the composer's just saved, or one
@@ -63,18 +71,39 @@ export function launchCombat(state, encounter, entry, initiative = {}) {
   const combat = buildCombat(encounter, state.players, entry.id, Math.random, { initiative: initiative || {} });
   combat.fightId = freeId(combat.fightId, state.fights);
   combat.name = entry.name || autoFightName(combat.combatants);
-  return withCombat(state, combat, { view: 'combat' });
+  // The fight carries its card from the start, as one sent from the battle
+  // map does: what a creature joining it later updates (fightCard).
+  return withCombat(state, combat, { view: 'combat' }, entry);
 }
 
-export function withCombat(state, combat, patch = {}) {
+// A reinforcement from the bestiary, added in the builder: it joins the fight
+// and the encounter's card, as a creature placed on the battle map does
+// (cardWithMonsters), the fight carrying the card it changed. A combatant
+// typed in by hand joins the fight only: a card lists bestiary creatures.
+export function addReinforcement(state, monster) {
+  if (!state.combat || !monster) return state;
+  const held = (state.fights || []).find((fight) => fight.id === state.combat.fightId);
+  const card = cardWithMonsters(
+    fightCard(held || { encounterId: state.combat.encounterId }, state.library),
+    monster,
+    1,
+  );
+  const next = withCombat(state, addMonsterCombatant(state.combat, monster), {}, card || undefined);
+  if (!card) return next;
+  return { ...next, library: next.library.map((entry) => (String(entry.id) === String(card.id) ? card : entry)) };
+}
+
+// `encounter`: the card the fight carries from now on; without one it keeps
+// the card it had.
+export function withCombat(state, combat, patch = {}, encounter = undefined) {
   const existing = (state.fights || []).find((fight) => fight.id === combat.fightId);
   const fightEntry = makeFightEntry(combat, {
     name: existing?.name || combat.name || autoFightName(combat.combatants),
     encounterId: combat.encounterId || null,
-    // The library card a fight sent from the battle map carries is kept across
-    // a launch: dropping it here would clear the column on the next save, and
-    // the fight would go dark on every other screen.
-    encounter: existing?.encounter || null,
+    // The library card the fight carries is kept across every save: dropping
+    // it here would clear the column on the next save, and the fight would go
+    // dark on every other screen.
+    encounter: encounter || existing?.encounter || null,
   });
   // Keep one fight per encounter: a fresh launch supersedes the previous fight.
   const fights = [fightEntry, ...state.fights.filter((fight) => (

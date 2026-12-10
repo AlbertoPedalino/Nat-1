@@ -2,7 +2,8 @@
 -- GM Board — creatures joining a fight from the battle map.
 --
 -- Run AFTER 14_token_vitals.sql and 20_scene_turns.sql. Safe to re-run.
--- Changes no table: everything lives inside `encounter_fights.fight`.
+-- Changes no table: everything lives inside `encounter_fights.fight` and the
+-- fight's copy of its card (`encounter`).
 -- Replaces protect_fight_turn (20_scene_turns.sql) with the same guard on
 -- the combatant finder defined here.
 --
@@ -16,8 +17,10 @@
 --      joined at (`joinedRevision`).
 --   2. An ordinary save that still carries an older revision is a save from
 --      before those creatures joined: the ones it does not know are put back,
---      by initiative, and the stored revision stands. The builder takes them
---      from the row (absorbFightRoster in src/shared/encounter/combat.js).
+--      by initiative, and the stored revision stands, as does the stored copy
+--      of the encounter's card (`encounter`), which the join updates with
+--      them. The builder takes both from the row (absorbFightRoster in
+--      src/shared/encounter/combat.js).
 -- ============================================================================
 
 -- A number from a JSON value, or the fallback for anything else.
@@ -114,6 +117,7 @@ begin
     'currentTurn', coalesce(public.fight_combatant_index(list, current_id), public.fight_int(new.fight->'currentTurn', 0)),
     'rosterRevision', old_rev
   );
+  new.encounter := old.encounter;
   return new;
 end;
 $$;
@@ -128,12 +132,14 @@ for each row execute function public.protect_fight_roster();
 
 -- `p_base_ids`: the combatant ids the caller saw. `p_combatants`: the whole
 -- list in its new order (sorted by the shared JS), the joining creatures
--- included. Atomic under a row lock. If the roster has changed since the
+-- included. `p_encounter`: the encounter's card with them in it (NULL for a
+-- fight with no card), stored as the fight's copy of it. Atomic under a row lock. If the roster has changed since the
 -- caller read it, nothing is applied and the current row comes back so the
 -- caller can try again on it. Of the list sent, only the joining creatures
 -- are taken: everyone already in the fight stays exactly as stored, in the
 -- order sent. Runs as the caller: encounter_fights RLS keeps it to the owner.
-create or replace function public.join_fight_combatants(p_fight_id text, p_base_ids jsonb, p_combatants jsonb)
+drop function if exists public.join_fight_combatants(text, jsonb, jsonb);
+create or replace function public.join_fight_combatants(p_fight_id text, p_base_ids jsonb, p_combatants jsonb, p_encounter jsonb default null)
 returns jsonb language plpgsql security invoker set search_path = public as $$
 declare
   f public.encounter_fights;
@@ -177,6 +183,7 @@ begin
            'currentTurn', coalesce(public.fight_combatant_index(list, current_id), 0),
            'rosterRevision', rev
          ),
+         encounter = coalesce(p_encounter, encounter),
          updated_at = now()
    where id = p_fight_id
   returning * into f;
@@ -186,5 +193,5 @@ begin
   return jsonb_build_object('applied', true, 'row', to_jsonb(f));
 end;
 $$;
-revoke all on function public.join_fight_combatants(text, jsonb, jsonb) from public, anon;
-grant execute on function public.join_fight_combatants(text, jsonb, jsonb) to authenticated;
+revoke all on function public.join_fight_combatants(text, jsonb, jsonb, jsonb) from public, anon;
+grant execute on function public.join_fight_combatants(text, jsonb, jsonb, jsonb) to authenticated;

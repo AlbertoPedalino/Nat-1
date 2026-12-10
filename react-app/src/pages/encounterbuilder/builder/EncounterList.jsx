@@ -1,9 +1,10 @@
-import { Autocomplete, Button, Stack, TextField, Typography } from '@mui/material';
+import { Button, Stack, TextField, Typography } from '@mui/material';
 import { useMemo } from 'react';
 import { Save, Trash2 } from 'lucide-react';
 import { useToast } from '../../../shared/ui/ToastProvider.jsx';
 import { calculateDifficulty } from './difficulty.js';
 import { listQuestNames } from '../../../shared/encounter/library.js';
+import QuestField from '../../../shared/encounter/QuestField.jsx';
 import { formatNumber } from '../../../shared/ui/numberFormat.js';
 import { encounterPanel } from '../state/EncounterBuilderContext.jsx';
 import DifficultyBar from './DifficultyBar.jsx';
@@ -85,23 +86,12 @@ function EncounterListView({ state, dispatch }) {
           onBlur={flushName}
           placeholder="Optional"
         />
-        <Autocomplete
-          freeSolo
-          size="small"
+        <QuestField
           options={questOptions}
-          value={state.encounterQuest || null}
-          inputValue={quest}
-          onChange={(_, value) => { setQuest(value || ''); flushQuest(); }}
-          onInputChange={(_, value) => setQuest(value)}
-          onBlur={flushQuest}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              label="Quest category"
-              placeholder="Type a new quest or select an existing one"
-              helperText="Used only to group encounters in this Library."
-            />
-          )}
+          value={quest}
+          onChange={setQuest}
+          onCommit={flushQuest}
+          helperText="Used only to group encounters in this Library."
         />
         <Stack spacing={0.75}>
           {state.encounter.length ? state.encounter.map((item) => (

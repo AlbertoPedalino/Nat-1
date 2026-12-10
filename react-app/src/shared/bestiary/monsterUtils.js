@@ -1,6 +1,7 @@
 import { FALLBACK_MONSTER_TOKEN, GAME_IMAGE_BASE } from '../content/gameData.js';
 import { crKey, crXP } from './challengeRating.js';
 import { clampInt, numberOr, positiveOr } from '../numbers.js';
+import { makeId } from '../ids.js';
 import { sizeName } from '../content/rulesVocabulary.js';
 import { asArray } from '../lists.js';
 import { stripMarkup } from '../content/markupText.js';
@@ -156,6 +157,22 @@ export function monsterRefFromTokenUrl(url) {
   } catch (_) {
     return null;
   }
+}
+
+// An encounter's list of creatures with `count` more of `monster`: the line
+// it already has goes up (to 99), or a new line is added. The
+// builder's composer and a creature joining from the battle map both add this
+// way.
+export function addMonsterToEncounterItems(items, monster, count = 1) {
+  const list = Array.isArray(items) ? items : [];
+  if (!monster) return list;
+  const key = monsterKey(monster);
+  const n = clampInt(count, 1, 99, 1);
+  const existing = list.find((item) => monsterKey(item.monsterData || item) === key);
+  if (existing) {
+    return list.map((item) => (item === existing ? { ...item, qty: clampInt(item.qty + n, 1, 99, 1) } : item));
+  }
+  return [...list, { ...toEncounterMonster(monster, makeId('enc')), qty: n }];
 }
 
 export function toEncounterMonster(monster, id) {

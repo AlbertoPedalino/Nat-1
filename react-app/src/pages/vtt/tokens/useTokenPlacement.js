@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { createToken, setTokenSecret, updateToken } from '../../../shared/cloud/api/vttTokens.js';
 import { deleteMapImage, uploadMapImage } from '../../../shared/cloud/api/vttMapImages.js';
 import {
@@ -165,30 +165,49 @@ export function useTokenPlacement({
     }
   }, [insertPiece, placeInView, tokens]);
 
+  // A creature placed on a scene with no fight starts one, and the GM names it
+  // and files it under a quest first (NewEncounterDialog): the placement waits
+  // here (`newEncounterAsk`) and runs again with the answer, or not at all.
+  const [newEncounterAsk, setNewEncounterAsk] = useState(null);
+  const askingNewEncounter = useCallback((newEncounter, retry) => {
+    if (newEncounter || !sceneEncounter.needsNewEncounter()) return false;
+    setNewEncounterAsk({ retry });
+    return true;
+  }, [sceneEncounter]);
+  const confirmNewEncounter = useCallback((details) => {
+    const ask = newEncounterAsk;
+    setNewEncounterAsk(null);
+    return ask?.retry(details);
+  }, [newEncounterAsk]);
+  const cancelNewEncounter = useCallback(() => setNewEncounterAsk(null), []);
+
   // A creature from the bestiary joins the scene's fight first (useSceneEncounter),
   // then lands as its combatants' pieces.
-  const handlePlaceMonster = useCallback(async (monster, count, { layer, position } = {}) => {
+  const handlePlaceMonster = useCallback(async (monster, count, { layer, position, newEncounter } = {}) => {
     if (!canPlacePiece()) return;
+    const again = (details) => handlePlaceMonster(monster, count, { layer, position, newEncounter: details });
+    if (askingNewEncounter(newEncounter, again)) return;
     return runBusy({ setBusy, notify }, async () => {
-      const joined = await sceneEncounter.joinCreatures(monster, count);
+      const joined = await sceneEncounter.joinCreatures(monster, count, { newEncounter });
       await placeCombatants(joined.combatants, {
         layer, instanceId: joined.instanceId, fightId: joined.fightId, position,
       });
       notify('success', joinedMessage(joined));
     }, 'Could not place that creature.');
-  }, [canPlacePiece, notify, placeCombatants, sceneEncounter]);
+  }, [askingNewEncounter, canPlacePiece, notify, placeCombatants, sceneEncounter]);
 
   // A piece placed before every creature joined a fight: it joins the scene's
   // fight as the creature its art names, keeping its hit points and
   // conditions, and becomes that combatant's piece where it stands.
-  const handleJoinEncounter = useCallback(async (token) => {
+  const handleJoinEncounter = useCallback(async (token, { newEncounter } = {}) => {
     const monster = pictureMonster(token, monsterDb.monsters);
     if (!monster) {
       notify('error', 'Could not tell which creature this piece is. Remove it and place the creature again from Pieces.');
       return;
     }
+    if (askingNewEncounter(newEncounter, (details) => handleJoinEncounter(token, { newEncounter: details }))) return;
     return runBusy({ setBusy, notify }, async () => {
-      const joined = await sceneEncounter.joinCreatures(monster, 1, { piece: token });
+      const joined = await sceneEncounter.joinCreatures(monster, 1, { piece: token, newEncounter });
       const [combatant] = joined.combatants;
       const updated = await updateToken(token.id, {
         source_ref: makeSourceRef(joined.instanceId, joined.fightId, combatant.id),
@@ -197,7 +216,7 @@ export function useTokenPlacement({
       if (updated) setTokens((current) => patchById(current, token.id, updated));
       notify('success', joinedMessage(joined));
     }, 'Could not add that creature to the encounter.');
-  }, [monsterDb.monsters, notify, sceneEncounter, setTokens]);
+  }, [askingNewEncounter, monsterDb.monsters, notify, sceneEncounter, setTokens]);
 
   const handleAddToken = useCallback(async (draft = {}, position) => {
     if (!canPlacePiece()) return;
@@ -353,6 +372,6 @@ export function useTokenPlacement({
   return {
     viewCenterRef, handleAddImage, handlePlaceCharacter, handleDropCharacter,
     handlePlaceMonster, handleJoinEncounter, handleAddToken, handlePlaceObject, handleImportEncounter,
-    handleDropPlacement,
+    handleDropPlacement, newEncounterAsk, confirmNewEncounter, cancelNewEncounter,
   };
 }

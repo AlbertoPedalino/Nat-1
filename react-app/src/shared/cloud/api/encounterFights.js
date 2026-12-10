@@ -177,17 +177,19 @@ export async function commitFightTurn(fightId, base, step, { timeoutMs = FIGHT_V
 
 // Creatures joining a fight from the battle map (28_fight_roster.sql).
 // `baseIds`: the combatant ids the list was computed from; `combatants`: the
-// fight's whole list in its new order (joinMonstersToFight). The database
+// fight's whole list in its new order (joinMonstersToFight); `encounter`: the
+// card with them in it (cardWithMonsters), or null. The database
 // takes only the newcomers, and applies nothing if the roster has changed
 // since, returning the current row instead. Resolves to { applied, row }.
 // Joins of one fight go out one at a time, like its vitals.
 const fightRosterQueue = createKeyedQueue();
 
-export function joinFightCombatants(fightId, { baseIds, combatants }, { timeoutMs = FIGHT_VITALS_TIMEOUT_MS } = {}) {
+export function joinFightCombatants(fightId, { baseIds, combatants, encounter = null }, { timeoutMs = FIGHT_VITALS_TIMEOUT_MS } = {}) {
   return fightRosterQueue.run(String(fightId), () => fightCommand('join_fight_combatants', {
     p_fight_id: String(fightId),
     p_base_ids: (baseIds || []).map(String),
     p_combatants: combatants || [],
+    p_encounter: encounter,
   }, 'Adding to the fight', timeoutMs));
 }
 

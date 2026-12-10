@@ -1,4 +1,5 @@
 import { makeSavedEncounter, normalizeEncounterQuest } from './storage.js';
+import { addMonsterToEncounterItems, hydrateEncounterItems } from '../../../shared/bestiary/monsterUtils.js';
 import { dedupeFightsByEncounter, dedupeLibraryById } from '../../../shared/encounter/library.js';
 import { freeId } from '../../../shared/encounter/fightRecord.js';
 
@@ -127,4 +128,24 @@ export function deleteFight(state, id) {
     combat: state.activeFightId === id ? null : state.combat,
     view: state.activeFightId === id ? 'builder' : state.view,
   };
+}
+
+// The card a fight was launched from: the copy the fight carries, else the one
+// in `library` under its encounter id.
+export function fightCard(fight, library = []) {
+  if (fight?.encounter && typeof fight.encounter === 'object') return fight.encounter;
+  if (fight?.encounterId == null) return null;
+  return (library || []).find((card) => String(card?.id) === String(fight.encounterId)) || null;
+}
+
+// A saved encounter with `count` more of `monster`, as a creature joining its
+// fight makes it — a reinforcement added in the builder, a creature placed on
+// the battle map: the line added the way the composer adds one, the
+// difficulty worked out again for the party it was saved for, and saved now.
+// The fight's copy of the card must be this same one, so the fight is never
+// taken for one launched before the card changed (isFightSuperseded).
+export function cardWithMonsters(card, monster, count, monsters = []) {
+  if (!card || !monster) return null;
+  const items = addMonsterToEncounterItems(hydrateEncounterItems(card.encounter, monsters), monster, count);
+  return makeSavedEncounter(card.name, items, { count: card.partyCount, level: card.partyLevel }, card.quest, card);
 }

@@ -15,7 +15,8 @@ vi.mock('../../../../../src/shared/cloud/api/encounterFights.js', () => ({
   joinFightCombatants: mocks.joinFightCombatants,
   saveInstanceFight: mocks.saveInstanceFight,
 }));
-vi.mock('../../../../../src/pages/encounterbuilder/sync/handoff.js', () => ({
+vi.mock('../../../../../src/pages/encounterbuilder/sync/handoff.js', async (importOriginal) => ({
+  ...(await importOriginal()),
   sendEncounterToBuilder: mocks.sendEncounterToBuilder,
 }));
 
@@ -23,7 +24,15 @@ const GOBLIN = { name: 'Goblin', source: 'XMM', dex: 14, hp: { average: 7 }, ac:
 const fightRow = (combatants, extra = {}) => ({
   id: 'f1', instance_id: 'enc', name: 'Crypt', fight: { ...snapshotFight({ combatants, currentTurn: 0, round: 1 }), ...extra },
 });
-const STANDING = fightRow(buildCombat([{ monsterData: GOBLIN, qty: 2 }], [], null, () => 0.5).combatants);
+const CARD = {
+  id: 500, name: 'Crypt', quest: 'Act I', partyCount: 4, partyLevel: 3,
+  createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z',
+  encounter: [{ id: 'enc-1', name: 'Goblin', source: 'XMM', cr: '1/4', xp: 50, qty: 2 }],
+};
+const STANDING = {
+  ...fightRow(buildCombat([{ monsterData: GOBLIN, qty: 2 }], [], null, () => 0.5).combatants),
+  encounter: CARD,
+};
 
 // The database's answer: what it was sent, the newcomers marked.
 function answerWith(row, { combatants, baseIds }) {
@@ -132,4 +141,26 @@ test('a database without the join says what it lacks instead of starting fights'
   const { result } = setup();
   await expect(result.current.joinCreatures(GOBLIN, 1)).rejects.toThrow(/28_fight_roster\.sql/);
   expect(mocks.sendEncounterToBuilder).not.toHaveBeenCalled();
+});
+
+// The encounter's card in the builder lists the creature too, saved anew, and
+// is sent with the join as the fight's copy of it.
+test('a creature joining is added to the encounter\'s card as well', async () => {
+  const { result } = setup();
+  await result.current.joinCreatures(GOBLIN, 1);
+  const { encounter } = mocks.joinFightCombatants.mock.calls[0][1];
+  expect(encounter).toMatchObject({ id: 500, name: 'Crypt', quest: 'Act I' });
+  expect(encounter.encounter).toEqual([expect.objectContaining({ name: 'Goblin', qty: 3 })]);
+  expect(Date.parse(encounter.updatedAt)).toBeGreaterThan(Date.parse(CARD.updatedAt));
+  expect(encounter.totalXp).toBe(150);
+});
+
+test('a new encounter takes the name and quest the GM gave it', async () => {
+  mocks.sendEncounterToBuilder.mockReturnValue({
+    fightId: 'f9', name: 'Bridge ambush', entry: { id: 'f9', fight: { combatants: [] } }, combatants: [],
+  });
+  const { result } = setup({ turns: null });
+  expect(result.current.needsNewEncounter()).toBe(true);
+  await result.current.joinCreatures(GOBLIN, 1, { newEncounter: { name: 'Bridge ambush', quest: 'Act I' } });
+  expect(mocks.sendEncounterToBuilder).toHaveBeenCalledWith('enc_new', expect.objectContaining({ name: 'Bridge ambush', quest: 'Act I' }));
 });

@@ -9,7 +9,7 @@ import { joinMonstersToFight, restoreFight } from '../../../shared/encounter/com
 import { combatantWithPieceVitals } from '../../../shared/encounter/combatantVitals.js';
 import { sceneJoinTarget } from '../../../shared/vtt/tokens/initiative.js';
 import { combatantLabel, importableCombatants } from '../../../shared/vtt/tokens/encounterImport.js';
-import { sendEncounterToBuilder } from '../../encounterbuilder/sync/handoff.js';
+import { builderQuestNames, fightRowCardWithMonsters, sendEncounterToBuilder } from '../../encounterbuilder/sync/handoff.js';
 
 // Every creature on the map is a combatant of a fight (user decision
 // 2026-12-10): that is what gives its piece a stat block on click, hit points
@@ -17,10 +17,13 @@ import { sendEncounterToBuilder } from '../../encounterbuilder/sync/handoff.js';
 // Builder. This is the one way a creature joins: placed from Pieces, or a piece
 // placed before this rule added to the encounter from its menu.
 //
-// It joins the scene's fight (sceneJoinTarget). A scene with none starts one
-// in the campaign's Encounter Builder, which is made and linked if the
-// campaign has none yet; the scene then shows it as soon as a piece of it is
-// placed (guard_token_turn, 20_scene_turns.sql).
+// It joins the scene's fight (sceneJoinTarget), and the encounter's card in
+// the builder lists it with the others (fightRowCardWithMonsters). A scene with none
+// starts one — named and filed under a quest by the GM first (`newEncounter`,
+// asked for when `needsNewEncounter()`) — in the campaign's Encounter
+// Builder, which is made and linked if the campaign has none yet; the scene
+// then shows it as soon as a piece of it is placed (guard_token_turn,
+// 20_scene_turns.sql).
 
 // A join races only another join or a builder save of the same fight, so a
 // couple of fresh reads settle it.
@@ -39,9 +42,10 @@ export function useSceneEncounter({
       const combatants = plan.combatants.map((combatant) => (
         joined.has(String(combatant.id)) ? combatantWithPieceVitals(combatant, piece) : combatant
       ));
+      const encounter = fightRowCardWithMonsters(row, monster, count, monsters);
       let answer;
       try {
-        answer = await joinFightCombatants(row.id, { baseIds: plan.baseIds, combatants });
+        answer = await joinFightCombatants(row.id, { baseIds: plan.baseIds, combatants, encounter });
       } catch (cause) {
         // The fight was just read, so this is the database lacking the join.
         if (cause?.code === FIGHT_UNAVAILABLE) {
@@ -65,11 +69,13 @@ export function useSceneEncounter({
     throw new Error('The fight kept changing while the creature joined it. Try again.');
   }, [gmVitals, monsters]);
 
-  // A fight of its own, in the campaign's Encounter Builder, named after the map.
-  const startFight = useCallback(async (monster, count, piece) => {
+  // A fight of its own, in the campaign's Encounter Builder: named and filed
+  // as the GM asked (`newEncounter`), else after the map.
+  const startFight = useCallback(async (monster, count, piece, newEncounter) => {
     const builder = await encounterBuilder.ensure();
     const link = sendEncounterToBuilder(builder.id, {
-      name: scene.name || 'Map',
+      name: String(newEncounter?.name || '').trim() || scene.name || 'Map',
+      quest: newEncounter?.quest || null,
       groups: [{ monster, count }],
       monsters,
       roster,
@@ -91,17 +97,29 @@ export function useSceneEncounter({
     };
   }, [encounterBuilder, monsters, notify, roster, scene.name]);
 
+  // Whether a creature placed now starts a new encounter: the scene has none.
+  const needsNewEncounter = useCallback(
+    () => !sceneJoinTarget(sceneTurns.turns, tokens, gmVitals.fights),
+    [gmVitals.fights, sceneTurns.turns, tokens],
+  );
+
+  // The quests the campaign's builder files its encounters under, to offer
+  // when a new one is named.
+  const questOptions = useCallback(() => builderQuestNames(encounterBuilder.instance?.id), [encounterBuilder.instance]);
+
   // `count` of `monster` into the scene's fight. `piece`: a map piece whose
-  // hit points, conditions and reminders the creature takes over. Answers the
-  // fight ({ instanceId, fightId, name }) and the combatants that joined it.
-  const joinCreatures = useCallback(async (monster, count, { piece = null } = {}) => {
+  // hit points, conditions and reminders the creature takes over.
+  // `newEncounter`: { name, quest } for the encounter a scene without one
+  // starts. Answers the fight ({ instanceId, fightId, name }) and the
+  // combatants that joined it.
+  const joinCreatures = useCallback(async (monster, count, { piece = null, newEncounter = null } = {}) => {
     if (!monster?.name) throw new Error('That creature is not in the bestiary.');
     const target = sceneJoinTarget(sceneTurns.turns, tokens, gmVitals.fights);
     const joined = target ? await joinStanding(target, monster, count, piece) : null;
-    return joined || startFight(monster, count, piece);
+    return joined || startFight(monster, count, piece, newEncounter);
   }, [gmVitals.fights, joinStanding, sceneTurns.turns, startFight, tokens]);
 
-  return { joinCreatures };
+  return { joinCreatures, needsNewEncounter, questOptions };
 }
 
 // What the GM is told once creatures have joined: "Goblin C, Goblin D joined Crypt."

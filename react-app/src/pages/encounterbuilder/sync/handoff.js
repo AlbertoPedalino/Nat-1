@@ -16,20 +16,18 @@ import {
   makeSavedEncounter, persistFights, persistLibrary, readPersistedFight, readPersistedInstance,
 } from '../state/storage.js';
 import { getInstance } from '../../../shared/instances/instanceStore.js';
-import { hydrateEncounterItems, toEncounterMonster } from '../../../shared/bestiary/monsterUtils.js';
+import { addMonsterToEncounterItems, hydrateEncounterItems } from '../../../shared/bestiary/monsterUtils.js';
+import { cardWithMonsters, fightCard } from '../state/libraryState.js';
 import { freeId, makeFightEntry } from '../../../shared/encounter/fightRecord.js';
-import { isFightSuperseded } from '../../../shared/encounter/library.js';
+import { isFightSuperseded, listQuestNames } from '../../../shared/encounter/library.js';
 import { DEFAULT_PARTY } from '../state/partyState.js';
 
-// The builder's own shape for a line of an encounter: a creature and how many.
-function encounterItem(monster, count) {
-  return { ...toEncounterMonster(monster, `dungeon-${monster.name}-${count}`), qty: count };
-}
-
+// The builder's own lines for groups of creatures ({ monster, count }), added
+// as the composer adds them.
 export function encounterFromGroups(groups) {
   return (groups || [])
     .filter((group) => group?.monster?.name && group.count > 0)
-    .map((group) => encounterItem(group.monster, group.count));
+    .reduce((items, group) => addMonsterToEncounterItems(items, group.monster, group.count), []);
 }
 
 // A party member linked to a sheet wears what the sheet says.
@@ -65,7 +63,7 @@ export function withSheetIdentity(players, roster) {
 // with. The players come from the instance's own party, so a fight rolled from
 // the map has the same initiative order the builder would have given it.
 export function sendEncounterToBuilder(instanceId, {
-  name, groups, monsters = [], roster = [],
+  name, quest = null, groups, monsters = [], roster = [],
 } = {}) {
   if (!instanceId) throw new Error('There is no Encounter Builder linked to this map.');
   const encounter = encounterFromGroups(groups);
@@ -75,7 +73,7 @@ export function sendEncounterToBuilder(instanceId, {
   const party = persisted.partyData?.party || { ...DEFAULT_PARTY };
   const players = withSheetIdentity(persisted.partyData?.players || [], roster);
 
-  const entry = makeSavedEncounter(name, encounter, party);
+  const entry = makeSavedEncounter(name, encounter, party, quest);
   entry.id = freeId(entry.id, persisted.library);
   const library = [entry, ...(persisted.library || [])];
 
@@ -196,4 +194,21 @@ export function localFightPresence(instanceId, fightId) {
   if (!instanceId || !fightId) return 'missing';
   if (!getInstance('encounters', instanceId)) return 'unknown';
   return readPersistedFight(instanceId, fightId) ? 'present' : 'missing';
+}
+
+// The card of a fight row the map adds `count` of `monster` to, with them in it
+// (cardWithMonsters): the row's copy of the card, else — a fight from before
+// every fight carried one — the card with its id in this browser's copy of
+// the builder. Null when neither is to be had: the fight still takes them.
+export function fightRowCardWithMonsters(row, monster, count, monsters = []) {
+  if (!row) return null;
+  const library = row.encounter ? [] : (readPersistedInstance(row.instance_id).library || []);
+  const card = fightCard({ encounter: row.encounter, encounterId: row.encounter_id }, library);
+  return cardWithMonsters(card, monster, count, monsters);
+}
+
+// The quests this browser's copy of a builder files its encounters under.
+export function builderQuestNames(instanceId) {
+  if (!instanceId) return [];
+  return listQuestNames(readPersistedInstance(instanceId).library || []);
 }

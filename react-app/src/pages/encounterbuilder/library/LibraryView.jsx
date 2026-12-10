@@ -1,4 +1,4 @@
-import { Autocomplete, Box, Button, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Stack, Typography } from '@mui/material';
 import { Library as LibraryIcon, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useToast } from '../../../shared/ui/ToastProvider.jsx';
@@ -8,6 +8,7 @@ import {
 import ListFilterBar from '../../../shared/ui/ListFilterBar.jsx';
 import { useListFilter } from '../../../shared/ui/useListFilter.js';
 import { normalizeEncounterQuest } from '../state/storage.js';
+import QuestField from '../../../shared/encounter/QuestField.jsx';
 import { formatNumber } from '../../../shared/ui/numberFormat.js';
 import { encounterPanel } from '../state/EncounterBuilderContext.jsx';
 import LaunchButtons from '../builder/LaunchButtons.jsx';
@@ -195,22 +196,13 @@ function QuestAssignment({ encounter, options, dispatch, notify }) {
 
   return (
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'flex-start' } }}>
-      <Autocomplete
-        freeSolo
-        size="small"
+      <QuestField
         options={options}
-        value={value || null}
-        inputValue={value}
-        onChange={(_, next) => setValue(next || '')}
-        onInputChange={(_, next) => setValue(next)}
+        value={value}
+        onChange={setValue}
+        label="Assign quest"
+        placeholder="Select or type a category"
         sx={{ flex: 1, minWidth: 0 }}
-        renderInput={(params) => (
-          <TextField
-            {...params}
-            label="Assign quest"
-            placeholder="Select or type a category"
-          />
-        )}
       />
       <Button variant="outlined" onClick={assign} disabled={!quest} sx={{ minHeight: CONTROL_HEIGHTS.huge }}>
         Assign

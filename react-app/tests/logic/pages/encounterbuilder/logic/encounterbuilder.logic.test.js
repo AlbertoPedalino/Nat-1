@@ -1,5 +1,6 @@
 import test from 'node:test';
 import { libraryCardUpdates } from '../../../../../src/shared/encounter/fightRecord.js';
+import { isFightSuperseded } from '../../../../../src/shared/encounter/library.js';
 import assert from 'node:assert/strict';
 
 test('cloud card versions merge once and hydration repairs existing duplicates', () => {
@@ -932,6 +933,36 @@ test('saving empties the composer; a library launch leaves it alone', () => {
   assert.equal(state.library.length, 1);
 });
 
+// A reinforcement from the bestiary joins the fight and the encounter's card,
+// as a creature placed on the battle map does; the fight carries the card it
+// changed, so it is not taken for one launched before. One typed by hand
+// joins the fight only.
+test('a reinforcement joins the fight and its card; a hand-typed one the fight only', async () => {
+  const goblin = { name: 'Goblin', source: 'MM', cr: '1/4', dex: 14, hp: { average: 7 }, ac: [15] };
+  const hobgoblin = { name: 'Hobgoblin', source: 'MM', cr: '1/2', dex: 12, hp: { average: 11 }, ac: [18] };
+  let state = encounterReducer(createInitialState(), { type: 'addMonster', monster: goblin });
+  state = encounterReducer(state, { type: 'setEncounterName', value: 'Bridge' });
+  state = encounterReducer(state, { type: 'saveEncounterToLibrary' });
+  state = encounterReducer(state, { type: 'launchLibraryEncounter', entry: state.library[0], monsters: [goblin] });
+  const launched = state.fights.find((f) => f.id === state.activeFightId);
+  assert.equal(launched.encounter.id, state.library[0].id, 'a fight carries its card from the launch');
+
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  state = encounterReducer(state, { type: 'addMonsterCombatant', monster: hobgoblin });
+  const card = state.library[0];
+  assert.deepEqual(card.encounter.map((item) => [item.name, item.qty]), [['Goblin', 1], ['Hobgoblin', 1]]);
+  assert.equal(card.totalXp, 150);
+  const fight = state.fights.find((f) => f.id === state.activeFightId);
+  assert.equal(fight.encounter, card, 'the fight carries the card it changed');
+  assert.equal(isFightSuperseded(card, fight), false);
+  const monstersIn = (combat) => combat.combatants.filter((c) => c.type !== 'player').length;
+  assert.equal(monstersIn(state.combat), 2);
+
+  const manual = encounterReducer(state, { type: 'addManualCombatant', payload: { name: 'Guard', hpMax: 9, ac: 12, initMod: 1 } });
+  assert.equal(monstersIn(manual.combat), 3);
+  assert.equal(manual.library[0], card, 'the card lists bestiary creatures only');
+});
+
 test('opening the page opens on the builder with the fight closed; a cloud reload keeps it', () => {
   const card = { id: 7, name: 'Wolves', encounter: [] };
   const fight = { id: 9, encounterId: 7, fight: { round: 2, combatants: [] } };
@@ -1223,6 +1254,14 @@ test('the fight on screen takes the creatures that joined on the battle map', ()
   const saved = snapshotFight(took.combat);
   assert.equal(saved.rosterRevision, 1);
   assert.equal(saved.combatants.find((c) => c.id === added.id).joinedRevision, 1);
+
+  // The card the map saved with them becomes the fight's copy, so the fight
+  // on screen never saves an older card back over it.
+  const card = { id: 9, name: 'Crypt', updatedAt: '2026-12-10T10:00:00.000Z', encounter: [] };
+  const withCard = encounterReducer(state, {
+    type: 'absorbFightRoster', fightId: 77, fight: row, monsters: [goblin], encounter: card,
+  });
+  assert.equal(withCard.fights.find((f) => f.id === 77).encounter, card);
 
   // The echo, an older row, somebody else's fight: nothing.
   assert.equal(encounterReducer(took, { type: 'absorbFightRoster', fightId: 77, fight: row, monsters: [goblin] }), took);
