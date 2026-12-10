@@ -8,7 +8,8 @@ import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 // points, resources), as the app's bar of keys (KeyBar), each rest in its
 // tone. The dice float at the bottom of the sheet instead (SheetDiceDock),
 // within reach wherever the sheet is scrolled. On a phone and in an embedded
-// sheet the bar takes the width.
+// sheet the bar takes the width, and the two keys share it, so their words
+// stay (phoneLabels).
 export default function SheetActions({
   readOnly, embedded, onShortRest, onLongRest,
 }) {
@@ -20,6 +21,7 @@ export default function SheetActions({
     }}>
       <KeyBar
         label="Rest"
+        phoneLabels
         sx={{ display: 'flex', width: sheetResponsive(embedded, { xs: '100%', sm: 'auto' }) }}
         keys={[
           { id: 'short', icon: GAME_ICONS.shortRest, label: 'Short rest', tone: UI_COLORS.warningText, onClick: onShortRest, sx: keyWidthSx },

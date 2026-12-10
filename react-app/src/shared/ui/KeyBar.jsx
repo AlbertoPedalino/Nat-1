@@ -14,13 +14,13 @@ import { asArray } from '../lists.js';
 // Every such bar of the app is this one.
 //
 // `keys`: [{ id, icon, label, title?, tone?, sx?, …IconButton props }] — a key
-// shows its icon and its label (only the icon on a phone, or when `labels` is
-// off), is named by `title` (the label by default), and takes `tone` as its
-// colour. `look` dresses the bar (KEY_BAR_LOOKS: the raised surface, the gold,
+// shows its icon and its label (only the icon on a phone, unless `phoneLabels`
+// keeps the words there too, or when `labels` is off), is named by `title`
+// (the label by default), and takes `tone` as its colour. `look` dresses the bar (KEY_BAR_LOOKS: the raised surface, the gold,
 // or a screen's own: { groupSx, segmentSx, dividerColor }); `fullWidth`
 // shares the row out between the keys. `label` names the group.
 export default function KeyBar({
-  label, keys, look = KEY_BAR_LOOKS.raised, labels = true, fullWidth = false, sx,
+  label, keys, look = KEY_BAR_LOOKS.raised, labels = true, phoneLabels = false, fullWidth = false, sx,
 }) {
   return (
     <Box role="group" aria-label={label} sx={[PILL_SX, fullWidth ? { display: 'flex', width: '100%' } : null, look.groupSx, ...asArray(sx)]}>
@@ -42,7 +42,7 @@ export default function KeyBar({
           ]}
         >
           <Icon size={ICON_SIZES.md} />
-          {labels && text ? <Box component="span" sx={[phoneHiddenLabelSx, KEY_LABEL_SX]}>{text}</Box> : null}
+          {labels && text ? <Box component="span" sx={[phoneLabels ? null : phoneHiddenLabelSx, KEY_LABEL_SX]}>{text}</Box> : null}
         </TipIconButton>
       ))}
     </Box>
