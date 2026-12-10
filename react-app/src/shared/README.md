@@ -7,7 +7,7 @@ See the [source map](../README.md) for the page feature folders.
 | Folder | Responsibility |
 | --- | --- |
 | `bestiary/` | Monster records: database loader and hook, CR/XP, types, sizes, sources, markup and the stat block sheet every page shows |
-| `campaign/` | Campaign roster, shared character vitals and sheet summaries, campaign selection; which campaign a saved tool belongs to (`toolCampaigns.js`: `campaignLinks`, `toolInCampaign` — the library filter and the Links menu — and `campaignFilterField`, a list's campaign filter) |
+| `campaign/` | Campaign roster, shared character vitals and sheet summaries, campaign selection; which campaign a saved tool belongs to (`toolCampaigns.js`: `campaignLinks`, `toolInCampaign` — the library filter and the Links menu — and `campaignFilterField`, a list's campaign filter); the campaign's Encounter Builder for map fights (`useCampaignEncounterBuilder.js`: resolved from the links, made and linked when missing) |
 | `character/` | Character rules and the UI tied to those rules; see below |
 | `cloud/` | Supabase access, authentication, and synchronization; see below |
 | `numbers.js` | `clamp` / `clampInt`, the one way to keep a number in range; `roundToTenth` |

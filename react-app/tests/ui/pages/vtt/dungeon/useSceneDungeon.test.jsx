@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, vi } from 'vitest';
 import { useSceneDungeon } from '../../../../../src/pages/vtt/dungeon/useSceneDungeon.js';
+import { useCampaignEncounterBuilder } from '../../../../../src/shared/campaign/useCampaignEncounterBuilder.js';
 import { combatantToToken } from '../../../../../src/shared/vtt/tokens/encounterImport.js';
 import { applyCombatantEdit } from '../../../../../src/shared/encounter/combatantVitals.js';
 import { CAMPAIGN_BOARD_LINK_CHANGED_EVENT, INSTANCE_LINKS_CHANGED_EVENT } from '../../../../../src/shared/appEvents.js';
@@ -73,9 +74,14 @@ beforeEach(() => {
 });
 
 async function openDungeon(expectedBuilder = 'enc_a') {
+  // As the scene wires it: the campaign's builder, then the dungeon on it.
   const hook = renderHook(() => useSceneDungeon({
     scene: { id: 'scene_1', campaignId: 'campaign_1' },
-    isGm: true, monsters: [OGRE], partySize: 1, roster: [],
+    isGm: true,
+    builder: useCampaignEncounterBuilder({ campaignId: 'campaign_1', enabled: true }),
+    monsters: [OGRE],
+    partySize: 1,
+    roster: [],
   }));
   await waitFor(() => {
     expect(hook.result.current.key).toEqual(KEY);

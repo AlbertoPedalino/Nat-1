@@ -148,3 +148,12 @@ export function sceneFightChoices(tokens, fights = {}) {
   }
   return [...choices.values()].sort((a, b) => b.updatedAt - a.updatedAt);
 }
+
+// The fight a creature placed on this scene joins (user decision 2026-12-10:
+// the map's own, never one picked beforehand): the one the scene shows, else
+// the most recent of its pieces' fights, else none — a new one is made.
+export function sceneJoinTarget(turns, tokens, fights = {}) {
+  if (showsFight(turns)) return { instanceId: turns.instanceId, fightId: turns.fightId };
+  const [latest] = sceneFightChoices(tokens, fights);
+  return latest ? { instanceId: latest.instanceId, fightId: latest.fightId } : null;
+}

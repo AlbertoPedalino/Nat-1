@@ -1,0 +1,135 @@
+import { renderHook } from '@testing-library/react';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { useSceneEncounter } from '../../../../../src/pages/vtt/tokens/useSceneEncounter.js';
+import { buildCombat, snapshotFight } from '../../../../../src/shared/encounter/combat.js';
+
+const mocks = vi.hoisted(() => ({
+  getInstanceFight: vi.fn(),
+  joinFightCombatants: vi.fn(),
+  saveInstanceFight: vi.fn(),
+  sendEncounterToBuilder: vi.fn(),
+}));
+vi.mock('../../../../../src/shared/cloud/api/encounterFights.js', () => ({
+  FIGHT_UNAVAILABLE: 'FIGHT_UNAVAILABLE',
+  getInstanceFight: mocks.getInstanceFight,
+  joinFightCombatants: mocks.joinFightCombatants,
+  saveInstanceFight: mocks.saveInstanceFight,
+}));
+vi.mock('../../../../../src/pages/encounterbuilder/sync/handoff.js', () => ({
+  sendEncounterToBuilder: mocks.sendEncounterToBuilder,
+}));
+
+const GOBLIN = { name: 'Goblin', source: 'XMM', dex: 14, hp: { average: 7 }, ac: [15] };
+const fightRow = (combatants, extra = {}) => ({
+  id: 'f1', instance_id: 'enc', name: 'Crypt', fight: { ...snapshotFight({ combatants, currentTurn: 0, round: 1 }), ...extra },
+});
+const STANDING = fightRow(buildCombat([{ monsterData: GOBLIN, qty: 2 }], [], null, () => 0.5).combatants);
+
+// The database's answer: what it was sent, the newcomers marked.
+function answerWith(row, { combatants, baseIds }) {
+  const base = new Set(baseIds);
+  return {
+    applied: true,
+    row: {
+      ...row,
+      fight: {
+        ...row.fight,
+        combatants: combatants.map((c) => (base.has(String(c.id)) ? c : { ...c, joinedRevision: 1 })),
+        rosterRevision: 1,
+      },
+    },
+  };
+}
+
+function setup({ turns = { instanceId: 'enc', fightId: 'f1' }, tokens = [] } = {}) {
+  const acceptFight = vi.fn();
+  const ensure = vi.fn(async () => ({ id: 'enc_new' }));
+  const notify = vi.fn();
+  const { result } = renderHook(() => useSceneEncounter({
+    scene: { id: 's1', name: 'Crypt map' },
+    encounterBuilder: { ensure },
+    sceneTurns: { turns },
+    gmVitals: { fights: {}, acceptFight },
+    tokens,
+    monsters: [GOBLIN],
+    roster: [],
+    notify,
+  }));
+  return { result, acceptFight, ensure, notify };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.getInstanceFight.mockResolvedValue(STANDING);
+  mocks.joinFightCombatants.mockImplementation(async (_id, plan) => answerWith(STANDING, plan));
+});
+
+test('a creature joins the fight the scene shows', async () => {
+  const { result, acceptFight, ensure } = setup();
+  const joined = await result.current.joinCreatures(GOBLIN, 1);
+  expect(joined).toMatchObject({ instanceId: 'enc', fightId: 'f1', name: 'Crypt' });
+  expect(joined.combatants.map((c) => c.label)).toEqual(['C']);
+  expect(joined.combatants[0].monsterData).toBe(GOBLIN);
+  expect(mocks.joinFightCombatants).toHaveBeenCalledWith('f1', expect.objectContaining({ baseIds: ['0', '1'] }));
+  expect(acceptFight).toHaveBeenCalled();
+  expect(ensure).not.toHaveBeenCalled();
+});
+
+test('a join refused because the roster moved is tried again on the fresh row', async () => {
+  const moved = fightRow([...STANDING.fight.combatants, { ...STANDING.fight.combatants[0], id: 2, label: 'C' }]);
+  mocks.joinFightCombatants
+    .mockResolvedValueOnce({ applied: false, row: moved })
+    .mockImplementationOnce(async (_id, plan) => answerWith(moved, plan));
+  const { result } = setup();
+  const joined = await result.current.joinCreatures(GOBLIN, 1);
+  expect(mocks.joinFightCombatants).toHaveBeenCalledTimes(2);
+  expect(mocks.joinFightCombatants.mock.calls[1][1].baseIds).toEqual(['0', '1', '2']);
+  expect(joined.combatants.map((c) => c.label)).toEqual(['D']);
+});
+
+test('a piece joining keeps its own hit points and conditions', async () => {
+  const { result } = setup();
+  const joined = await result.current.joinCreatures(GOBLIN, 1, {
+    piece: { hpCurrent: 3, hpMax: 9, tempHp: 2, conditions: ['prone'] },
+  });
+  expect(joined.combatants[0]).toMatchObject({ hpCurrent: 3, hpMax: 9, tempHP: 2, activeConditions: ['prone'] });
+});
+
+test('a piece at 0 hit points joins dead, as an edit on the map leaves it', async () => {
+  const { result } = setup();
+  const joined = await result.current.joinCreatures(GOBLIN, 1, { piece: { hpCurrent: 0, hpMax: 7 } });
+  expect(joined.combatants[0].isDead).toBe(true);
+});
+
+test('a scene with no fight starts one in the campaign\'s builder, named after the map', async () => {
+  mocks.sendEncounterToBuilder.mockReturnValue({
+    fightId: 'f9', name: 'Crypt map', entry: { id: 'f9', fight: { combatants: [{ id: 0, name: 'Goblin', type: 'monster', hpCurrent: 7, hpMax: 7 }] } }, combatants: [],
+  });
+  const { result, ensure } = setup({ turns: null });
+  const joined = await result.current.joinCreatures(GOBLIN, 2);
+  expect(ensure).toHaveBeenCalled();
+  expect(mocks.sendEncounterToBuilder).toHaveBeenCalledWith('enc_new', expect.objectContaining({
+    name: 'Crypt map', groups: [{ monster: GOBLIN, count: 2 }],
+  }));
+  expect(mocks.saveInstanceFight).toHaveBeenCalledWith('enc_new', expect.objectContaining({ id: 'f9' }));
+  expect(joined).toMatchObject({ instanceId: 'enc_new', fightId: 'f9' });
+  expect(joined.combatants.map((c) => c.name)).toEqual(['Goblin']);
+});
+
+test('a shown fight that is gone makes way for a new one', async () => {
+  mocks.getInstanceFight.mockResolvedValue(null);
+  mocks.sendEncounterToBuilder.mockReturnValue({
+    fightId: 'f9', name: 'Crypt map', entry: { id: 'f9', fight: { combatants: [] } }, combatants: [],
+  });
+  const { result } = setup();
+  await result.current.joinCreatures(GOBLIN, 1);
+  expect(mocks.joinFightCombatants).not.toHaveBeenCalled();
+  expect(mocks.sendEncounterToBuilder).toHaveBeenCalled();
+});
+
+test('a database without the join says what it lacks instead of starting fights', async () => {
+  mocks.joinFightCombatants.mockRejectedValue(Object.assign(new Error('missing'), { code: 'FIGHT_UNAVAILABLE' }));
+  const { result } = setup();
+  await expect(result.current.joinCreatures(GOBLIN, 1)).rejects.toThrow(/28_fight_roster\.sql/);
+  expect(mocks.sendEncounterToBuilder).not.toHaveBeenCalled();
+});

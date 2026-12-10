@@ -169,6 +169,22 @@ export function applyCombatantEdit(combatant, edit = {}) {
   return next;
 }
 
+// A creature taking over a map piece's own state (a loose piece joining a
+// fight, user decision 2026-12-10): its maximum, temporary and current hit
+// points, conditions and reminders, through the same commands a GM's edits
+// on the map go through — so a piece at 0 joins Dead, as an edit would leave it.
+export function combatantWithPieceVitals(combatant, piece) {
+  if (!piece) return combatant;
+  let next = combatant;
+  if (piece.hpMax != null) next = applyCombatantHpCommand(next, { type: 'setMaxHp', value: piece.hpMax });
+  if (piece.tempHp) next = applyCombatantHpCommand(next, { type: 'setTempHp', value: piece.tempHp });
+  return applyCombatantEdit(next, {
+    hpCurrent: piece.hpCurrent,
+    conditions: piece.conditions || [],
+    effects: piece.effects || [],
+  });
+}
+
 export function applySheetVitals(combat, sourceId, vitals) {
   const charId = String(sourceId || '');
   if (!combat || !charId) return combat;

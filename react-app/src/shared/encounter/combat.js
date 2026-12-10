@@ -252,6 +252,10 @@ export function snapshotFight(combat) {
       monsterRef: combatant.monsterData
         ? { name: combatant.monsterData.name, source: combatant.monsterData.source }
         : null,
+      // The roster revision a creature joined from the battle map at
+      // (28_fight_roster.sql): what lets a save from before it joined put it
+      // back instead of dropping it.
+      ...(combatant.joinedRevision ? { joinedRevision: combatant.joinedRevision } : {}),
     })),
     currentTurn: combat.currentTurn || 0,
     round: combat.round || 1,
@@ -259,6 +263,9 @@ export function snapshotFight(combat) {
     // with every save, so a save from before the battle map moved the turn is
     // known for what it is and cannot put the earlier turn back.
     turnRevision: combat.turnRevision || 0,
+    // The last creature joining from the battle map the database counted
+    // (28_fight_roster.sql), sent back for the same reason.
+    rosterRevision: combat.rosterRevision || 0,
   };
 }
 
@@ -286,6 +293,7 @@ export function restoreFight(entry, monsters) {
     currentTurn: fight?.currentTurn || 0,
     round: fight?.round || 1,
     turnRevision: fight?.turnRevision || 0,
+    rosterRevision: fight?.rosterRevision || 0,
   };
 }
 
@@ -306,5 +314,40 @@ export function absorbFightTurn(combat, fight) {
     currentTurn: index >= 0 ? index : Math.min(storedTurn, Math.max(0, combatants.length - 1)),
     round: Math.max(1, Math.round(numberOr(fight.round, 1))),
     turnRevision: revision,
+  };
+}
+
+// `count` of a bestiary creature joining a stored fight (`entry`: its row, or
+// the fight itself), as the builder adds one: initiative rolled, placed by it,
+// the letters going on from the ones the fight has (Goblin C after A and B).
+// Answers the fight's whole list as stored, and the ids of the ones joining.
+export function joinMonstersToFight(entry, monster, count, monsters = [], rng = Math.random) {
+  let combat = restoreFight(entry, monsters);
+  const before = new Set(combat.combatants.map((combatant) => String(combatant.id)));
+  for (let index = 0; index < clampInt(count, 1, 24, 1); index += 1) {
+    combat = addMonsterCombatant(combat, monster, rng);
+  }
+  const combatants = snapshotFight(combat).combatants;
+  return {
+    baseIds: [...before],
+    combatants,
+    joinedIds: combatants.map((combatant) => String(combatant.id)).filter((id) => !before.has(id)),
+  };
+}
+
+// The creatures that joined the fight on the battle map, from its database
+// row. Taken only from a row with a newer rosterRevision, so the echo of a
+// save of ours changes nothing; the ones this fight already has stay as they
+// are, the turn staying on whoever has it.
+export function absorbFightRoster(combat, fight, monsters = []) {
+  const revision = Number(fight?.rosterRevision) || 0;
+  if (!combat || revision <= (Number(combat.rosterRevision) || 0)) return combat;
+  const held = new Set((combat.combatants || []).map((combatant) => String(combatant.id)));
+  const joined = (Array.isArray(fight?.combatants) ? fight.combatants : [])
+    .filter((combatant) => !held.has(String(combatant?.id)));
+  const restored = restoreFight({ fight: { combatants: joined } }, monsters).combatants;
+  return {
+    ...(restored.length ? resortKeepingTurn(combat, [...(combat.combatants || []), ...restored]) : combat),
+    rosterRevision: revision,
   };
 }

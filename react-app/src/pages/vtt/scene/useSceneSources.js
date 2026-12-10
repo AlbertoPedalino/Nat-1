@@ -5,10 +5,11 @@ import { useSceneTurns } from '../initiative/useSceneTurns.js';
 import { useSceneHexcrawl } from '../hexcrawl/useSceneHexcrawl.js';
 import { useSceneDungeon } from '../dungeon/useSceneDungeon.js';
 import { useMonsterDb } from '../../../shared/bestiary/useMonsterDb.js';
+import { useCampaignEncounterBuilder } from '../../../shared/campaign/useCampaignEncounterBuilder.js';
 
 // What the scene reads besides its own pieces and marks: the campaign's
 // characters, the GM's private vitals, the fight on show, the hexcrawl, the
-// dungeon and the bestiary they draw on. `gmWindow` is the GM's own editor —
+// dungeon, the campaign's Encounter Builder and the bestiary they draw on. `gmWindow` is the GM's own editor —
 // never a player, never the projector tab, even when the GM opened it.
 export function useSceneSources({ scene, tokens, gmWindow }) {
   const { roster, digests: rosterDigests, sheetStats: rosterSheetStats } = useCampaignRoster(scene.campaignId);
@@ -29,9 +30,16 @@ export function useSceneSources({ scene, tokens, gmWindow }) {
   // already loaded for the monster picker; the dungeon uses it to turn a rolled
   // budget in experience into creatures.
   const monsterDb = useMonsterDb();
+  // The campaign's Encounter Builder, where every creature of the map is a
+  // combatant: the dungeon's rooms and the creatures placed one by one.
+  const encounterBuilder = useCampaignEncounterBuilder({
+    campaignId: scene.campaignId,
+    enabled: Boolean(gmWindow && scene.id),
+  });
   const dungeon = useSceneDungeon({
     scene,
     isGm: gmWindow,
+    builder: encounterBuilder,
     monsters: monsterDb.monsters,
     partySize: Math.max(1, roster.length || 4),
     // Not only to size the encounter: a fight sent to the builder takes the
@@ -47,6 +55,7 @@ export function useSceneSources({ scene, tokens, gmWindow }) {
     sceneTurns,
     hexcrawl,
     monsterDb,
+    encounterBuilder,
     dungeon,
   };
 }

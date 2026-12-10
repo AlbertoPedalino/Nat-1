@@ -36,6 +36,9 @@ export default function TokenMenu({
   onVitals = null,
   // Set only for a creature whose stat block the GM can open from here.
   onStatBlock = null,
+  // Set only for the GM, on a creature piece with no fight behind it (placed
+  // before every creature joined one): it joins the scene's fight.
+  onJoinEncounter = null,
   // Set only for a character whose sheet this user can open (the GM any,
   // a player their own): the touch way to what a click on the piece does.
   onSheet = null,
@@ -57,6 +60,7 @@ export default function TokenMenu({
   const actions = [
     onSheet ? { label: 'Sheet', icon: GAME_ICONS.characterSheet, onClick: () => onSheet(token) } : null,
     onStatBlock ? { label: 'Stat block', icon: GAME_ICONS.statBlock, onClick: () => onStatBlock(token) } : null,
+    onJoinEncounter ? { label: 'Add to encounter', icon: GAME_ICONS.encounter, onClick: () => onJoinEncounter(token) } : null,
     // A player may take back what they put down — their own piece or a
     // marker they dropped — and the delete policy says the same.
     canRemove ? { label: 'Remove', icon: Trash2, color: 'error', onClick: () => onDelete(token) } : null,

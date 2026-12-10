@@ -6,9 +6,9 @@ import {
   combatantToToken,
   importableCombatants,
   layoutTokens,
-  monsterGroupTokens,
   monsterSpan,
-  monsterToToken,
+  monsterPreviewToken,
+  pictureMonsterRef,
 } from '../../../../../src/shared/vtt/tokens/encounterImport.js';
 
 test('creature size becomes the span in squares', () => {
@@ -74,26 +74,30 @@ test('a monster brings its bestiary token art and its hit points', () => {
   assert.match(token.color, /^#[0-9a-f]{6}$/);
 });
 
-// Dropping a creature on the map is not a combat: there is no fight to stay in
-// step with, so no source reference either.
-test('a monster can be placed straight from the bestiary', () => {
-  const token = monsterToToken({ name: 'Ogre', source: 'XMM', size: 'L', hp: { average: 59 } });
+// A creature picked from the bestiary is dragged as the piece it will be once
+// it has joined the scene's fight.
+test('a creature from the bestiary previews as its piece', () => {
+  const token = monsterPreviewToken({ name: 'Ogre', source: 'XMM', size: 'L', hp: { average: 59 } });
   assert.equal(token.label, 'Ogre');
   assert.equal(token.w, 2);
   assert.equal(token.hp_current, 59);
   assert.equal(token.hp_max, 59);
   assert.match(token.image_url, /Ogre\.webp$/);
-  assert.equal(token.source_ref, undefined);
+  assert.equal(token.source_ref, null);
 });
 
-test('a group gets the letters that make it usable at the table', () => {
-  const monster = { name: 'Goblin', source: 'XMM', hp: { average: 7 } };
-  const group = monsterGroupTokens(monster, 3);
-  assert.deepEqual(group.map((token) => token.label), ['Goblin A', 'Goblin B', 'Goblin C']);
-  // A lone creature too: the same name as the builder gives it (user decision).
-  assert.deepEqual(monsterGroupTokens(monster, 1).map((token) => token.label), ['Goblin A']);
-  assert.equal(monsterGroupTokens(monster, 0).length, 1);
-  assert.equal(monsterGroupTokens(monster, 999).length, 24, 'a slip on the keyboard cannot flood the scene');
+// A piece placed before every creature joined a fight names its creature in
+// its art (book and name), else in its label.
+test('a piece with no fight is told by its art, else its label', () => {
+  assert.deepEqual(pictureMonsterRef({
+    label: 'Goblin B',
+    imageUrl: 'https://raw.githubusercontent.com/x/y/main/bestiary/tokens/XMM/Goblin%20Boss.webp',
+  }), { name: 'Goblin Boss', source: 'XMM' });
+  assert.deepEqual(pictureMonsterRef({ label: 'Ogre C' }), { name: 'Ogre' });
+  // Already a combatant, a character, a map object: nothing to join.
+  assert.equal(pictureMonsterRef({ label: 'Ogre', sourceRef: 'i:f:1' }), null);
+  assert.equal(pictureMonsterRef({ label: 'Ana', characterId: 'c1' }), null);
+  assert.equal(pictureMonsterRef({ label: 'Pit', iconKey: 'trap' }), null);
 });
 
 // A fight restored without the bestiary has no stat block on its combatants,

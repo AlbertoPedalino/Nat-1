@@ -23,6 +23,8 @@ export default function SceneTokenMenu({
   openStatBlock,
   sheetChoices,
   openCharacterSheet,
+  canJoinEncounter,
+  onJoinEncounter,
 }) {
   // The menu must edit the same character state the piece displays. The raw
   // map row deliberately has no sheet-owned HP or death saves, so using it here
@@ -61,6 +63,9 @@ export default function SceneTokenMenu({
       onDelete={onDeleteToken}
       onStatBlock={gmTurnView && statBlockFor(parseSourceRef(menuToken?.sourceRef))
         ? (token) => openStatBlock(parseSourceRef(token.sourceRef))
+        : null}
+      onJoinEncounter={role.isGm && canJoinEncounter?.(menuToken)
+        ? (token) => { onClose(); onJoinEncounter(token); }
         : null}
       onSheet={sheetChoices.some((entry) => entry.characterId === menuToken?.characterId)
         ? (token) => openCharacterSheet(token.characterId)

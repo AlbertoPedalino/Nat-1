@@ -1,4 +1,4 @@
-import { absorbFightTurn, buildCombat, autoFightName } from '../../../shared/encounter/combat.js';
+import { absorbFightRoster, absorbFightTurn, buildCombat, autoFightName } from '../../../shared/encounter/combat.js';
 import { freeId, makeFightEntry } from '../../../shared/encounter/fightRecord.js';
 import { applySheetVitals } from '../../../shared/encounter/combatantVitals.js';
 import { combatantToSheetPatch, resolveCombatVitals } from '../../../shared/encounter/sheetSync.js';
@@ -29,20 +29,29 @@ export function syncCombatantVitals(state, sourceId, vitals) {
   } : state;
 }
 
-// Enemy vitals from the fight's database row, the only authority for them.
-// Unchanged vitals answer with the same state, so absorbing the echo of our
-// own write neither re-renders nor saves.
-export function absorbFightVitals(state, fightId, fight) {
+// What the fight's database row says about the fight on screen, through
+// `absorb(combat)`; any other fight is not ours to apply. The same combat back
+// answers with the same state, so absorbing the echo of our own write neither
+// re-renders nor saves.
+function absorbIntoActiveFight(state, fightId, absorb) {
   if (!state.combat || fightId == null || String(state.combat.fightId) !== String(fightId)) return state;
-  const combat = absorbMonsterVitals(state.combat, fight);
+  const combat = absorb(state.combat);
   return combat === state.combat ? state : withCombat(state, combat);
 }
 
-// The turn from the fight's database row, when the battle map moved it.
+// Enemy vitals, the row being the only authority for them.
+export function absorbFightVitals(state, fightId, fight) {
+  return absorbIntoActiveFight(state, fightId, (combat) => absorbMonsterVitals(combat, fight));
+}
+
+// The turn, when the battle map moved it.
 export function absorbActiveFightTurn(state, fightId, fight) {
-  if (!state.combat || fightId == null || String(state.combat.fightId) !== String(fightId)) return state;
-  const combat = absorbFightTurn(state.combat, fight);
-  return combat === state.combat ? state : withCombat(state, combat);
+  return absorbIntoActiveFight(state, fightId, (combat) => absorbFightTurn(combat, fight));
+}
+
+// The creatures that joined the fight on the battle map.
+export function absorbActiveFightRoster(state, fightId, fight, monsters) {
+  return absorbIntoActiveFight(state, fightId, (combat) => absorbFightRoster(combat, fight, monsters));
 }
 
 // Every launch is of a library card (`entry`: the composer's just saved, or one

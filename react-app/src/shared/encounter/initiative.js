@@ -24,6 +24,9 @@ export function creatureInitiativeSources(creature) {
   return { adv, disadv };
 }
 
+// Highest first, a tie keeping list order. Must match fight_insert_by_initiative
+// in supabase/28_fight_roster.sql, which places a creature the database puts
+// back where this sort would.
 export function sortCombatants(combatants) {
   return [...(Array.isArray(combatants) ? combatants : [])].sort((a, b) => b.initiative - a.initiative);
 }

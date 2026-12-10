@@ -30,7 +30,7 @@ import {
   DEFAULT_PARTY, MAX_PARTY_LEVEL, createDefaultPlayers, setPartyCount, updatePlayer, removePlayer, importCampaignPlayers,
 } from './partyState.js';
 import {
-  launchCombat, withCombat, closeCombat, syncCombatantVitals, absorbFightVitals, absorbActiveFightTurn,
+  launchCombat, withCombat, closeCombat, syncCombatantVitals, absorbFightVitals, absorbActiveFightTurn, absorbActiveFightRoster,
 } from './combatState.js';
 import {
   absorbExternal, assignEncounterQuest, clearComposer, deleteFight, deleteLibraryEncounter, draftLibraryEntry, saveEntryToLibrary,
@@ -252,6 +252,8 @@ function reduceEncounterState(state, action) {
       return absorbFightVitals(state, action.fightId, action.fight);
     case 'absorbFightTurn':
       return absorbActiveFightTurn(state, action.fightId, action.fight);
+    case 'absorbFightRoster':
+      return absorbActiveFightRoster(state, action.fightId, action.fight, action.monsters);
     default:
       return state;
   }

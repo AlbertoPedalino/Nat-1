@@ -46,6 +46,7 @@ or on a script missing from this table.
 | 25 | [`25_player_token_images.sql`](supabase/25_player_token_images.sql) | Players may upload a picture for their own token pieces (live scene of their campaign only) and delete the pictures they uploaded; replaces the `map-images` insert/delete policies of 06 |
 | 26 | [`26_sync_digest.sql`](supabase/26_sync_digest.sql) | `sync_digest(keys)`: one read answering, for everything a client has open, a revision or a hash of a list's revisions — the 30-second recovery asks once and reads in full only what moved. Stores nothing; runs under the caller's RLS |
 | 27 | [`27_turn_skips_dead_monsters.sql`](supabase/27_turn_skips_dead_monsters.sql) | "Next turn" on the map passes over dead monsters only: a character keeps their turn dead or alive, as in the Encounter Builder. Replaces `fight_turn_step`; changes no table |
+| 28 | [`28_fight_roster.sql`](supabase/28_fight_roster.sql) | Creatures placed on the battle map join the scene's fight: `join_fight_combatants` (atomic, guarded by `rosterRevision` in the fight) and a trigger that puts back creatures a builder save from before they joined would drop. Replaces `protect_fight_turn` (same guard, on the shared combatant finder); changes no table. Without it, placing a creature on a map that already has a fight fails with a message naming this file |
 
 Run 13 and 14 **before** deploying a frontend that needs them: the app sends
 health changes only through their RPCs.

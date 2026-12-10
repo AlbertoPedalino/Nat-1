@@ -8,14 +8,13 @@ import { setCampaignDungeonEncounter, setCampaignToolGroup } from '../../shared/
 import { linkHexcrawlBoardCampaign, setCampaignHexcrawlBoard } from '../../shared/cloud/api/hexcrawl.js';
 import { makeLinkGroupId, normalizeLinkGroupId } from '../../shared/instances/linkGroupId.js';
 import { campaignLinks, toolInCampaign } from '../../shared/campaign/toolCampaigns.js';
-import { resolveGroupMerge, setLocalInstanceLink } from '../../shared/instances/instanceLinks.js';
-import { createInstance } from '../../shared/instances/instanceStore.js';
+import { createLinkedInstance, resolveGroupMerge, setLocalInstanceLink } from '../../shared/instances/instanceLinks.js';
 import { ensureInstanceInCloud, linkCloudInstance, listToolInstances } from '../../shared/instances/instanceSync.js';
 import { SECTION_KEYS, SECTION_REGISTRY } from '../../shared/instances/sectionRegistry.js';
 import { useToast } from '../../shared/ui/ToastProvider.jsx';
 import { confirmAction } from '../../shared/ui/confirmAction.js';
 import TopBarButton from '../../shared/ui/TopBarButton.jsx';
-import { CAMPAIGN_BOARD_LINK_CHANGED_EVENT, INSTANCE_LINKS_CHANGED_EVENT } from '../../shared/appEvents.js';
+import { CAMPAIGN_BOARD_LINK_CHANGED_EVENT, announceToolLinksChanged } from '../../shared/appEvents.js';
 import { TOOL_CATALOG } from './toolCatalog.js';
 import { failureMessage } from '../../shared/ui/busyAction.js';
 import { LoadingLine, ErrorLine } from '../../shared/ui/LoadStatus.jsx';
@@ -134,8 +133,7 @@ export default function LinkedToolsMenu({ sectionKey, instanceId, initialLinkGro
     try { await action(); } catch (cause) { failure = cause; }
     // Refresh even after a partial cloud failure; never display stale membership.
     try { await loadRows(); } finally { setWorking(false); }
-    window.dispatchEvent(new Event(CAMPAIGN_BOARD_LINK_CHANGED_EVENT));
-    window.dispatchEvent(new Event(INSTANCE_LINKS_CHANGED_EVENT));
+    announceToolLinksChanged();
     if (failure) { setError(failure.message || 'Could not update links.'); return false; }
     notify('success', success);
     return true;
@@ -181,8 +179,7 @@ export default function LinkedToolsMenu({ sectionKey, instanceId, initialLinkGro
     const ok = await changeLinks(async () => {
       if (!groupId) await updateMember(current, nextGroup);
       // Created locally; it reaches the cloud once its page saves it.
-      entry = createInstance(key, { linkGroupId: nextGroup });
-      if (!entry) throw new Error('Could not create the linked tool on this device.');
+      entry = await createLinkedInstance(key, nextGroup);
     }, 'Tool created and linked.');
     if (ok) { setOpen(false); navigate(SECTION_REGISTRY[key].route(entry.id)); }
   };

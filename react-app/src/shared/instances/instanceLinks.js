@@ -1,4 +1,6 @@
-import { setInstanceLinkGroup } from './instanceStore.js';
+import { createInstance, setInstanceLinkGroup } from './instanceStore.js';
+import { ensureInstanceInCloud } from './instanceSync.js';
+import { getSection } from './sectionRegistry.js';
 import { makeLinkGroupId, normalizeLinkGroupId } from './linkGroupId.js';
 import { INSTANCE_LINKS_CHANGED_EVENT } from '../appEvents.js';
 
@@ -30,4 +32,15 @@ export function resolveGroupMerge(current, target, rows, idFactory = makeLinkGro
     members,
     mergesGroups: Boolean(currentGroup && targetGroup && currentGroup !== targetGroup),
   };
+}
+
+// A new instance of a tool, made already in a link group: the one way a linked
+// tool is made (the Links menu's "create", a campaign's builder for its map
+// fights). Local first, as every instance; `cloud` sends it at once, for a
+// caller about to have something point at it.
+export async function createLinkedInstance(sectionKey, linkGroupId, { name, cloud = false } = {}) {
+  const entry = createInstance(sectionKey, { name, linkGroupId });
+  if (!entry) throw new Error(`Could not create the linked ${getSection(sectionKey)?.label || 'tool'} on this device.`);
+  if (cloud) await ensureInstanceInCloud(sectionKey, entry.id);
+  return entry;
 }

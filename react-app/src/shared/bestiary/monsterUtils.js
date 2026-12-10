@@ -144,6 +144,20 @@ export function getMonsterTokenUrls(monster) {
   ];
 }
 
+// The creature a token art address above names ({ name, source }), or null:
+// the way back from getMonsterTokenUrls, for a piece that kept only its art.
+const TOKEN_ART = /\/bestiary\/tokens\/([^/]+)\/([^/?#]+)\.webp(?:[?#].*)?$/i;
+
+export function monsterRefFromTokenUrl(url) {
+  const art = String(url || '').match(TOKEN_ART);
+  if (!art) return null;
+  try {
+    return { name: decodeURIComponent(art[2]), source: decodeURIComponent(art[1]) };
+  } catch (_) {
+    return null;
+  }
+}
+
 export function toEncounterMonster(monster, id) {
   const cr = crKey(monster?.cr);
   return {

@@ -36,8 +36,12 @@ const DELETE_ATTEMPTS = 3;
 // moved. Skipped while the tab is hidden; coming back checks at once.
 
 export function useCloudFights({
-  instanceId, fights, library, activeFightId, dispatch, isVitalsBusy,
+  instanceId, fights, library, activeFightId, dispatch, isVitalsBusy, monsters,
 }) {
+  // Creatures that joined on the battle map arrive as references to the
+  // bestiary, restored against it.
+  const monstersRef = useRef(monsters);
+  monstersRef.current = monsters;
   const isVitalsBusyRef = useRef(isVitalsBusy);
   isVitalsBusyRef.current = isVitalsBusy;
   const { cloudActive } = useAuth();
@@ -138,6 +142,17 @@ export function useCloudFights({
       .then(() => { verifyRef.current?.(); });
   }, []);
 
+  // What the battle map changes in the fight on screen besides vitals: the
+  // turn (turnRevision) and the creatures placed there (rosterRevision). The
+  // reducer takes either only from a newer revision, so no echo of ours can
+  // go back.
+  const absorbMapChanges = useCallback((entry) => {
+    dispatchRef.current({ type: 'absorbFightTurn', fightId: entry.id, fight: entry.fight });
+    dispatchRef.current({
+      type: 'absorbFightRoster', fightId: entry.id, fight: entry.fight, monsters: monstersRef.current,
+    });
+  }, []);
+
   // Rows from the database into the reducer. A partial list is fine:
   // externalDelta only adds what is new or newer and never infers a delete.
   const absorbRows = useCallback((rows) => {
@@ -160,7 +175,8 @@ export function useCloudFights({
     if (delta.fights.length || cards.length) {
       dispatchRef.current({ type: 'absorbExternal', fights: delta.fights, library: cards });
     }
-    // The fight on screen keeps its own turn and roster, but its enemies'
+    // The fight on screen keeps its own turn and roster (but for what the
+    // battle map moved or added, below), and its enemies'
     // vitals are the row's: that is the one place they are written. While a
     // local vitals command is still in flight its own answer realigns instead.
     const activeKey = held.activeFightId == null ? null : String(held.activeFightId);
@@ -168,10 +184,10 @@ export function useCloudFights({
     if (active && !isVitalsBusyRef.current?.(active.id) && freshVitals(active)) {
       dispatchRef.current({ type: 'absorbFightVitals', fightId: active.id, fight: active.fight });
     }
-    // Its turn too, once the battle map has moved it: the reducer takes it only
-    // from a row with a newer turnRevision, so no echo of ours can go back.
-    if (active) dispatchRef.current({ type: 'absorbFightTurn', fightId: active.id, fight: active.fight });
-  }, [freshVitals]);
+    // Its turn too, once the battle map has moved it, and the creatures added
+    // there (absorbMapChanges).
+    if (active) absorbMapChanges(active);
+  }, [absorbMapChanges, freshVitals]);
 
   // What the database says is standing, against what this tab deleted. A
   // fight deleted here is not news from elsewhere: if its row is still there
@@ -288,8 +304,8 @@ export function useCloudFights({
     if (!freshVitals(entry)) return;
     settledRef.current.set(String(entry.id), fightSignature(entry));
     dispatchRef.current({ type: 'absorbFightVitals', fightId: entry.id, fight: entry.fight });
-    dispatchRef.current({ type: 'absorbFightTurn', fightId: entry.id, fight: entry.fight });
-  }, [freshVitals]);
+    absorbMapChanges(entry);
+  }, [absorbMapChanges, freshVitals]);
 
   // Our own write is not a change to read back on the next check.
   const noteWritten = useCallback((row) => {

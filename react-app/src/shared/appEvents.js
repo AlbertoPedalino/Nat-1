@@ -13,3 +13,10 @@ export const INSTANCE_LINKS_CHANGED_EVENT = 'gb:instance-links-changed';
 
 // A campaign's GM Board changed: readers of the board's tables refresh.
 export const CAMPAIGN_BOARD_LINK_CHANGED_EVENT = 'gb:campaign-board-link-changed';
+
+// Tools were linked, unlinked or made: every view of links reads them again
+// (the Links menu, the battle map's campaign builder and GM Board).
+export function announceToolLinksChanged() {
+  window.dispatchEvent(new Event(CAMPAIGN_BOARD_LINK_CHANGED_EVENT));
+  window.dispatchEvent(new Event(INSTANCE_LINKS_CHANGED_EVENT));
+}

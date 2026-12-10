@@ -373,7 +373,7 @@ test('DOM listeners in components and hooks go through useEventListener', () => 
       'pages/vtt/map/usePinchZoom.js',
       'pages/vtt/scene/useProjector.js',
       'pages/vtt/VttPage.jsx',
-      'pages/vtt/dungeon/useSceneDungeon.js',
+      'shared/campaign/useCampaignEncounterBuilder.js',
       'shared/hexcrawl/useBoardCampaign.js',
       'shared/cloud/sync/CloudAutoSync.jsx',
       'shared/cloud/sync/useCharacterDigests.js',

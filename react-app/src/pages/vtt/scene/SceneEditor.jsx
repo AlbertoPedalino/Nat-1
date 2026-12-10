@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Box, Stack } from '@mui/material';
 import { useToast } from '../../../shared/ui/ToastProvider.jsx';
 import { useAuth } from '../../../shared/cloud/auth/AuthProvider.jsx';
@@ -68,6 +68,8 @@ import { viewportEdits } from './viewportEdits.js';
 import { useMapFullscreen } from './useMapFullscreen.js';
 import SceneHexcrawlCorner from './SceneHexcrawlCorner.jsx';
 import SceneTokenMenu from './SceneTokenMenu.jsx';
+import { useSceneEncounter } from '../tokens/useSceneEncounter.js';
+import { pictureMonster } from '../../../shared/vtt/tokens/encounterImport.js';
 import SpectatorSceneView from './SpectatorSceneView.jsx';
 import { LoadingLine } from '../../../shared/ui/LoadStatus.jsx';
 
@@ -103,7 +105,7 @@ export default function SceneEditor({
     tokens,
   } = useSceneContent({ scene, isGm: role.isGm, spectator, notify });
   const {
-    roster, rosterDigests, characterHealth, gmVitals, sceneTurns, hexcrawl, monsterDb, dungeon,
+    roster, rosterDigests, characterHealth, gmVitals, sceneTurns, hexcrawl, monsterDb, encounterBuilder, dungeon,
   } = useSceneSources({ scene, tokens, gmWindow: role.isGm && !spectator });
   const [busy, setBusy] = useState(false);
   // The piece this screen is dragging: the realtime handler leaves its row
@@ -225,14 +227,23 @@ export default function SceneEditor({
     projectorFollowingRef, backgroundForViewport,
   });
 
+  // Every creature on the map is a combatant of the scene's fight.
+  const sceneEncounter = useSceneEncounter({
+    scene, encounterBuilder, sceneTurns, gmVitals, tokens, monsters: monsterDb.monsters, roster, notify,
+  });
   const {
     viewCenterRef, handleAddImage, handlePlaceCharacter, handleDropCharacter,
-    handlePlaceMonster, handleAddToken, handlePlaceObject, handleImportEncounter,
+    handlePlaceMonster, handleJoinEncounter, handleAddToken, handlePlaceObject, handleImportEncounter,
     handleDropPlacement,
   } = useTokenPlacement({
     scene, role, notify, activeLayer, tokens, setTokens, roster, monsterDb, dungeon,
-    setBusy, setImportOpen, setPlacementDrag, shownImageForViewport,
+    setBusy, setImportOpen, setPlacementDrag, shownImageForViewport, sceneEncounter,
   });
+  // A creature piece with no fight behind it, whose creature the bestiary has.
+  const canJoinEncounter = useCallback(
+    (token) => Boolean(pictureMonster(token, monsterDb.monsters)),
+    [monsterDb.monsters],
+  );
 
   const {
     handleMarkToken, handleSaveToken, handleTokenVitals, handleDeathSaveChange,
@@ -646,6 +657,8 @@ export default function SceneEditor({
           openStatBlock={openStatBlock}
           sheetChoices={sheetChoices}
           openCharacterSheet={openCharacterSheet}
+          canJoinEncounter={canJoinEncounter}
+          onJoinEncounter={handleJoinEncounter}
         />
       ) : null}
     </Stack>

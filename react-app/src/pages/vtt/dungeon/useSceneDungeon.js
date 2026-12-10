@@ -2,7 +2,8 @@ import {
   useCallback, useEffect, useMemo, useState,
 } from 'react';
 import { readSceneDungeon, saveSceneDungeon } from '../../../shared/cloud/api/dungeon.js';
-import { listInstanceFights, saveInstanceFight } from '../../../shared/cloud/api/encounterFights.js';
+import { listInstanceFights } from '../../../shared/cloud/api/encounterFights.js';
+import { saveFightOnline } from '../tokens/fightOnline.js';
 import {
   readHexcrawlBoard,
 } from '../../../shared/cloud/api/hexcrawl.js';
@@ -10,24 +11,13 @@ import { createDungeon } from '../../../shared/dungeon/dungeon.js';
 import { encounterBudget, fillBudget } from '../../../shared/dungeon/roomBudget.js';
 import { roomMarkers } from '../../../shared/dungeon/roomMarkers.js';
 import { seededRandom } from '../../../shared/seededRandom.js';
-import {
-  pickEncounterInstanceInGroup,
-} from '../../../shared/dungeon/linkedEncounters.js';
-import { readCampaignToolLinks } from '../../../shared/cloud/api/campaignTools.js';
-import { listToolInstances } from '../../../shared/instances/instanceSync.js';
 import { localFightPresence, sendEncounterToBuilder } from '../../encounterbuilder/sync/handoff.js';
 import { readPersistedFight } from '../../encounterbuilder/state/storage.js';
 import { restoreFight } from '../../../shared/encounter/combat.js';
 import { importableCombatants } from '../../../shared/vtt/tokens/encounterImport.js';
 import { useAuth } from '../../../shared/cloud/auth/AuthProvider.jsx';
-import { watchRevisions } from '../../../shared/cloud/sync/recoveryTriggers.js';
-import { syncKeys } from '../../../shared/cloud/sync/syncKeys.js';
 import { crKey, crXP } from '../../../shared/bestiary/challengeRating.js';
-import { CAMPAIGN_BOARD_LINK_CHANGED_EVENT, INSTANCE_LINKS_CHANGED_EVENT } from '../../../shared/appEvents.js';
 import { failureMessage, runBusy } from '../../../shared/ui/busyAction.js';
-
-// Links change rarely and every local change announces itself (the gb:* link
-// events, storage); the shared recovery triggers catch another device's edit.
 
 // The dungeon a map is being played as: how many rooms, what is in them, and
 // what their fights are worth.
@@ -49,69 +39,21 @@ function roomLinkWithFight(link, entry, monsters) {
   return { ...link, combatants: importableCombatants(restoreFight(entry, monsters)) };
 }
 
-export function useSceneDungeon({ scene, isGm, monsters, partySize, roster }) {
-  const { cloudEnabled, status, cloudActive } = useAuth();
+// `builder`: the campaign's Encounter Builder (useCampaignEncounterBuilder),
+// made and linked on the first room sent when it has none.
+export function useSceneDungeon({
+  scene, isGm, builder, monsters, partySize, roster,
+}) {
+  const { cloudActive } = useAuth();
   const sceneId = scene?.id || null;
-  const campaignId = scene?.campaignId || null;
   const enabled = Boolean(isGm && sceneId);
 
   const [state, setState] = useState(EMPTY);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [boardId, setBoardId] = useState(null);
-  const [encounterInstance, setEncounterInstance] = useState(null);
-  const [resolvingLink, setResolvingLink] = useState(false);
-  const [linkHint, setLinkHint] = useState('');
-
-  useEffect(() => {
-    let cancelled = false;
-    let request = 0;
-    setBoardId(null);
-    setEncounterInstance(null);
-    setLinkHint('');
-    if (!enabled || !campaignId) return () => { cancelled = true; };
-    setResolvingLink(true);
-    const refresh = async () => {
-      const ticket = ++request;
-      try {
-        const campaign = await readCampaignToolLinks(campaignId);
-        if (cancelled || ticket !== request) return;
-        setBoardId(campaign?.hexcrawl_board_id || null);
-        const listed = await listToolInstances('encounters', { includeCloud: cloudActive });
-        if (cancelled || ticket !== request) return;
-        if (listed.error) throw new Error(listed.error);
-        const encounters = listed.rows;
-        const instance = pickEncounterInstanceInGroup(encounters, campaign?.link_group_id, campaign?.dungeon_encounter_id);
-        setEncounterInstance(instance);
-        setLinkHint(instance ? '' : 'Choose a linked Encounter Builder for dungeon fights in this map\'s Linked tools menu.');
-      } catch (cause) {
-        if (!cancelled && ticket === request) {
-          setEncounterInstance(null);
-          setLinkHint(failureMessage('Could not load campaign links.', cause));
-        }
-        return false;
-      } finally {
-        if (!cancelled && ticket === request) setResolvingLink(false);
-      }
-    };
-    refresh();
-    // Another device relinking the campaign or renaming an encounter builder.
-    const stopRecovery = watchRevisions(
-      [syncKeys.campaign(campaignId), syncKeys.myInstances('encounters')],
-      () => refresh(),
-    );
-    window.addEventListener(CAMPAIGN_BOARD_LINK_CHANGED_EVENT, refresh);
-    window.addEventListener(INSTANCE_LINKS_CHANGED_EVENT, refresh);
-    window.addEventListener('storage', refresh);
-    return () => {
-      cancelled = true;
-      stopRecovery();
-      window.removeEventListener(CAMPAIGN_BOARD_LINK_CHANGED_EVENT, refresh);
-      window.removeEventListener(INSTANCE_LINKS_CHANGED_EVENT, refresh);
-      window.removeEventListener('storage', refresh);
-    };
-  }, [campaignId, enabled, cloudEnabled, status]);
+  // The tables come from the campaign's GM Board.
+  const boardId = builder.campaign?.hexcrawl_board_id || null;
 
   useEffect(() => {
     let cancelled = false;
@@ -207,10 +149,6 @@ export function useSceneDungeon({ scene, isGm, monsters, partySize, roster }) {
   // the first round.
   const sendRoomToBuilder = useCallback(async (roomNumber, { title } = {}) => {
     if (!enabled) return null;
-    if (!encounterInstance) {
-      setError(linkHint);
-      return null;
-    }
     const chosen = chooseFor(state.key, roomNumber);
     if (!chosen?.groups?.length) return null;
     const roomId = state.key.rooms[roomNumber - 1]?.id || `room_${roomNumber}`;
@@ -245,6 +183,7 @@ export function useSceneDungeon({ scene, isGm, monsters, partySize, roster }) {
     }
 
     return runBusy({ setBusy, report: setError }, async () => {
+      const encounterInstance = await builder.ensure();
       const link = sendEncounterToBuilder(encounterInstance.id, {
         name: `${title || 'Dungeon'} — room ${roomNumber}`,
         groups: chosen.groups,
@@ -264,12 +203,7 @@ export function useSceneDungeon({ scene, isGm, monsters, partySize, roster }) {
       // this browser and the room can be run from here whatever the database
       // says. What fails is only the part that would let another screen see it,
       // and that is worth a sentence rather than losing the send.
-      let reach = '';
-      try {
-        await saveInstanceFight(encounterInstance.id, entry);
-      } catch (cause) {
-        reach = failureMessage('The room was sent, but only to this browser.', cause);
-      }
+      const reach = await saveFightOnline(encounterInstance.id, entry, 'The room was sent, but only to this browser.');
       const fights = { ...state.fights, [roomId]: roomLink };
       setState((current) => ({ ...current, fights }));
       await saveSceneDungeon(sceneId, { fights });
@@ -277,8 +211,7 @@ export function useSceneDungeon({ scene, isGm, monsters, partySize, roster }) {
       return roomLink;
     }, 'Could not send that room to the Encounter Builder.');
   }, [
-    linkHint, chooseFor, cloudEnabled, enabled, encounterInstance, priced, roster, sceneId, status,
-    state.fights, state.key,
+    builder.ensure, chooseFor, cloudActive, enabled, priced, roster, sceneId, state.fights, state.key,
   ]);
 
   return {
@@ -293,7 +226,7 @@ export function useSceneDungeon({ scene, isGm, monsters, partySize, roster }) {
     monstersForRoom,
     markersForRoom,
     sendRoomToBuilder,
-    encounterInstance,
-    linkHint: encounterInstance || resolvingLink ? '' : linkHint,
+    encounterInstance: builder.instance,
+    linkHint: builder.linkHint,
   };
 }

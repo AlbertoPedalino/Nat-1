@@ -3,7 +3,7 @@ import { Stack, TextField } from '@mui/material';
 import { useMonsterDb } from '../../../shared/bestiary/useMonsterDb.js';
 import MonsterBrowser from '../../../shared/bestiary/MonsterBrowser.jsx';
 import { monsterFilterDefaults } from '../../../shared/bestiary/filters.js';
-import { monsterToToken } from '../../../shared/vtt/tokens/encounterImport.js';
+import { monsterPreviewToken } from '../../../shared/vtt/tokens/encounterImport.js';
 import { beginPiecePointerDrag } from './PiecePreview.jsx';
 import PlacementDialog from './PlacementDialog.jsx';
 import GmLayerSwitch from './GmLayerSwitch.jsx';
@@ -76,7 +76,7 @@ export default function MonsterPickerDialog({
               monster,
               count,
               layer,
-              token: previewToken(monsterToToken(monster, { layer })),
+              token: previewToken(monsterPreviewToken(monster, { layer })),
             }, { onPlacementDragStart, onPlacementDragEnd });
           }}
           pickLabel="Place on the map"

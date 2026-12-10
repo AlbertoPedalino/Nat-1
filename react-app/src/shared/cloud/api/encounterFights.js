@@ -143,17 +143,24 @@ function fightError(error) {
   return error;
 }
 
+// One guarded command on a fight row (vitals, turn, roster): every one
+// answers { applied, row } — row being the current one when nothing was
+// applied — and fails as FIGHT_UNAVAILABLE or FIGHT_TIMEOUT alike.
+function fightCommand(rpc, params, label, timeoutMs) {
+  const request = Promise.resolve(requireClient().rpc(rpc, params)).then(({ data, error }) => {
+    if (error) throw fightError(error);
+    return { applied: Boolean(data?.applied), row: data?.row || null };
+  });
+  return withTimeout(request, timeoutMs, label, FIGHT_TIMEOUT);
+}
+
 function sendFightCombatantVitals(fightId, combatantId, { base, patch }, timeoutMs) {
-  const request = Promise.resolve(requireClient().rpc('commit_fight_combatant_vitals', {
+  return fightCommand('commit_fight_combatant_vitals', {
     p_fight_id: String(fightId),
     p_combatant_id: String(combatantId),
     p_base: base,
     p_patch: patch,
-  })).then(({ data, error }) => {
-    if (error) throw fightError(error);
-    return { applied: Boolean(data?.applied), row: data?.row || null };
-  });
-  return withTimeout(request, timeoutMs, 'Enemy health update', FIGHT_TIMEOUT);
+  }, 'Enemy health update', timeoutMs);
 }
 
 // The GM's next (1) or previous (-1) turn, from the battle map. `base` is the
@@ -161,15 +168,27 @@ function sendFightCombatantVitals(fightId, combatantId, { base, patch }, timeout
 // moves nothing if the fight has moved on and returns the current row instead.
 // Resolves to { applied, row }. Nothing here retries.
 export async function commitFightTurn(fightId, base, step, { timeoutMs = FIGHT_VITALS_TIMEOUT_MS } = {}) {
-  const request = Promise.resolve(requireClient().rpc('commit_fight_turn', {
+  return fightCommand('commit_fight_turn', {
     p_fight_id: String(fightId),
     p_base: base || null,
     p_step: step < 0 ? -1 : 1,
-  })).then(({ data, error }) => {
-    if (error) throw fightError(error);
-    return { applied: Boolean(data?.applied), row: data?.row || null };
-  });
-  return withTimeout(request, timeoutMs, 'Turn change', FIGHT_TIMEOUT);
+  }, 'Turn change', timeoutMs);
+}
+
+// Creatures joining a fight from the battle map (28_fight_roster.sql).
+// `baseIds`: the combatant ids the list was computed from; `combatants`: the
+// fight's whole list in its new order (joinMonstersToFight). The database
+// takes only the newcomers, and applies nothing if the roster has changed
+// since, returning the current row instead. Resolves to { applied, row }.
+// Joins of one fight go out one at a time, like its vitals.
+const fightRosterQueue = createKeyedQueue();
+
+export function joinFightCombatants(fightId, { baseIds, combatants }, { timeoutMs = FIGHT_VITALS_TIMEOUT_MS } = {}) {
+  return fightRosterQueue.run(String(fightId), () => fightCommand('join_fight_combatants', {
+    p_fight_id: String(fightId),
+    p_base_ids: (baseIds || []).map(String),
+    p_combatants: combatants || [],
+  }, 'Adding to the fight', timeoutMs));
 }
 
 export async function deleteInstanceFight(fightId) {

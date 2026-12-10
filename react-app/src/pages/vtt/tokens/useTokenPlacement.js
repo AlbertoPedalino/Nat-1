@@ -1,28 +1,28 @@
 import { useCallback, useRef } from 'react';
-import { createToken, setTokenSecret } from '../../../shared/cloud/api/vttTokens.js';
+import { createToken, setTokenSecret, updateToken } from '../../../shared/cloud/api/vttTokens.js';
 import { deleteMapImage, uploadMapImage } from '../../../shared/cloud/api/vttMapImages.js';
 import {
+  combatantLabel,
   combatantToToken,
   layoutTokens,
-  monsterGroupTokens,
+  pictureMonster,
 } from '../../../shared/vtt/tokens/encounterImport.js';
+import { makeSourceRef } from '../../../shared/vtt/tokens/encounterSync.js';
 import { placeAroundCenter } from '../../../shared/vtt/tokens/placement.js';
 import { isTokenInPlay } from '../../../shared/vtt/scene/scene.js';
 import { VTT_COLORS } from '../../../shared/vtt/colors.js';
 import { storedColor } from '../../../shared/ui/colors.js';
 import { launchLibraryEncounter } from '../../encounterbuilder/sync/handoff.js';
-import { readPersistedFight } from '../../encounterbuilder/state/storage.js';
-import {
-  deleteInstanceFight,
-  getInstanceFight,
-  saveInstanceFight,
-} from '../../../shared/cloud/api/encounterFights.js';
+import { joinedMessage } from './useSceneEncounter.js';
+import { deleteInstanceFight } from '../../../shared/cloud/api/encounterFights.js';
+import { ensureFightOnline, saveFightOnline } from './fightOnline.js';
 import { addById, patchById } from '../../../shared/vtt/session/liveScene.js';
 import { failureMessage, runBusy } from '../../../shared/ui/busyAction.js';
 
 // Putting pieces on the scene: markers, uploaded images, campaign characters,
 // monsters, map objects and a whole encounter from the library, by click (in
-// rings around the view centre) or by drag and drop at a cell.
+// rings around the view centre) or by drag and drop at a cell. A creature is
+// always a combatant of a fight (useSceneEncounter, placeCombatants).
 // A picture arrives at its own shape rather than as a square: a banner dropped
 // as 4x4 has to be un-squashed by hand every single time, and the corner handle
 // then keeps whatever ratio it landed with. Four cells on the long side is about
@@ -45,27 +45,22 @@ async function imageSpan(file, longSide = 4) {
   }
 }
 
-async function ensureFightOnline(instanceId, fightId, notify) {
-  try {
-    if (await getInstanceFight(fightId)) return;
-    const entry = readPersistedFight(instanceId, fightId);
-    if (entry) await saveInstanceFight(instanceId, entry);
-  } catch (cause) {
-    notify('warning', failureMessage('The encounter is placed, but its fight is not online: no initiative or hit points from it until the Encounter Builder saves it.', cause));
-  }
-}
-
 export function useTokenPlacement({
   scene, role, notify, activeLayer, tokens, setTokens, roster, monsterDb, dungeon, setBusy,
-  setImportOpen, setPlacementDrag, shownImageForViewport,
+  setImportOpen, setPlacementDrag, shownImageForViewport, sceneEncounter,
 }) {
-  const addToken = useCallback(async (token) => {
-    return runBusy({ setBusy, notify }, async () => {
-      const created = await createToken(scene.id, token);
-      setTokens((current) => addById(current, created));
-      return created;
-    }, 'Could not add that token.');
-  }, [notify, scene.id]);
+  // The one insert of a piece: written, then shown. Every way onto the scene
+  // below ends here.
+  const insertPiece = useCallback(async (token) => {
+    const created = await createToken(scene.id, token);
+    setTokens((current) => addById(current, created));
+    return created;
+  }, [scene.id, setTokens]);
+
+  const addToken = useCallback(
+    (token) => runBusy({ setBusy, notify }, () => insertPiece(token), 'Could not add that token.'),
+    [insertPiece, notify],
+  );
 
   const canPlacePiece = useCallback(() => {
     if (shownImageForViewport !== 'background') return true;
@@ -112,19 +107,18 @@ export function useTokenPlacement({
     return runBusy({ setBusy, notify }, async () => {
       const span = await imageSpan(file);
       uploadedPath = await uploadMapImage(scene.campaignId, scene.id, file);
-      const created = await createToken(scene.id, {
+      await insertPiece({
         ...nextFreeCell(),
         layer: activeLayer,
         ...span,
         label: '',
         image_path: uploadedPath,
       });
-      setTokens((current) => addById(current, created));
     }, 'Could not add that image.', {
       // A failed placement leaves no orphaned upload behind.
       onError: () => uploadedPath && deleteMapImage(uploadedPath),
     });
-  }, [activeLayer, nextFreeCell, notify, scene.campaignId, scene.id]);
+  }, [activeLayer, insertPiece, nextFreeCell, notify, scene.campaignId, scene.id]);
 
   const characterToken = useCallback((entry, position) => ({
     ...position,
@@ -152,21 +146,58 @@ export function useTokenPlacement({
     addToken(characterToken(entry, position));
   }, [addToken, canPlacePiece, characterToken, roster, tokens]);
 
-  // Same placement path as an encounter import, minus the fight: a creature
-  // dropped on the map has nothing to stay in step with.
+  // The pieces of combatants of a fight, laid out from `position` or around the
+  // view. Every creature reaches the map through here — an encounter imported,
+  // a dungeon room, a creature placed from Pieces — so each piece carries the
+  // reference to its combatant (`source_ref`).
+  const placeCombatants = useCallback(async (combatants, {
+    layer, instanceId, fightId, position,
+  } = {}) => {
+    const pieces = combatants.map((combatant) => combatantToToken(combatant, { layer, instanceId, fightId }));
+    const laid = (!position && placeInView(pieces))
+      || layoutTokens(pieces, tokens, position ? { origin: position } : undefined);
+    // Sequential rather than parallel: a burst of inserts on one scene is the
+    // easiest way to hit a rate limit, and the order they land in is the order
+    // the GM sees them appear.
+    for (const token of laid) {
+      // eslint-disable-next-line no-await-in-loop
+      await insertPiece(token);
+    }
+  }, [insertPiece, placeInView, tokens]);
+
+  // A creature from the bestiary joins the scene's fight first (useSceneEncounter),
+  // then lands as its combatants' pieces.
   const handlePlaceMonster = useCallback(async (monster, count, { layer, position } = {}) => {
     if (!canPlacePiece()) return;
     return runBusy({ setBusy, notify }, async () => {
-      const pieces = monsterGroupTokens(monster, count, { layer });
-      const laid = (!position && placeInView(pieces))
-        || layoutTokens(pieces, tokens, position ? { origin: position } : undefined);
-      for (const token of laid) {
-        // eslint-disable-next-line no-await-in-loop
-        const created = await createToken(scene.id, token);
-        setTokens((current) => addById(current, created));
-      }
+      const joined = await sceneEncounter.joinCreatures(monster, count);
+      await placeCombatants(joined.combatants, {
+        layer, instanceId: joined.instanceId, fightId: joined.fightId, position,
+      });
+      notify('success', joinedMessage(joined));
     }, 'Could not place that creature.');
-  }, [canPlacePiece, notify, placeInView, scene.id, tokens]);
+  }, [canPlacePiece, notify, placeCombatants, sceneEncounter]);
+
+  // A piece placed before every creature joined a fight: it joins the scene's
+  // fight as the creature its art names, keeping its hit points and
+  // conditions, and becomes that combatant's piece where it stands.
+  const handleJoinEncounter = useCallback(async (token) => {
+    const monster = pictureMonster(token, monsterDb.monsters);
+    if (!monster) {
+      notify('error', 'Could not tell which creature this piece is. Remove it and place the creature again from Pieces.');
+      return;
+    }
+    return runBusy({ setBusy, notify }, async () => {
+      const joined = await sceneEncounter.joinCreatures(monster, 1, { piece: token });
+      const [combatant] = joined.combatants;
+      const updated = await updateToken(token.id, {
+        source_ref: makeSourceRef(joined.instanceId, joined.fightId, combatant.id),
+        label: combatantLabel(combatant),
+      });
+      if (updated) setTokens((current) => patchById(current, token.id, updated));
+      notify('success', joinedMessage(joined));
+    }, 'Could not add that creature to the encounter.');
+  }, [monsterDb.monsters, notify, sceneEncounter, setTokens]);
 
   const handleAddToken = useCallback(async (draft = {}, position) => {
     if (!canPlacePiece()) return;
@@ -176,19 +207,18 @@ export function useTokenPlacement({
       if (draft.imageFile) {
         uploadedPath = await uploadMapImage(scene.campaignId, scene.id, draft.imageFile);
       }
-      const created = await createToken(scene.id, {
+      await insertPiece({
         ...(position || nextFreeCell()),
         layer,
         label: String(draft.label || '').trim() || (layer === 'gm' ? 'Hidden' : 'Token'),
         color: draft.color || null,
         image_path: uploadedPath,
       });
-      setTokens((current) => addById(current, created));
     }, 'Could not add that token.', {
       // A failed placement leaves no orphaned upload behind.
       onError: () => uploadedPath && deleteMapImage(uploadedPath),
     });
-  }, [activeLayer, canPlacePiece, nextFreeCell, notify, scene.campaignId, scene.id, setTokens]);
+  }, [activeLayer, canPlacePiece, insertPiece, nextFreeCell, notify, scene.campaignId, scene.id]);
 
   const handlePlaceObject = useCallback(async (object, position) => {
     if (!object?.key) return;
@@ -260,11 +290,8 @@ export function useTokenPlacement({
         // the pieces about to land can be run from here whatever the database
         // says.
         if (launched.entry) {
-          try {
-            await saveInstanceFight(instanceId, launched.entry);
-          } catch (cause) {
-            notify('warning', failureMessage('The encounter was launched here, but not online.', cause));
-          }
+          const reach = await saveFightOnline(instanceId, launched.entry, 'The encounter was launched here, but not online.');
+          if (reach) notify('warning', reach);
         }
         // The fight of the encounter's previous version, left behind by a save
         // since: gone here already, and its row goes too so no screen offers it.
@@ -277,27 +304,14 @@ export function useTokenPlacement({
         // scene (guard_token_turn) and holds the creatures' hit points; one only
         // in this browser — its upload still pending in the builder — would land
         // pieces with neither. An existing row is never overwritten from here.
-        await ensureFightOnline(instance, ref, notify);
+        const reach = await ensureFightOnline(instance, ref, 'The encounter is placed, but its fight is not online: no initiative or hit points from it until the Encounter Builder saves it.');
+        if (reach) notify('warning', reach);
       }
-      const pieces = placed.map((combatant) => combatantToToken(combatant, {
-        layer,
-        instanceId: instance,
-        fightId: ref,
-      }));
-      const laid = (!position && placeInView(pieces))
-        || layoutTokens(pieces, tokens, position ? { origin: position } : undefined);
-      // Sequential rather than parallel: a burst of inserts on one scene is the
-      // easiest way to hit a rate limit, and the order they land in is the order
-      // the GM sees them appear.
-      for (const token of laid) {
-        // eslint-disable-next-line no-await-in-loop
-        const created = await createToken(scene.id, token);
-        setTokens((current) => addById(current, created));
-      }
+      await placeCombatants(placed, { layer, instanceId: instance, fightId: ref, position });
     }, 'Could not import that encounter.');
   }, [
     canPlacePiece, dungeon.linkHint, dungeon.sendRoomToBuilder, monsterDb.monsters, notify,
-    placeInView, roster, scene.id, tokens,
+    placeCombatants, roster,
   ]);
 
   const handleDropPlacement = useCallback((placement, position) => {
@@ -338,7 +352,7 @@ export function useTokenPlacement({
 
   return {
     viewCenterRef, handleAddImage, handlePlaceCharacter, handleDropCharacter,
-    handlePlaceMonster, handleAddToken, handlePlaceObject, handleImportEncounter,
+    handlePlaceMonster, handleJoinEncounter, handleAddToken, handlePlaceObject, handleImportEncounter,
     handleDropPlacement,
   };
 }

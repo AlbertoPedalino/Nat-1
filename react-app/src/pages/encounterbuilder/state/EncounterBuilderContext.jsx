@@ -62,6 +62,7 @@ export function EncounterBuilderProvider({ instanceId, opening = true, children 
     activeFightId: state.activeFightId,
     dispatch,
     isVitalsBusy: monsterVitals.isBusy,
+    monsters: monsterDb.monsters,
   });
   cloudFightsRef.current = cloudFights;
 

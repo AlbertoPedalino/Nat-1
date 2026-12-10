@@ -19,7 +19,7 @@ test('cloud card versions merge once and hydration repairs existing duplicates',
 });
 import { calculateDifficulty } from '../../../../../src/pages/encounterbuilder/builder/difficulty.js';
 import {
-  buildCombat, initiativeRoster, restoreFight, snapshotFight,
+  buildCombat, initiativeRoster, joinMonstersToFight, restoreFight, snapshotFight,
 } from '../../../../../src/shared/encounter/combat.js';
 import { nextTurn, prevTurn, rerollInitiative } from '../../../../../src/shared/encounter/initiative.js';
 import {
@@ -1176,6 +1176,58 @@ test('the fight on screen takes a turn moved on the battle map, never an older o
   assert.equal(encounterReducer(state, { type: 'absorbFightTurn', fightId: 78, fight: row(1, 1, 9) }), state);
   // The turn moved on here keeps the revision, so the database knows it is ours.
   assert.equal(snapshotFight(nextTurn(moved.combat)).turnRevision, 4);
+});
+
+// A creature placed on the battle map joins the stored fight as the builder
+// would add it: by initiative, the letters going on, the turn kept.
+test('creatures joining a stored fight from the map', () => {
+  const goblin = { name: 'Goblin', source: 'XMM', dex: 14, hp: { average: 7 }, ac: [15] };
+  const combat = buildCombat([{ monsterData: goblin, qty: 2 }], [], null, () => 0.5);
+  combat.currentTurn = 1;
+  const entry = { id: 77, fight: snapshotFight(combat) };
+  const current = entry.fight.combatants[1].id;
+
+  const plan = joinMonstersToFight(entry, goblin, 2, [goblin], () => 0.99);
+  assert.deepEqual(plan.baseIds.sort(), entry.fight.combatants.map((c) => String(c.id)).sort());
+  assert.equal(plan.joinedIds.length, 2);
+  const joined = plan.combatants.filter((c) => plan.joinedIds.includes(String(c.id)));
+  assert.deepEqual(joined.map((c) => c.label), ['C', 'D'], 'the letters go on');
+  assert.ok(joined.every((c) => c.hpCurrent === 7 && c.monsterRef?.name === 'Goblin'));
+  // Highest initiative first, as the builder sorts.
+  const order = plan.combatants.map((c) => c.initiative);
+  assert.deepEqual(order, [...order].sort((a, b) => b - a));
+  assert.equal(plan.combatants.length, 4);
+  assert.ok(plan.combatants.some((c) => c.id === current));
+});
+
+// The row tells the fight on screen what joined on the map (rosterRevision),
+// never twice and never from an older row.
+test('the fight on screen takes the creatures that joined on the battle map', () => {
+  const goblin = { name: 'Goblin', source: 'XMM', dex: 14, hp: { average: 7 }, ac: [15] };
+  let state = encounterReducer(createInitialState(), { type: 'launchCurrentEncounter' });
+  const combat = { ...buildCombat([{ monsterData: goblin, qty: 1 }], [], null, () => 0.5), fightId: 77 };
+  state = { ...state, combat, activeFightId: 77 };
+  const plan = joinMonstersToFight({ id: 77, fight: snapshotFight(combat) }, goblin, 1, [goblin], () => 0.99);
+  const row = {
+    ...snapshotFight(combat),
+    combatants: plan.combatants.map((c) => (plan.joinedIds.includes(String(c.id)) ? { ...c, joinedRevision: 1 } : c)),
+    rosterRevision: 1,
+  };
+
+  const took = encounterReducer(state, { type: 'absorbFightRoster', fightId: 77, fight: row, monsters: [goblin] });
+  assert.equal(took.combat.combatants.length, 2);
+  assert.equal(took.combat.rosterRevision, 1);
+  const added = took.combat.combatants.find((c) => plan.joinedIds.includes(String(c.id)));
+  assert.equal(added.monsterData, goblin, 'restored against the bestiary');
+  // Saved back with the revision it saw, and the newcomer's own.
+  const saved = snapshotFight(took.combat);
+  assert.equal(saved.rosterRevision, 1);
+  assert.equal(saved.combatants.find((c) => c.id === added.id).joinedRevision, 1);
+
+  // The echo, an older row, somebody else's fight: nothing.
+  assert.equal(encounterReducer(took, { type: 'absorbFightRoster', fightId: 77, fight: row, monsters: [goblin] }), took);
+  assert.equal(encounterReducer(state, { type: 'absorbFightRoster', fightId: 77, fight: { ...row, rosterRevision: 0 }, monsters: [] }), state);
+  assert.equal(encounterReducer(state, { type: 'absorbFightRoster', fightId: 78, fight: row, monsters: [] }), state);
 });
 
 test('a local fight cache never replays enemy vitals over a cloud fight', () => {

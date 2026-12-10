@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   sceneFightChoices,
+  sceneJoinTarget,
   showsFight,
   toSceneTurns,
   turnBase,
@@ -100,4 +101,21 @@ test('in the GM order a character is dead or alive as their sheet says', () => {
     { id: 'r', characterId: 'pc2', conditions: [] },
   ];
   assert.deepEqual(turnEntriesFromFight(fightRow, tokens, turns).map((entry) => entry.dead), [true, false, true]);
+});
+
+// A creature placed on the map joins the map's own fight: the one shown, else
+// the latest its pieces belong to, else a new one (null).
+test('a creature placed on the map joins the scene\'s fight', () => {
+  const fights = {
+    f1: { id: 'f1', instance_id: 'enc', name: 'Old', updated_at: '2026-12-01T00:00:00Z', fight: {} },
+    f2: { id: 'f2', instance_id: 'enc', name: 'New', updated_at: '2026-12-09T00:00:00Z', fight: {} },
+  };
+  const tokens = [{ sourceRef: 'enc:f1:0' }, { sourceRef: 'enc:f2:3' }, { label: 'picture' }];
+  assert.deepEqual(
+    sceneJoinTarget({ instanceId: 'enc', fightId: 'f1' }, tokens, fights),
+    { instanceId: 'enc', fightId: 'f1' },
+    'the fight the scene shows',
+  );
+  assert.deepEqual(sceneJoinTarget(null, tokens, fights), { instanceId: 'enc', fightId: 'f2' });
+  assert.equal(sceneJoinTarget({ instanceId: null, fightId: null }, [{ label: 'picture' }], fights), null);
 });

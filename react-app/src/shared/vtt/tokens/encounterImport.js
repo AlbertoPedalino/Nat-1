@@ -4,11 +4,12 @@
 // scenes are cloud rows — so this is a translation and not a shared model. It
 // lives here, pure, because the mapping is where the judgement calls are.
 
-import { getHP, getMonsterTokenUrls } from '../../bestiary/monsterUtils.js';
+import {
+  findMonster, getHP, getMonsterTokenUrls, monsterRefFromTokenUrl,
+} from '../../bestiary/monsterUtils.js';
 import { makeSourceRef } from './encounterSync.js';
-import { clamp, numberOrNull } from '../../numbers.js';
+import { numberOrNull } from '../../numbers.js';
 import { SWATCH_COLORS } from '../../ui/swatches.js';
-import { combatLetter } from '../../encounter/combatLabels.js';
 
 // D&D creature sizes in squares. A Large creature is the first that stops
 // fitting in one, and Tiny still gets a whole square: two goblins sharing a
@@ -92,37 +93,30 @@ function roundedOrNull(value) {
   return n == null ? null : Math.round(n);
 }
 
-// Straight from the bestiary, with no encounter behind it. Average hit points
-// from the stat block rather than a roll: a piece dropped on the map is not a
-// combat yet, and the GM can edit the number from its menu.
-//
-// No source_ref either — there is no fight to keep in step with.
-export function monsterToToken(monster, { layer = 'tokens', label } = {}) {
-  const span = monsterSpan(monster);
-  const [artwork] = getMonsterTokenUrls(monster);
+// What a creature picked from the bestiary looks like on the map before it is
+// placed (the drag preview): the piece it will be once it has joined the
+// scene's fight, its hit points the stat block's average.
+export function monsterPreviewToken(monster, { layer = 'tokens' } = {}) {
   const hp = roundedOrNull(getHP(monster?.hp));
-  return {
-    layer,
-    label: label || monster?.name || 'Creature',
-    color: colorForName(monster?.name),
-    image_url: artwork || null,
-    w: span,
-    h: span,
-    hp_current: hp,
-    hp_max: hp,
-    conditions: [],
-  };
+  return combatantToToken({
+    name: monster?.name || 'Creature', monsterData: monster, hpCurrent: hp, hpMax: hp,
+  }, { layer });
 }
 
-// The letters the encounter builder gives, a lone creature's included, so a
-// creature is named the same however it reached the map.
-export function monsterGroupTokens(monster, count, options = {}) {
-  const total = clamp(Math.round(Number(count) || 1), 1, 24);
-  const name = monster?.name || 'Creature';
-  return Array.from({ length: total }, (_, index) => monsterToToken(monster, {
-    ...options,
-    label: `${name} ${combatLetter(index)}`,
-  }));
+// The bestiary creature a piece with no fight behind it shows (one placed
+// before every creature joined a fight): read off its token art, which names
+// the book and the creature, else off its label without the letter.
+export function pictureMonsterRef(token) {
+  if (!token || token.characterId || token.sourceRef || token.iconKey) return null;
+  const art = monsterRefFromTokenUrl(token.imageUrl);
+  if (art) return art;
+  const name = String(token.label || '').trim().replace(/\s+[A-Z]$/, '');
+  return name ? { name } : null;
+}
+
+// That creature in the bestiary, or null: what may join a fight.
+export function pictureMonster(token, monsters) {
+  return findMonster(monsters, pictureMonsterRef(token));
 }
 
 // Lay the imported pieces out in a block, skipping squares that are taken. A

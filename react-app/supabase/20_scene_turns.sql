@@ -74,6 +74,7 @@ $$;
 -- Anything else is a save from before the latest "next turn": the stored turn
 -- stands — as the same combatant, wherever the save put them in the order —
 -- with its round and revision.
+-- Replaced by 28_fight_roster.sql (same guard, on its shared combatant finder).
 create or replace function public.protect_fight_turn()
 returns trigger language plpgsql set search_path = public as $$
 declare
