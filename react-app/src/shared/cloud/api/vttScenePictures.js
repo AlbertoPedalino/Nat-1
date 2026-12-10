@@ -1,4 +1,6 @@
-import { backgroundRemovalPatch, sceneBackgrounds } from '../../vtt/scene/scene.js';
+import {
+  backgroundEntries, backgroundRemovalPatch, sanitizeBackgroundTitle, sceneBackgrounds,
+} from '../../vtt/scene/scene.js';
 import { updateScene } from './vttScenes.js';
 import { deleteMapImage, uploadMapImage } from './vttMapImages.js';
 
@@ -53,14 +55,18 @@ export async function removeSceneImage(scene) {
   return { scene: updated, cleanupError };
 }
 
-// A new background joins the end of the list. With `show` it also becomes the
-// published picture; without it (the GM is preparing behind a frozen
-// presentation) the table stays where it is.
-export async function addSceneBackground(scene, file, { show = true } = {}) {
+// A new background joins the end of the list, under the `title` the GM gave
+// it (none is fine). With `show` it also becomes the published picture;
+// without it (the GM is preparing behind a frozen presentation) the table
+// stays where it is.
+export async function addSceneBackground(scene, file, { show = true, title = '' } = {}) {
   let uploadedPath = null;
   try {
     uploadedPath = await uploadMapImage(scene?.campaignId, scene?.id, file);
-    const backgrounds = [...sceneBackgrounds(scene), uploadedPath];
+    const backgrounds = backgroundEntries(scene, {
+      paths: [...sceneBackgrounds(scene), uploadedPath],
+      titles: { ...scene?.backgroundTitles, [uploadedPath]: sanitizeBackgroundTitle(title) },
+    });
     const patch = show
       ? { backgrounds, backgroundPath: uploadedPath, shownImage: 'background' }
       // A scene with no background yet still needs one named as its own.

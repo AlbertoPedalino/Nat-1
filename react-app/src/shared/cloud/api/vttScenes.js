@@ -3,7 +3,7 @@ import { normalizeFog } from '../../vtt/map/fog.js';
 import { normalizeImageAtmospheres } from '../../vtt/scene/atmosphere.js';
 import { normalizeImageFilters } from '../../vtt/scene/imageFilters.js';
 import {
-  normalizeBackgrounds,
+  normalizeBackgroundEntries,
   normalizeGrid,
   normalizePlayArea,
   sanitizeName,
@@ -92,6 +92,8 @@ export async function createScene(campaignId, name) {
   return toScene(data);
 }
 
+// `backgrounds` is written as the column holds it: entries built by
+// backgroundEntries (scene.js), titles included.
 export async function updateScene(sceneId, {
   name, grid, atmospheres, imageFilters, imagePath, backgroundPath, backgrounds, shownImage, fog, playArea,
 } = {}) {
@@ -103,7 +105,7 @@ export async function updateScene(sceneId, {
   if (imageFilters !== undefined) patch.image_filters = normalizeImageFilters(imageFilters);
   if (imagePath !== undefined) patch.image_path = imagePath || null;
   if (backgroundPath !== undefined) patch.background_path = backgroundPath || null;
-  if (backgrounds !== undefined) patch.backgrounds = normalizeBackgrounds(backgrounds);
+  if (backgrounds !== undefined) patch.backgrounds = normalizeBackgroundEntries(backgrounds);
   if (shownImage !== undefined) patch.shown_image = shownImage === 'background' ? 'background' : 'map';
   // Null clears it, which puts the whole scene back in play.
   if (playArea !== undefined) patch.play_area = normalizePlayArea(playArea);

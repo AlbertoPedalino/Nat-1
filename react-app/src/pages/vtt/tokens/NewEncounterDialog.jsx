@@ -12,7 +12,7 @@ import { normalizeEncounterQuest } from '../../encounterbuilder/state/storage.js
 export default function NewEncounterDialog({ defaultName, questOptions, onCancel, onConfirm }) {
   const [name, setName] = useState(defaultName || '');
   const [quest, setQuest] = useState('');
-  const confirm = () => onConfirm({ name: name.trim() || defaultName, quest: normalizeEncounterQuest(quest) });
+  const create = () => onConfirm({ name: name.trim() || defaultName, quest: normalizeEncounterQuest(quest) });
   return (
     <SheetDialog
       surface="map"
@@ -24,7 +24,7 @@ export default function NewEncounterDialog({ defaultName, questOptions, onCancel
       actions={(
         <>
           <CancelButton onClick={onCancel} />
-          <Button variant="contained" onClick={confirm}>Create</Button>
+          <Button variant="contained" onClick={create}>Create</Button>
         </>
       )}
     >
@@ -38,7 +38,7 @@ export default function NewEncounterDialog({ defaultName, questOptions, onCancel
           label="Encounter name"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          onKeyDown={(event) => { if (event.key === 'Enter') confirm(); }}
+          onKeyDown={(event) => { if (event.key === 'Enter') create(); }}
         />
         <QuestField label="Quest" options={questOptions} value={quest} onChange={setQuest} />
       </Stack>

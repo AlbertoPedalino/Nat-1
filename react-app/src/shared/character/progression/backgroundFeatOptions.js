@@ -1,10 +1,8 @@
-import { titleCase } from '../../ui/textCase.js';
+import { oneLine, titleCase } from '../../ui/textCase.js';
 // "abilityScore_increase" -> "Ability Score Increase": camelCase and
 // separators split into words.
 function titleCaseWords(value) {
-  return titleCase(String(value || '').replace(/([A-Z])/g, ' $1').replace(/[_-]+/g, ' '))
-    .replace(/\s+/g, ' ')
-    .trim();
+  return oneLine(titleCase(String(value || '').replace(/([A-Z])/g, ' $1').replace(/[_-]+/g, ' ')));
 }
 
 function normalizeCategoryList(value) {

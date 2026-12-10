@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { resolveDropIndex } from '../notes/notes.js';
 import {
   FLIP_DURATION_MS,
   dragTranslate,
   flipOffsets,
   grabOffsetFor,
+  resolveDropIndex,
 } from './dragMotion.js';
 import { clearOffset, writeOffset } from './dragStyles.js';
-import { useEventListener } from '../../../shared/ui/useEventListener.js';
+import { useEventListener } from '../useEventListener.js';
 
 // Pointer-events drag reorder: works with mouse, pen, and touch without pulling
 // in a drag-and-drop dependency. The dragged card is moved by writing custom
@@ -20,7 +20,9 @@ import { useEventListener } from '../../../shared/ui/useEventListener.js';
 // only when the layout can actually have changed (drag start, a reorder, a
 // scroll or resize mid-drag). A pointer move is then pure arithmetic plus three
 // custom-property writes, which cost no layout flush.
-export function useNoteDragReorder({ notes, onReorder, onDrop }) {
+// `items` are `{ id }` in their order on screen; `onReorder(id, index)` moves
+// one while the drag is on, `onDrop(id)` follows a drag that moved something.
+export function useDragReorder({ items, onReorder, onDrop }) {
   const cardsRef = useRef(new Map());
   // { id, pointer, grabOffset } while a drag is in flight.
   const dragRef = useRef(null);
@@ -78,7 +80,7 @@ export function useNoteDragReorder({ notes, onReorder, onDrop }) {
       offsets.forEach((_, id) => clearOffset(cardsRef.current.get(id), FLIP_DURATION_MS));
     });
     return () => cancelAnimationFrame(frameRef.current);
-  }, [notes, measureNatural, paintDrag]);
+  }, [items, measureNatural, paintDrag]);
 
   // A page scroll or a window resize moves every cached rectangle at once.
   const dragging = Boolean(draggingId);
@@ -108,12 +110,12 @@ export function useNoteDragReorder({ notes, onReorder, onDrop }) {
     drag.pointer = { x: event.clientX, y: event.clientY };
     paintDrag();
 
-    const fromIndex = notes.findIndex((note) => note.id === drag.id);
+    const fromIndex = items.findIndex((item) => item.id === drag.id);
     if (fromIndex < 0) return;
     // Drop targets are measured against the slots the cards own, so the dragged
     // card is compared by the hole it left behind and not by the copy riding
     // under the pointer — otherwise it would always resolve to itself.
-    const rects = notes.map((note) => naturalRef.current.get(note.id));
+    const rects = items.map((item) => naturalRef.current.get(item.id));
     if (rects.some((rect) => !rect)) return;
 
     const target = resolveDropIndex(rects, drag.pointer, fromIndex);
@@ -121,11 +123,11 @@ export function useNoteDragReorder({ notes, onReorder, onDrop }) {
     flipRef.current = naturalRef.current;
     drag.moved = true;
     onReorder(drag.id, target);
-  }, [notes, onReorder, paintDrag]);
+  }, [items, onReorder, paintDrag]);
 
   // The drag is followed on the window, not on the handle. Reordering moves the
   // card's DOM node, and moving a node releases its pointer capture — so a
-  // handle-bound drag dies the moment the note first changes place, which is
+  // handle-bound drag dies the moment the item first changes place, which is
   // precisely when the GM is still dragging. The listener always calls the
   // latest move handler, so it never closes over a stale order.
   useEventListener(window, 'pointermove', handlePointerMove, { enabled: dragging });

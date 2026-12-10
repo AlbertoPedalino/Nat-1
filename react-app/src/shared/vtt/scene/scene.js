@@ -11,6 +11,9 @@ import { normalizeImageAtmospheres } from './atmosphere.js';
 import { normalizeImageFilters } from './imageFilters.js';
 import { clamp, numberOr, roundToTenth } from '../../numbers.js';
 import { normalizeHexColor, storedColor } from '../../ui/colors.js';
+import { oneLine } from '../../ui/textCase.js';
+import { moveItem } from '../../lists.js';
+import { filterOptions } from '../../content/searchText.js';
 
 export const LAYERS = Object.freeze(['map', 'tokens', 'gm']);
 export const DEFAULT_GRID = Object.freeze({
@@ -150,8 +153,7 @@ export function normalizeLayer(layer) {
 }
 
 export function sanitizeName(value, fallback = 'Scene') {
-  const name = String(value ?? '').trim().replace(/\s+/g, ' ');
-  return name ? name.slice(0, 80) : fallback;
+  return oneLine(value, 80) || fallback;
 }
 
 // The scene name is the GM's own note for the map ("Ambush at the ford", "Lair
@@ -164,20 +166,42 @@ export function sanitizeName(value, fallback = 'Scene') {
 export const PLAYER_SCENE_TITLE = 'Battle map';
 
 export function sceneTitleFor(scene, { isGm = false, campaignName = '' } = {}) {
-  const campaign = String(campaignName || '').trim().replace(/\s+/g, ' ');
+  const campaign = oneLine(campaignName);
   if (!isGm) return campaign || PLAYER_SCENE_TITLE;
   const name = sanitizeName(scene?.name);
   return campaign ? `${campaign} · ${name}` : name;
 }
 
-// Every background uploaded to a scene, in upload order, without repeats. A
-// scene made before the list existed holds only `background_path`: read as a
-// list of one, so it needs no backfill. The shown one is kept even if a stale
-// list misses it — it is in Storage and on screen.
+// The `backgrounds` column is the list in the GM's order. An entry is the
+// storage path, or `{ path, title }` once the GM has named it: an untitled
+// background stays a bare string, so rows written before titles read as they
+// always did.
+function backgroundEntryPath(entry) {
+  const raw = typeof entry === 'string' ? entry : entry?.path;
+  return typeof raw === 'string' ? raw.trim() : '';
+}
+
+export const MAX_BACKGROUND_TITLE = 60;
+
+// One line; empty means "no title".
+export function sanitizeBackgroundTitle(value) {
+  return oneLine(value, MAX_BACKGROUND_TITLE);
+}
+
+// The title a new background is offered: its file's name, as words
+// ("tavern_night.png" -> "tavern night").
+export function backgroundTitleFromFile(fileName) {
+  return sanitizeBackgroundTitle(String(fileName ?? '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '));
+}
+
+// Every background of a scene, in the GM's order, without repeats. A scene
+// made before the list existed holds only `background_path`: read as a list of
+// one, so it needs no backfill. The shown one is kept even if a stale list
+// misses it — it is in Storage and on screen.
 export function normalizeBackgrounds(list, shownPath = null) {
   const paths = [];
   for (const entry of Array.isArray(list) ? list : []) {
-    const path = typeof entry === 'string' ? entry.trim() : '';
+    const path = backgroundEntryPath(entry);
     if (path && !paths.includes(path)) paths.push(path);
   }
   const shown = typeof shownPath === 'string' ? shownPath.trim() : '';
@@ -185,10 +209,78 @@ export function normalizeBackgrounds(list, shownPath = null) {
   return paths;
 }
 
+// The titles the column's entries carry, keyed by path. Untitled ones have no
+// key.
+export function normalizeBackgroundTitles(list) {
+  const titles = {};
+  for (const entry of Array.isArray(list) ? list : []) {
+    const path = backgroundEntryPath(entry);
+    const title = sanitizeBackgroundTitle(entry?.title);
+    if (path && title && !(path in titles)) titles[path] = title;
+  }
+  return titles;
+}
+
 // A scene's background list, whether it came from the database (`toScene`) or
 // is a partial object built by hand.
 export function sceneBackgrounds(scene) {
   return normalizeBackgrounds(scene?.backgrounds, scene?.backgroundPath);
+}
+
+export function backgroundTitle(scene, path) {
+  return scene?.backgroundTitles?.[path] || '';
+}
+
+// What the `backgrounds` column is written as: the paths in order, each with
+// its title when it has one. Every write of the list goes through here so a
+// reorder or a removal never drops the titles. `paths` and `titles` default to
+// the scene's own.
+export function backgroundEntries(scene, {
+  paths = sceneBackgrounds(scene),
+  titles = scene?.backgroundTitles,
+} = {}) {
+  return normalizeBackgrounds(paths).map((path) => {
+    const title = sanitizeBackgroundTitle(titles?.[path]);
+    return title ? { path, title } : path;
+  });
+}
+
+// The column's entries cleaned for writing, titles kept.
+export function normalizeBackgroundEntries(list) {
+  return backgroundEntries(null, { paths: list, titles: normalizeBackgroundTitles(list) });
+}
+
+// The scene with its background list replaced by `entries` (as
+// backgroundEntries writes them): the shape the editor shows before the row
+// comes back.
+export function withBackgroundEntries(scene, entries) {
+  return {
+    ...scene,
+    backgrounds: normalizeBackgrounds(entries),
+    backgroundTitles: normalizeBackgroundTitles(entries),
+  };
+}
+
+// The order the GM dragged the backgrounds into. Only a permutation of the
+// scene's own list counts: a list that has gained or lost one since (a
+// removal landing mid-drag) is turned away rather than written.
+export function reorderedBackgrounds(scene, paths) {
+  const current = sceneBackgrounds(scene);
+  const next = normalizeBackgrounds(paths);
+  if (next.length !== current.length || next.some((path) => !current.includes(path))) return null;
+  if (next.every((path, index) => path === current[index])) return null;
+  return backgroundEntries(scene, { paths: next });
+}
+
+// Searching the strip by title, as every search in the app (searchText.js):
+// each word typed has to be in the title. The same list back for no query.
+export function backgroundsMatching(paths, titles, query) {
+  return filterOptions(paths, query, (path) => titles?.[path] || '');
+}
+
+// One background taken out and put back at `index` (a drag, or Alt+arrow).
+export function moveBackground(paths, path, index) {
+  return moveItem(paths, paths.indexOf(path), index);
 }
 
 // What a client is looking at: which of the two modes, and in background mode
@@ -239,13 +331,13 @@ export function backgroundRemovalPatch(scene, path) {
   const list = sceneBackgrounds(scene);
   const index = list.indexOf(path);
   if (index < 0) return null;
-  const backgrounds = list.filter((entry) => entry !== path);
+  const remaining = list.filter((entry) => entry !== path);
   let backgroundPath = scene?.backgroundPath || null;
-  if (!backgroundPath || backgroundPath === path || !backgrounds.includes(backgroundPath)) {
-    backgroundPath = backgrounds[Math.min(index, backgrounds.length - 1)] || null;
+  if (!backgroundPath || backgroundPath === path || !remaining.includes(backgroundPath)) {
+    backgroundPath = remaining[Math.min(index, remaining.length - 1)] || null;
   }
   const shownImage = scene?.shownImage === 'background' && backgroundPath ? 'background' : 'map';
-  return { backgrounds, backgroundPath, shownImage };
+  return { backgrounds: backgroundEntries(scene, { paths: remaining }), backgroundPath, shownImage };
 }
 
 // Database row -> the shape the editor works with (camelCase, no nulls where a
@@ -260,6 +352,8 @@ export function toScene(row) {
     // The background on show; always one of `backgrounds`.
     backgroundPath: row.background_path || null,
     backgrounds: normalizeBackgrounds(row.backgrounds, row.background_path),
+    // The GM's names for them, keyed by path; only the GM's strip shows them.
+    backgroundTitles: normalizeBackgroundTitles(row.backgrounds),
     // Which picture the table is looking at. The other one stays uploaded.
     shownImage: row.shown_image === 'background' ? 'background' : 'map',
     grid: normalizeGrid(row.grid),

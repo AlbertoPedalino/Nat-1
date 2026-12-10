@@ -222,9 +222,9 @@ export default function SceneEditor({
 
   const {
     handleUploadMap, handleRemoveMap, handleUploadBackground, handleRemoveBackground,
-    handleShownImageChange, handleSelectBackground,
+    handleRenameBackground, handleReorderBackgrounds, handleShownImageChange, handleSelectBackground,
   } = useSceneImages({
-    scene, onSceneChange, role, notify, setBusy, noteSceneWrite, setGmView,
+    scene, onSceneChange, role, notify, setBusy, beginSceneEdit, noteSceneWrite, setGmView,
     projectorFollowingRef, backgroundForViewport,
   });
 
@@ -577,11 +577,14 @@ export default function SceneEditor({
           ? (
             <BackgroundStrip
               backgrounds={sceneBackgrounds(scene)}
+              titles={scene.backgroundTitles}
               selected={backgroundForViewport}
               busy={busy}
               onSelect={handleSelectBackground}
               onAdd={handleUploadBackground}
               onRemove={handleRemoveBackground}
+              onRename={handleRenameBackground}
+              onReorder={handleReorderBackgrounds}
             />
           )
           : null}

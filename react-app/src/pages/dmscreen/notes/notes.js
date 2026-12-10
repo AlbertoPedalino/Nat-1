@@ -1,5 +1,6 @@
 import { BOARD_COLUMNS } from './layout.js';
 import { clamp, clampInt } from '../../../shared/numbers.js';
+import { moveItem } from '../../../shared/lists.js';
 
 export const MIN_NOTE_HEIGHT = 160;
 export const MAX_NOTE_HEIGHT = 1200;
@@ -71,49 +72,15 @@ export function removeNote(notes, id) {
 export function moveNote(notes, id, offset) {
   const from = notes.findIndex((note) => note.id === id);
   const to = from + Number(offset);
-  if (from < 0 || !Number.isInteger(to) || to < 0 || to >= notes.length) return notes;
-  const next = [...notes];
-  [next[from], next[to]] = [next[to], next[from]];
-  return next;
+  // A step past either end stays put rather than landing on the end.
+  if (!Number.isInteger(to) || to < 0 || to >= notes.length) return notes;
+  return moveItem(notes, from, to);
 }
 
 // Drag reorder inserts at a position instead of swapping neighbours, so a note
 // dragged across the board lands where it was dropped.
 export function moveNoteTo(notes, id, index) {
-  const from = notes.findIndex((note) => note.id === id);
-  if (from < 0) return notes;
-  const to = clampInt(index, 0, notes.length - 1, from);
-  if (to === from) return notes;
-  const next = [...notes];
-  const [moved] = next.splice(from, 1);
-  next.splice(to, 0, moved);
-  return next;
-}
-
-// Pure drop-target math so the pointer handling stays a thin shell: picks the
-// card whose centre is closest to the pointer, then decides whether the dragged
-// note belongs before or after it.
-export function resolveDropIndex(rects, point, fromIndex) {
-  if (!Array.isArray(rects) || rects.length === 0) return fromIndex;
-  let nearest = 0;
-  let nearestDistance = Infinity;
-  rects.forEach((rect, index) => {
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-    const distance = (point.x - centerX) ** 2 + (point.y - centerY) ** 2;
-    if (distance < nearestDistance) {
-      nearestDistance = distance;
-      nearest = index;
-    }
-  });
-
-  const rect = rects[nearest];
-  const after = point.x > rect.left + rect.width / 2;
-  let target = after ? nearest + 1 : nearest;
-  // The dragged note still occupies its own slot, so dropping past it shifts
-  // every later index down by one.
-  if (Number.isInteger(fromIndex) && fromIndex < target) target -= 1;
-  return Math.min(rects.length - 1, Math.max(0, target));
+  return moveItem(notes, notes.findIndex((note) => note.id === id), index);
 }
 
 // Reordering is a visual change, so the live region has to say out loud where a

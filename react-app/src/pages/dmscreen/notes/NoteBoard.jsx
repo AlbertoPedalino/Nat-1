@@ -6,7 +6,7 @@ import { BOARD_COLUMNS, GRID_GAP, ROW_UNIT } from './layout.js';
 import { describeNotePosition, moveNote as moveNoteInList } from './notes.js';
 import { nextAnnouncement } from './announce.js';
 import { filterNotes, queryTokens } from '../search/search.js';
-import { useNoteDragReorder } from '../drag/useNoteDragReorder.js';
+import { useDragReorder } from '../../../shared/ui/drag/useDragReorder.js';
 import NoteCard from './NoteCard.jsx';
 import StatePanel from '../../../shared/ui/StatePanel.jsx';
 import Caption from '../../../shared/ui/Caption.jsx';
@@ -68,8 +68,8 @@ export default function NoteBoard() {
     announce(describeNotePosition(notes, id));
   }, [announce, notes]);
 
-  const { draggingId, registerCard, getHandleProps } = useNoteDragReorder({
-    notes,
+  const { draggingId, registerCard, getHandleProps } = useDragReorder({
+    items: notes,
     onReorder: reorderNote,
     onDrop: announceDrop,
   });

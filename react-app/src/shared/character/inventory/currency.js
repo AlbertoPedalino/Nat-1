@@ -1,5 +1,7 @@
 import { makeId } from '../../ids.js';
+import { moveItem } from '../../lists.js';
 import { formatNumber } from '../../ui/numberFormat.js';
+import { oneLine } from '../../ui/textCase.js';
 // XPHB 2024 coins: copper, silver, gold, platinum. Electrum (EP) was dropped
 // from the 2024 Player's Handbook and is intentionally not included.
 // An amount in copper pieces (how 5etools prices items) in the largest coin
@@ -51,8 +53,7 @@ function generateCustomCurrencyId() {
 // Heavy, canonical sanitizing — used for new entries and at load. Trims,
 // applies fallbacks and uppercases. Not used live (see applyCustomCurrencyPatch).
 function sanitizeCurrencyLabel(value, fallback = DEFAULT_CUSTOM_LABEL) {
-  const text = String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, CUSTOM_LABEL_MAX);
-  return text || fallback;
+  return oneLine(value, CUSTOM_LABEL_MAX) || fallback;
 }
 
 function sanitizeCurrencyShortLabel(value, sourceLabel) {
@@ -190,12 +191,8 @@ export function removeCustomCurrency(currency, id) {
 // Move a currency one slot left (dir -1) or right (dir +1) in the display order.
 export function reorderCurrency(currency, key, dir) {
   const order = computeCurrencyOrder(currency);
-  const idx = order.indexOf(key);
-  const swapIdx = idx + dir;
-  if (idx < 0 || swapIdx < 0 || swapIdx >= order.length) return currency;
-  const next = [...order];
-  [next[idx], next[swapIdx]] = [next[swapIdx], next[idx]];
-  return { ...currency, [CURRENCY_ORDER_KEY]: next };
+  const next = moveItem(order, order.indexOf(key), order.indexOf(key) + dir);
+  return next === order ? currency : { ...currency, [CURRENCY_ORDER_KEY]: next };
 }
 
 // The purse of a character whose sheet has none saved yet.

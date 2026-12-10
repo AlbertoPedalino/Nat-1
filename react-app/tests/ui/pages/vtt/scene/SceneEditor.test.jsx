@@ -1,11 +1,12 @@
 import { StrictMode, useState } from 'react';
 import {
-  act, fireEvent, render, screen, waitFor,
+  act, fireEvent, render, screen, waitFor, within,
 } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material';
 import { beforeEach, vi } from 'vitest';
 import { theme } from '../../../../../src/app/theme.js';
 import SceneEditor from '../../../../../src/pages/vtt/scene/SceneEditor.jsx';
+import { AskProvider } from '../../../../../src/shared/ui/AskProvider.jsx';
 import { createFog, isRevealed, revealAll } from '../../../../../src/shared/vtt/map/fog.js';
 import { toScene } from '../../../../../src/shared/vtt/scene/scene.js';
 import { persistFights } from '../../../../../src/pages/encounterbuilder/state/storage.js';
@@ -462,6 +463,65 @@ test('the GM picks among the scene backgrounds from the strip, privately while f
       backgroundPath: 'day.webp',
     }));
   });
+});
+
+test('the strip names and reorders the backgrounds, titles kept with the order', async () => {
+  sceneViewportMock.mockClear();
+  updateSceneMock.mockClear();
+  signMapImageMock.mockReset().mockImplementation(() => new Promise(() => {}));
+  const onSceneChange = vi.fn();
+  const scene = {
+    id: 'scene-titles',
+    campaignId: 'campaign-1',
+    name: 'The tavern',
+    shownImage: 'background',
+    imagePath: null,
+    backgroundPath: 'day.webp',
+    backgrounds: ['day.webp', 'night.webp'],
+    backgroundTitles: { 'day.webp': 'Day' },
+    fog: null,
+    atmospheres: {},
+    isLive: true,
+    playArea: null,
+    grid: { size: 50, offsetX: 0, offsetY: 0, visible: true },
+  };
+  render(
+    <ThemeProvider theme={theme}>
+      <AskProvider>
+        <SceneEditor scene={scene} onSceneChange={onSceneChange} />
+      </AskProvider>
+    </ThemeProvider>,
+  );
+  const strip = sceneViewportMock.mock.calls.at(-1)[0].backgroundStrip;
+  expect(strip.props.titles).toEqual({ 'day.webp': 'Day' });
+
+  await act(async () => strip.props.onReorder(['night.webp', 'day.webp']));
+  expect(onSceneChange).toHaveBeenCalledWith(expect.objectContaining({
+    backgrounds: ['night.webp', 'day.webp'], backgroundTitles: { 'day.webp': 'Day' },
+  }));
+  await waitFor(() => expect(updateSceneMock).toHaveBeenCalledWith(scene.id, {
+    backgrounds: ['night.webp', { path: 'day.webp', title: 'Day' }],
+  }));
+
+  // Renaming opens the background's own title panel over the map.
+  updateSceneMock.mockClear();
+  act(() => { strip.props.onRename('night.webp'); });
+  const panel = await screen.findByRole('dialog', { name: 'Rename background' });
+  const box = within(panel).getByRole('textbox', { name: 'Title' });
+  expect(box).toHaveValue('');
+  fireEvent.change(box, { target: { value: '  Night watch ' } });
+  fireEvent.click(within(panel).getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(updateSceneMock).toHaveBeenCalledWith(scene.id, {
+    backgrounds: [{ path: 'day.webp', title: 'Day' }, { path: 'night.webp', title: 'Night watch' }],
+  }));
+
+  // Cancelled: nothing is written.
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  updateSceneMock.mockClear();
+  act(() => { strip.props.onRename('day.webp'); });
+  fireEvent.click(within(await screen.findByRole('dialog', { name: 'Rename background' })).getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(updateSceneMock).not.toHaveBeenCalled();
 });
 
 test('battlemap and background swap only after the next image is decoded', async () => {

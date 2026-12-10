@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { capitalize, titleCase, tokenInitials } from '../../../../src/shared/ui/textCase.js';
+import { capitalize, oneLine, titleCase, tokenInitials } from '../../../../src/shared/ui/textCase.js';
 
 test('capitalize raises the first letter and keeps the rest', () => {
   assert.equal(capitalize('beast'), 'Beast');
@@ -23,4 +23,11 @@ test('a token without a picture shows its initials, or a question mark', () => {
   assert.equal(tokenInitials('Goblin Boss', 1), 'G');
   assert.equal(tokenInitials('  '), '?');
   assert.equal(tokenInitials(null), '?');
+});
+
+test('oneLine makes typed text one trimmed line, cut at the limit', () => {
+  assert.equal(oneLine('  The \n  tavern\t by night  '), 'The tavern by night');
+  assert.equal(oneLine('abcdef', 3), 'abc');
+  assert.equal(oneLine(null), '');
+  assert.equal(oneLine('   '), '');
 });

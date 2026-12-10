@@ -1,11 +1,12 @@
 import { useRef } from 'react';
-import { Box, Button, Stack } from '@mui/material';
+import { Button, Stack } from '@mui/material';
 import { Grid3x3, Image as ImageIcon, ImagePlus, Trash2 } from 'lucide-react';
 import SectionTitle from '../../../shared/ui/SectionTitle.jsx';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 import TipIconButton from '../../../shared/ui/TipIconButton.jsx';
 import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
 import { mapDangerButtonSx } from '../map/battleMapSurface.js';
+import HiddenFileInput from '../../../shared/ui/HiddenFileInput.jsx';
 
 // The scene panel's Pictures section: which picture is on show, the battlemap,
 // the backgrounds, and images placed on the map as pieces.
@@ -45,7 +46,7 @@ export function PicturesControls({
         ) : null}
       </Stack>
 
-      <SectionTitle hint="Establishing shots without a grid. A scene can hold several; switch between them from the strip at the bottom of the map while the background is on show.">Backgrounds</SectionTitle>
+      <SectionTitle hint="Establishing shots without a grid. A scene can hold several, each with a title you give it on upload; from the strip at the bottom of the map, while the background is on show, switch between them, search them by title, rename them, and drag them into order.">Backgrounds</SectionTitle>
       <Stack direction="row" spacing={0.5}>
         <Button
           size="small"
@@ -101,25 +102,6 @@ export function ShownImageSwitch({ scene, compact = false, onShownImageChange })
         { value: 'map', icon: Grid3x3, label: 'Battlemap', ariaLabel: 'Show the battlemap' },
         { value: 'background', icon: ImageIcon, label: 'Background', ariaLabel: 'Show the background' },
       ]}
-    />
-  );
-}
-
-function HiddenFileInput({ inputRef, onPick }) {
-  return (
-    <Box
-      component="input"
-      ref={inputRef}
-      type="file"
-      accept="image/*"
-      sx={{ display: 'none' }}
-      onChange={(event) => {
-        const file = event.target.files?.[0];
-        // Cleared before the handler runs, so picking the same file twice in a
-        // row still fires a change event.
-        event.target.value = '';
-        if (file) onPick(file);
-      }}
     />
   );
 }

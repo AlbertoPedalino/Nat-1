@@ -5,6 +5,7 @@ import { normalizeNegotiation } from '../negotiation/negotiation.js';
 import { hydrateEncounterItems, serializeEncounterItem } from '../../../shared/bestiary/monsterUtils.js';
 import { readInstanceJson, readInstanceValue, saveLocal } from '../../../shared/instances/instanceStore.js';
 import { formatDateTime } from '../../../shared/ui/dateFormat.js';
+import { oneLine } from '../../../shared/ui/textCase.js';
 
 // Encounter Builder payload adapter: which keys an instance stores and how
 // they are (de)serialized. Registry, sync and opening are shared
@@ -146,8 +147,7 @@ export function makeSavedEncounter(name, encounter, party, quest = null, existin
 }
 
 export function normalizeEncounterQuest(value) {
-  const quest = String(value || '').trim().replace(/\s+/g, ' ').slice(0, 120);
-  return quest || null;
+  return oneLine(value, 120) || null;
 }
 
 function defaultEncounterName() {

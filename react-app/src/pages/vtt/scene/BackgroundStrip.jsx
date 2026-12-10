@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
-import { Box, Button, ButtonBase, Stack } from '@mui/material';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Box, Button, ButtonBase, Stack, Typography } from '@mui/material';
 import {
-  ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ImagePlus, Images, Trash2,
+  ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ImagePlus, Images, Pencil, Trash2,
 } from 'lucide-react';
-import { signMapImage } from '../../../shared/cloud/api/vttMapImages.js';
+import { backgroundsMatching, moveBackground } from '../../../shared/vtt/scene/scene.js';
+import { useDragReorder } from '../../../shared/ui/drag/useDragReorder.js';
+import { DRAG_TRANSFORM, DRAG_TRANSITION } from '../../../shared/ui/drag/dragMotion.js';
+import SearchField from '../../../shared/ui/SearchField.jsx';
 import { VTT_COLORS, vttAlpha } from '../../../shared/vtt/colors.js';
 import { useStoredFlag } from '../../../shared/ui/useStoredFlag.js';
 import { FONT_SIZES, LINE_HEIGHTS } from '../../../shared/ui/fonts.js';
-import { TEXT_STYLES } from '../../../shared/ui/textStyles.js';
+import { ONE_LINE_SX, TEXT_STYLES } from '../../../shared/ui/textStyles.js';
 import { OPACITY } from '../../../shared/ui/colors.js';
 import { SURFACES, tintedSurfaceSx } from '../../../shared/ui/surfaces.js';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
@@ -18,21 +21,29 @@ import { focusRingSx } from '../../../shared/ui/interactive.js';
 import TipIconButton from '../../../shared/ui/TipIconButton.jsx';
 import { centerInScroller } from '../../../shared/ui/scrollReveal.js';
 import BusyDie from '../../../shared/ui/BusyDie.jsx';
+import BackgroundPicture from './BackgroundPicture.jsx';
+import HiddenFileInput from '../../../shared/ui/HiddenFileInput.jsx';
 import { inkEdge } from '../../../shared/ui/shadows.js';
 
 // Folded or open is this GM's own preference, kept across scenes and reloads.
 const COLLAPSED_KEY = 'gb:vtt:background-strip-collapsed';
+const NO_TITLES = Object.freeze({});
 
 // The GM's slider through the scene's backgrounds, along the bottom of the map
 // while a background is up. Only the GM ever gets it: players see whichever
-// one is picked, never the choice.
+// one is picked, never the choice. The GM names them (`titles`, keyed by
+// path), finds them by title in the search, and puts them in order by
+// dragging a thumbnail (or Alt+arrow on it); the order is the scene's own.
 export default function BackgroundStrip({
   backgrounds,
+  titles = NO_TITLES,
   selected,
   busy = false,
   onSelect,
   onAdd,
   onRemove,
+  onRename,
+  onReorder,
 }) {
   const fileRef = useRef(null);
   const selectedRef = useRef(null);
@@ -41,15 +52,62 @@ export default function BackgroundStrip({
   // same thumbnail's bin.
   const [armed, setArmed] = useState(null);
   const [collapsed, setCollapsed] = useStoredFlag(COLLAPSED_KEY);
+  // A view of the strip, never saved: folding or reloading shows them all.
+  const [query, setQuery] = useState('');
   const toggleCollapsed = () => {
     setArmed(null);
     setCollapsed((current) => !current);
   };
-  const index = backgrounds.indexOf(selected);
+
+  // The order a drag is making, before it is dropped and written.
+  const [dragOrder, setDragOrder] = useState(null);
+  const dragOrderRef = useRef(null);
+  dragOrderRef.current = dragOrder;
+  const searching = Boolean(query.trim());
+  const shown = useMemo(
+    () => (searching ? backgroundsMatching(backgrounds, titles, query) : dragOrder ?? backgrounds),
+    [backgrounds, dragOrder, query, searching, titles],
+  );
+  // Positions on screen are positions in the list only while nothing is
+  // hidden: the order is changed then and never through a search.
+  const reorderable = !searching && !busy && backgrounds.length > 1 && Boolean(onReorder);
+
+  const items = useMemo(() => shown.map((path) => ({ id: path })), [shown]);
+  const handleDragMove = useCallback((path, to) => {
+    setDragOrder((current) => moveBackground(current ?? backgrounds, path, to));
+  }, [backgrounds]);
+  // A drop that moved something must not also count as a click on the
+  // thumbnail it was let go over: that would put it on show.
+  const droppedRef = useRef(false);
+  const handleDrop = useCallback(() => {
+    const order = dragOrderRef.current;
+    setDragOrder(null);
+    if (order) onReorder?.(order);
+    droppedRef.current = true;
+    setTimeout(() => { droppedRef.current = false; }, 0);
+  }, [onReorder]);
+  const { draggingId, registerCard, getHandleProps } = useDragReorder({
+    items, onReorder: handleDragMove, onDrop: handleDrop,
+  });
+
+  // Alt+arrow on a thumbnail moves it one place, for the keyboard.
+  const moveByKey = (event, path) => {
+    if (!reorderable || !event.altKey || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const to = backgrounds.indexOf(path) + (event.key === 'ArrowLeft' ? -1 : 1);
+    const next = moveBackground(backgrounds, path, to);
+    if (next !== backgrounds) onReorder(next);
+  };
+
+  // The arrows go through what the search left, in order.
+  const index = shown.indexOf(selected);
   const step = (delta) => {
-    if (backgrounds.length < 2) return;
-    const from = index < 0 ? 0 : index;
-    onSelect(backgrounds[(from + delta + backgrounds.length) % backgrounds.length]);
+    if (!shown.length) return;
+    // The one on show is not among them: start from the near end.
+    if (index < 0) { onSelect(shown[delta > 0 ? 0 : shown.length - 1]); return; }
+    if (shown.length < 2) return;
+    onSelect(shown[(index + delta + shown.length) % shown.length]);
   };
 
   // The background on show stays in the middle of the strip, gliding there as
@@ -64,6 +122,8 @@ export default function BackgroundStrip({
   }, [armed, backgrounds]);
 
   const handleKeyDown = (event) => {
+    // The search field keeps its arrows for the caret.
+    if (event.target.tagName === 'INPUT') return;
     if (event.key === 'ArrowLeft') { event.preventDefault(); step(-1); }
     if (event.key === 'ArrowRight') { event.preventDefault(); step(1); }
   };
@@ -78,7 +138,7 @@ export default function BackgroundStrip({
         onClick={toggleCollapsed}
         sx={collapsedSx}
       >
-        {backgrounds.length ? `${index < 0 ? 1 : index + 1} / ${backgrounds.length}` : 'Backgrounds'}
+        {backgrounds.length ? `${Math.max(0, backgrounds.indexOf(selected)) + 1} / ${backgrounds.length}` : 'Backgrounds'}
       </Button>
     );
   }
@@ -93,30 +153,79 @@ export default function BackgroundStrip({
       sx={rootSx}
     >
       {backgrounds.length > 1 ? (
+        <SearchField
+          density="compact"
+          value={query}
+          onChange={(next) => { setArmed(null); setQuery(next); }}
+          placeholder="Title…"
+          ariaLabel="Search backgrounds by title"
+          sx={searchSx}
+        />
+      ) : null}
+
+      {shown.length > 1 ? (
         <TipIconButton title="Previous background" size="small" disabled={busy} onClick={() => step(-1)} sx={arrowSx}>
           <ChevronLeft size={ICON_SIZES.md} />
         </TipIconButton>
       ) : null}
 
       <Stack ref={trackRef} direction="row" spacing={0.75} sx={trackSx}>
-        {backgrounds.map((path, position) => {
+        {searching && !shown.length ? (
+          <Typography sx={emptySx}>No background has that title.</Typography>
+        ) : null}
+        {shown.map((path) => {
           const isSelected = path === selected;
+          // Numbered by place in the whole list, so a search does not renumber.
+          const number = (dragOrder ?? backgrounds).indexOf(path) + 1;
+          const title = titles[path] || '';
+          const name = title ? `background ${number}, ${title}` : `background ${number}`;
           return (
-            <Box key={path} ref={isSelected ? selectedRef : null} sx={thumbWrapSx}>
+            <Box
+              key={path}
+              ref={(element) => {
+                registerCard(path, element);
+                if (isSelected) selectedRef.current = element;
+              }}
+              sx={thumbWrapSx(draggingId === path)}
+            >
               <ButtonBase
-                aria-label={`Show background ${position + 1}`}
+                aria-label={`Show ${name}`}
                 aria-pressed={isSelected}
+                aria-keyshortcuts={reorderable ? 'Alt+ArrowLeft Alt+ArrowRight' : undefined}
+                title={reorderable ? 'Click to show · drag to reorder' : undefined}
                 disabled={busy}
-                onClick={() => { setArmed(null); if (!isSelected) onSelect(path); }}
-                sx={thumbSx(isSelected)}
+                onClick={() => {
+                  if (droppedRef.current) return;
+                  setArmed(null);
+                  if (!isSelected) onSelect(path);
+                }}
+                onKeyDown={(event) => moveByKey(event, path)}
+                {...(reorderable ? getHandleProps(path) : null)}
+                sx={thumbSx(isSelected, reorderable)}
               >
-                <Thumbnail path={path} />
-                <Box component="span" sx={numberSx}>{position + 1}</Box>
+                <BackgroundPicture path={path} width={THUMB_W} height={THUMB_H} />
+                <Box component="span" sx={captionSx}>
+                  <Box component="span" sx={numberSx}>{number}</Box>
+                  {title ? <Box component="span" sx={titleSx}>{title}</Box> : null}
+                </Box>
               </ButtonBase>
+              {onRename ? (
+                <TipIconButton
+                  size="small"
+                  className="bg-action"
+                  ariaLabel={`Rename ${name}`}
+                  title={title ? 'Rename this background' : 'Give this background a title'}
+                  disabled={busy}
+                  onClick={() => { setArmed(null); onRename(path); }}
+                  sx={renameSx}
+                >
+                  <Pencil size={ICON_SIZES.xs} />
+                </TipIconButton>
+              ) : null}
               <TipIconButton
                 size="small"
-                className="bg-remove"
-                ariaLabel={armed === path ? `Confirm removing background ${position + 1}` : `Remove background ${position + 1}`}
+                className="bg-action"
+                ariaLabel={armed === path ? `Confirm removing ${name}` : `Remove ${name}`}
                 title={armed === path ? 'Click again to delete this background' : 'Remove this background'}
                 disabled={busy}
                 onClick={() => {
@@ -146,7 +255,7 @@ export default function BackgroundStrip({
         </ButtonBase>
       </Stack>
 
-      {backgrounds.length > 1 ? (
+      {shown.length > 1 ? (
         <TipIconButton title="Next background" size="small" disabled={busy} onClick={() => step(1)} sx={arrowSx}>
           <ChevronRight size={ICON_SIZES.md} />
         </TipIconButton>
@@ -156,37 +265,9 @@ export default function BackgroundStrip({
         <ChevronDown size={ICON_SIZES.md} />
       </TipIconButton>
 
-      <Box
-        component="input"
-        ref={fileRef}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = '';
-          if (file) onAdd(file);
-        }}
-      />
+      <HiddenFileInput inputRef={fileRef} onPick={onAdd} />
     </Stack>
   );
-}
-
-// Signed through the same cache as the map itself, so a thumbnail is the very
-// download the switch will show, not a second one.
-function Thumbnail({ path }) {
-  const [url, setUrl] = useState(null);
-  useEffect(() => {
-    let cancelled = false;
-    setUrl(null);
-    signMapImage(path)
-      .then((signed) => { if (!cancelled) setUrl(signed || null); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [path]);
-  return url
-    ? <Box component="img" src={url} alt="" draggable={false} sx={imageSx} />
-    : <Box sx={imageSx} />;
 }
 
 const THUMB_W = 92;
@@ -211,13 +292,18 @@ const trackSx = {
   scrollbarWidth: 'thin',
 };
 
-const thumbWrapSx = {
+// The wrapper owns the transform; the drag only feeds its custom properties.
+const thumbWrapSx = (dragging) => ({
   position: 'relative',
   flexShrink: 0,
-  '&:hover .bg-remove, &:focus-within .bg-remove': { opacity: 1 },
-};
+  transform: DRAG_TRANSFORM,
+  transition: DRAG_TRANSITION,
+  // Lifted over its neighbours while it rides under the pointer.
+  zIndex: dragging ? 1 : 'auto',
+  '&:hover .bg-action, &:focus-within .bg-action': { opacity: dragging ? 0 : 1 },
+});
 
-const thumbSx = (selected) => ({
+const thumbSx = (selected, reorderable) => ({
   position: 'relative',
   width: THUMB_W,
   height: THUMB_H,
@@ -227,46 +313,96 @@ const thumbSx = (selected) => ({
   outlineOffset: selected ? 1 : 0,
   opacity: selected ? 1 : OPACITY.heavy,
   transition: `opacity ${motionTime(DURATIONS.fast)}`,
+  cursor: reorderable ? 'grab' : 'pointer',
+  '&:active': reorderable ? { cursor: 'grabbing' } : undefined,
   '&:hover': { opacity: 1 },
   // Brighter than the selected thumb's outline, so focus reads apart from it.
   ...focusRingSx({ tone: VTT_COLORS.accentHighlight }),
 });
 
-const imageSx = {
-  display: 'block',
-  width: THUMB_W,
-  height: THUMB_H,
-  objectFit: 'cover',
-  bgcolor: VTT_COLORS.surfaceRaised,
-};
-
-const numberSx = {
+// The number, then the title cut short to the thumbnail's width.
+const captionSx = {
   position: 'absolute',
   left: 4,
+  right: 4,
   bottom: 3,
+  display: 'flex',
+  alignItems: 'center',
+  gap: 0.5,
+  minWidth: 0,
+  pointerEvents: 'none',
+};
+
+// What lies over the picture (the number, the title, the corner buttons)
+// stands on the same veil of the strip's surface.
+const VEIL = vttAlpha(VTT_COLORS.surface, OPACITY.veil);
+
+const captionChipSx = {
   px: 0.5,
   borderRadius: 0.5,
-  bgcolor: vttAlpha(VTT_COLORS.surface, OPACITY.veil),
-  color: VTT_COLORS.accent,
-  ...TEXT_STYLES.figure,
+  bgcolor: VEIL,
   fontSize: FONT_SIZES.xs,
   lineHeight: LINE_HEIGHTS.normal,
 };
 
-const removeSx = (armed) => ({
+const numberSx = {
+  ...TEXT_STYLES.figure,
+  ...captionChipSx,
+  flexShrink: 0,
+  color: VTT_COLORS.accent,
+};
+
+const titleSx = {
+  ...captionChipSx,
+  ...ONE_LINE_SX,
+  color: VTT_COLORS.text,
+};
+
+// A small button in a corner of the thumbnail, shown on hover or focus (always
+// on a touch screen).
+const cornerButtonSx = (side) => ({
   ...mapIconButtonSx,
   position: 'absolute',
   top: 2,
-  right: 2,
+  [side]: 2,
   width: 22,
   height: 22,
-  // Shown on hover or focus; always shown once armed so the second click lands.
-  opacity: armed ? 1 : 0,
-  color: armed ? VTT_COLORS.text : VTT_COLORS.danger,
-  bgcolor: armed ? VTT_COLORS.hpCritical : vttAlpha(VTT_COLORS.surface, OPACITY.veil),
-  '&:hover': { bgcolor: armed ? VTT_COLORS.dangerDeep : VTT_COLORS.surface },
+  opacity: 0,
+  bgcolor: VEIL,
+  '&:hover': { bgcolor: VTT_COLORS.surface },
   '@media (hover: none)': { opacity: 1 },
 });
+
+const renameSx = {
+  ...cornerButtonSx('left'),
+  color: VTT_COLORS.accent,
+};
+
+// Always shown once armed, so the second click lands.
+const removeSx = (armed) => ({
+  ...cornerButtonSx('right'),
+  color: VTT_COLORS.danger,
+  ...(armed ? {
+    opacity: 1,
+    color: VTT_COLORS.text,
+    bgcolor: VTT_COLORS.hpCritical,
+    '&:hover': { bgcolor: VTT_COLORS.dangerDeep },
+  } : null),
+});
+
+const searchSx = {
+  flexShrink: 0,
+  width: { xs: 96, sm: 150 },
+};
+
+const emptySx = {
+  ...TEXT_STYLES.note,
+  alignSelf: 'center',
+  px: 1,
+  color: VTT_COLORS.textMuted,
+  fontSize: FONT_SIZES.sm,
+  whiteSpace: 'nowrap',
+};
 
 const addSx = {
   flexShrink: 0,

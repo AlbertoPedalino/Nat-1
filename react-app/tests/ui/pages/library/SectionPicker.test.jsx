@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, vi } from 'vitest';
 import SectionPicker from '../../../../src/pages/library/SectionPicker.jsx';
+import { AskProvider } from '../../../../src/shared/ui/AskProvider.jsx';
 import { createInstance, getInstance } from '../../../../src/shared/instances/instanceStore.js';
 import { SECTION_REGISTRY } from '../../../../src/shared/instances/sectionRegistry.js';
 vi.mock('../../../../src/shared/ui/ToastProvider.jsx', () => ({ useToast: () => ({ notify: vi.fn() }) }));
@@ -55,32 +56,40 @@ test('opening a row only navigates: the tool page opens it like any link', async
   expect(mocks.navigate).toHaveBeenCalledWith('/gmboard?board=local-board');
 });
 
+// Answers the app's own panel: types into its box (when it has one), then
+// presses its main key.
+async function answerPanel(title, { text, key }) {
+  const panel = await screen.findByRole('dialog', { name: title });
+  if (text != null) fireEvent.change(within(panel).getByRole('textbox'), { target: { value: text } });
+  fireEvent.click(within(panel).getByRole('button', { name: key }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+}
+
 test('a local row is renamed locally (synced later); a cloud-only row in the cloud', async () => {
   createInstance('gmboard', { id: 'local-board', name: 'Local Board', nameDirty: false });
   mocks.cloudRows = [{ id: 'cloud-board', name: 'Cloud Board', updated_at: '2026-08-01T00:00:00.000Z' }];
-  const prompt = vi.spyOn(window, 'prompt')
-    .mockReturnValueOnce('Renamed Local')
-    .mockReturnValueOnce('Renamed Cloud');
-  render(<SectionPicker meta={meta} />);
+  render(<SectionPicker meta={meta} />, { wrapper: AskProvider });
 
   fireEvent.click(await screen.findByRole('button', { name: 'Rename Local Board' }));
+  expect(within(await screen.findByRole('dialog', { name: 'Rename save' })).getByRole('textbox')).toHaveValue('Local Board');
+  await answerPanel('Rename save', { text: 'Renamed Local', key: 'Save' });
   await waitFor(() => expect(getInstance('gmboard', 'local-board').name).toBe('Renamed Local'));
   expect(getInstance('gmboard', 'local-board').dirty.name).toBe(true);
 
   fireEvent.click(await screen.findByRole('button', { name: 'Rename Cloud Board' }));
+  await answerPanel('Rename save', { text: 'Renamed Cloud', key: 'Save' });
   await waitFor(() => expect(mocks.renameCloudInstance).toHaveBeenCalledWith('gmboard', 'cloud-board', 'Renamed Cloud'));
-  prompt.mockRestore();
 });
 
 test('deleting a local row stays local; a cloud row is deleted from the cloud too', async () => {
   createInstance('gmboard', { id: 'local-board', name: 'Local Board' });
   mocks.cloudRows = [{ id: 'cloud-board', name: 'Cloud Board', updated_at: '2026-08-01T00:00:00.000Z' }];
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
-  render(<SectionPicker meta={meta} />);
+  render(<SectionPicker meta={meta} />, { wrapper: AskProvider });
 
   fireEvent.click(await screen.findByRole('button', { name: 'Delete Local Board' }));
+  await answerPanel(/^Delete "Local Board"/, { key: 'Delete' });
   await waitFor(() => expect(mocks.deleteInstance).toHaveBeenCalledWith('gmboard', 'local-board', { cloud: false }));
   fireEvent.click(await screen.findByRole('button', { name: 'Delete Cloud Board' }));
+  await answerPanel(/^Delete "Cloud Board"/, { key: 'Delete' });
   await waitFor(() => expect(mocks.deleteInstance).toHaveBeenCalledWith('gmboard', 'cloud-board', { cloud: true }));
-  confirm.mockRestore();
 });

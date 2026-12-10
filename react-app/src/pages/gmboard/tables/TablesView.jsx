@@ -4,7 +4,7 @@ import { RotateCcw } from 'lucide-react';
 import TableEditorGrid from './TableEditorGrid.jsx';
 import { EDITOR_TABS } from './tableCatalog.js';
 import { tableRows } from '../../../shared/gmboard/tables.js';
-import { confirmAction } from '../../../shared/ui/confirmAction.js';
+import { useAsk } from '../../../shared/ui/AskProvider.jsx';
 import { useGmBoard } from '../state/GmBoardContext.jsx';
 import { useToast } from '../../../shared/ui/ToastProvider.jsx';
 import { FONT_SIZES, LINE_HEIGHTS } from '../../../shared/ui/fonts.js';
@@ -15,6 +15,7 @@ import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 export default function TablesView() {
   const { state, dispatch } = useGmBoard();
   const { notify } = useToast();
+  const { askConfirm } = useAsk();
   const theme = useTheme();
   const [editorId, setEditorId] = useState(EDITOR_TABS[0].id);
 
@@ -31,8 +32,8 @@ export default function TablesView() {
     });
   };
 
-  const handleReset = () => {
-    if (!confirmAction('Reset all tables to their default values?')) return;
+  const handleReset = async () => {
+    if (!(await askConfirm({ title: 'Reset all tables to their default values?', confirmLabel: 'Reset', danger: true }))) return;
     dispatch({ type: 'resetTables' });
     notify('success', 'Tables reset to defaults.');
   };

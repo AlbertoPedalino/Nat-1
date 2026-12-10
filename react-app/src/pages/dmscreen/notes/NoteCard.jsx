@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Box, Card, TextField, Tooltip, Typography } from '@mui/material';
 import { Eye, GripVertical, Pencil, Trash2 } from 'lucide-react';
-import { confirmAction } from '../../../shared/ui/confirmAction.js';
+import { useAsk } from '../../../shared/ui/AskProvider.jsx';
 import {
   DEFAULT_NOTE_SIZE,
   MAX_NOTE_COLS,
@@ -10,7 +10,7 @@ import {
   normalizeNoteSize,
 } from './notes.js';
 import { columnUnitWidth, columnsForWidth, rowSpanForHeight } from './layout.js';
-import { DRAG_TRANSFORM, DRAG_TRANSITION } from '../drag/dragMotion.js';
+import { DRAG_TRANSFORM, DRAG_TRANSITION } from '../../../shared/ui/drag/dragMotion.js';
 import NoteMarkdown from './NoteMarkdown.jsx';
 import HighlightedText from '../search/HighlightedText.jsx';
 import { OPACITY, UI_COLORS } from '../../../shared/ui/colors.js';
@@ -43,7 +43,6 @@ export default function NoteCard({
   // position in the list — reordering is withheld rather than silently wrong.
   reorderable = true,
   tokens = NO_TOKENS,
-  confirmFn,
 }) {
   const titleRef = useRef(null);
   const bodyRef = useRef(null);
@@ -103,8 +102,9 @@ export default function NoteCard({
     mountedRef.current = true;
   }, [editing]);
 
-  const handleRemove = () => {
-    if (hasNoteContent(note) && !confirmAction('Delete this note?', confirmFn)) return;
+  const { askConfirm } = useAsk();
+  const handleRemove = async () => {
+    if (hasNoteContent(note) && !(await askConfirm({ title: 'Delete this note?', confirmLabel: 'Delete', danger: true }))) return;
     onRemove(note.id);
   };
 
@@ -278,7 +278,7 @@ const cardSx = (size, rowSpan, dragging) => ({
   alignSelf: 'start',
   touchAction: dragging ? 'none' : 'auto',
   // Drag and reorder motion: the card owns the transform, the drag hook only
-  // feeds the custom properties inside it (see logic/dragMotion.js).
+  // feeds the custom properties inside it (see shared/ui/drag/dragMotion.js).
   transform: DRAG_TRANSFORM,
   transition: DRAG_TRANSITION,
   // The offsets still apply — the card just jumps to each new slot instead of

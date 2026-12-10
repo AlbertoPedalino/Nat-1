@@ -22,6 +22,7 @@ import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 import TagChip from '../../../shared/ui/TagChip.jsx';
 import SegmentedMeter from '../../../shared/ui/SegmentedMeter.jsx';
 import { METER_SEGMENTS } from '../../../shared/ui/shapes.js';
+import HiddenFileInput from '../../../shared/ui/HiddenFileInput.jsx';
 
 // The character's own header, the band the sheet opens on under the app's top
 // bar (AppPage): portrait, name, class line, XP and the rests. Page content,
@@ -35,11 +36,7 @@ export default function SheetHeader({ C, sheet, charId, readOnly = false, embedd
   // The path goes into the character like any other field, so it travels with
   // the sheet and is what every other screen reads. The picture itself is in the
   // bucket, and a copy of it stays in this browser.
-  const handlePortraitPicked = async (event) => {
-    const file = event.target.files?.[0];
-    // Cleared straight away, or picking the same file twice in a row is silent.
-    event.target.value = '';
-    if (!file) return;
+  const handlePortraitPicked = async (file) => {
     try {
       const path = await uploadPortrait(charId, file);
       const previous = C.portraitPath;
@@ -135,14 +132,7 @@ export default function SheetHeader({ C, sheet, charId, readOnly = false, embedd
             </MenuItem>
           </Menu>
 
-          <Box
-            component="input"
-            type="file"
-            accept="image/*"
-            ref={portraitInputRef}
-            onChange={handlePortraitPicked}
-            sx={{ display: 'none' }}
-          />
+          <HiddenFileInput inputRef={portraitInputRef} onPick={handlePortraitPicked} />
           <IconColorPicker
             anchorEl={colorAnchor}
             onClose={() => setColorAnchor(null)}

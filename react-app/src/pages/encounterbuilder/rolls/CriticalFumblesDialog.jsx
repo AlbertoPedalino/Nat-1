@@ -12,7 +12,7 @@ import {
 import { encounterPanel } from '../state/EncounterBuilderContext.jsx';
 import { UI_COLORS } from '../../../shared/ui/colors.js';
 import { UI_FONTS, FONT_SIZES, FONT_WEIGHTS, LINE_HEIGHTS } from '../../../shared/ui/fonts.js';
-import { confirmAction } from '../../../shared/ui/confirmAction.js';
+import { useAsk } from '../../../shared/ui/AskProvider.jsx';
 import { TEXT_STYLES } from '../../../shared/ui/textStyles.js';
 import { SURFACES, calloutSx } from '../../../shared/ui/surfaces.js';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
@@ -25,6 +25,7 @@ export default encounterPanel({ state: ['fumbleTables'], context: ['dispatch', '
 
 function CriticalFumblesDialogView({ open, onClose, state, dispatch, roll }) {
   const [categoryId, setCategoryId] = useState(FUMBLE_CATEGORIES[0].id);
+  const { askConfirm } = useAsk();
   const [outcome, setOutcome] = useState(null);
   const outcomeRef = useRef(null);
 
@@ -82,8 +83,8 @@ function CriticalFumblesDialogView({ open, onClose, state, dispatch, roll }) {
     });
   };
 
-  const handleReset = () => {
-    if (!confirmAction('Reset this fumble table to its defaults?')) return;
+  const handleReset = async () => {
+    if (!(await askConfirm({ title: 'Reset this fumble table to its defaults?', confirmLabel: 'Reset', danger: true }))) return;
     dispatch({ type: 'resetFumbleCategory', categoryId: category.id });
     setOutcome(null);
   };

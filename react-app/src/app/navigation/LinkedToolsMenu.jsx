@@ -12,7 +12,7 @@ import { createLinkedInstance, resolveGroupMerge, setLocalInstanceLink } from '.
 import { ensureInstanceInCloud, linkCloudInstance, listToolInstances } from '../../shared/instances/instanceSync.js';
 import { SECTION_KEYS, SECTION_REGISTRY } from '../../shared/instances/sectionRegistry.js';
 import { useToast } from '../../shared/ui/ToastProvider.jsx';
-import { confirmAction } from '../../shared/ui/confirmAction.js';
+import { useAsk } from '../../shared/ui/AskProvider.jsx';
 import TopBarButton from '../../shared/ui/TopBarButton.jsx';
 import { CAMPAIGN_BOARD_LINK_CHANGED_EVENT, announceToolLinksChanged } from '../../shared/appEvents.js';
 import { TOOL_CATALOG } from './toolCatalog.js';
@@ -44,6 +44,7 @@ export default function LinkedToolsMenu({ sectionKey, instanceId, initialLinkGro
   const navigate = useNavigate();
   const { user, cloudActive } = useAuth();
   const { notify } = useToast();
+  const { askConfirm } = useAsk();
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -142,7 +143,11 @@ export default function LinkedToolsMenu({ sectionKey, instanceId, initialLinkGro
   const handleLink = async (target) => {
     if (disabled) return;
     const plan = resolveGroupMerge(current, target, rows);
-    if (plan.mergesGroups && !confirmAction('These tools belong to different groups. Connect all tools in both groups?')) return;
+    if (plan.mergesGroups && !(await askConfirm({
+      title: 'Connect both groups?',
+      message: 'These tools belong to different groups. Connect all tools in both groups?',
+      confirmLabel: 'Connect',
+    }))) return;
     await changeLinks(async () => {
       // Save tool instances before any campaign can reference them.
       for (const row of plan.members.filter((member) => member.sectionKey !== 'campaign')) await updateMember(row, plan.groupId);

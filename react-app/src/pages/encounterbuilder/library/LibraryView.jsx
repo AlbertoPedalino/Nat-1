@@ -13,7 +13,7 @@ import { formatNumber } from '../../../shared/ui/numberFormat.js';
 import { encounterPanel } from '../state/EncounterBuilderContext.jsx';
 import LaunchButtons from '../builder/LaunchButtons.jsx';
 import { formatDateTime } from '../../../shared/ui/dateFormat.js';
-import { confirmAction } from '../../../shared/ui/confirmAction.js';
+import { useAsk } from '../../../shared/ui/AskProvider.jsx';
 import { findMonster } from '../../../shared/bestiary/monsterUtils.js';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 import { CONTROL_HEIGHTS } from '../../../shared/ui/controlHeights.js';
@@ -37,14 +37,17 @@ export default encounterPanel({ state: ['fights', 'library', 'players'], context
 
 function LibraryViewView({ state, dispatch, monsterDb }) {
   const { notify } = useToast();
+  const { askConfirm } = useAsk();
   const items = useMemo(() => mergeLibrary(state.library, state.fights), [state.library, state.fights]);
   const filter = useListFilter(items, { getText: itemText, fields: QUEST_FIELDS });
   const groups = groupLibraryByQuest(filter.visible);
   const questOptions = useMemo(() => listQuestNames(state.library), [state.library]);
 
-  const clearAll = () => {
+  const clearAll = async () => {
     if (!items.length) return;
-    if (!confirmAction(`Delete all ${items.length} library and fight entries?`)) return;
+    if (!(await askConfirm({
+      title: `Delete all ${items.length} library and fight entries?`, confirmLabel: 'Delete all', danger: true,
+    }))) return;
     dispatch({ type: 'clearLibrary' });
     notify('success', 'Encounter library cleared.');
   };
@@ -95,6 +98,7 @@ function LibraryViewView({ state, dispatch, monsterDb }) {
 function LibraryCard({ item, monsters, players, questOptions, dispatch, notify }) {
   const enc = item.enc;
   const fight = item.fight;
+  const { askConfirm } = useAsk();
   const date = Math.max(toTime(fight?.savedAt), toTime(enc.updatedAt || enc.createdAt));
   const monsterText = (enc.encounter || [])
     .map((monster) => `${monster.name}${monster.qty > 1 ? ` x${monster.qty}` : ''}`)
@@ -171,8 +175,8 @@ function LibraryCard({ item, monsters, players, questOptions, dispatch, notify }
           color="error"
           variant="outlined"
           startIcon={<Trash2 size={ICON_SIZES.sm} />}
-          onClick={() => {
-            if (!confirmAction('Delete this entry from the library?')) return;
+          onClick={async () => {
+            if (!(await askConfirm({ title: 'Delete this entry from the library?', confirmLabel: 'Delete', danger: true }))) return;
             dispatch({ type: 'deleteLibraryEncounter', id: enc.id });
           }}
         >

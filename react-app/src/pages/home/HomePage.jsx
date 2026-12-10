@@ -5,7 +5,7 @@ import { Trash2 } from 'lucide-react';
 import { REGISTRY_META } from '../../shared/storage/localStorageRegistries.js';
 import { clearAppLocalStorage, listAppLocalStorageKeys } from '../../shared/storage/storage.js';
 import AppPage from '../../app/navigation/AppPage.jsx';
-import { confirmAction } from '../../shared/ui/confirmAction.js';
+import { useAsk } from '../../shared/ui/AskProvider.jsx';
 import { useEventListener } from '../../shared/ui/useEventListener.js';
 import { UI_COLORS } from '../../shared/ui/colors.js';
 import { coverRaysSx } from '../../shared/ui/surfaces.js';
@@ -40,6 +40,7 @@ export const TOOLS = [
 
 export default function HomePage() {
   const { notify } = useToast();
+  const { askConfirm } = useAsk();
   // The cover rolls on arriving on the site (at rest when coming back) and on
   // every click on the die: the die and the name together.
   const arriving = useFirstArrival();
@@ -57,14 +58,19 @@ export default function HomePage() {
   }, [refreshAppDataCount]);
   useEventListener(window, 'storage', refreshAppDataCount);
 
-  const handleClearAppData = useCallback(() => {
-    const confirmed = confirmAction('Delete all local Nat-1 data in this browser? Characters, boards, encounters and legacy data will be removed.');
+  const handleClearAppData = useCallback(async () => {
+    const confirmed = await askConfirm({
+      title: 'Delete all local Nat-1 data in this browser?',
+      message: 'Characters, boards, encounters and legacy data will be removed.',
+      confirmLabel: 'Delete all',
+      danger: true,
+    });
     if (!confirmed) return;
 
     const removed = clearAppLocalStorage();
     setAppDataCount(0);
     notify('success', removed ? `Deleted ${removed} local data ${removed === 1 ? 'entry' : 'entries'}.` : 'No local app data found.');
-  }, [notify]);
+  }, [askConfirm, notify]);
 
   return (
     // Home already has the Compendium card, so its bar leaves the button out.

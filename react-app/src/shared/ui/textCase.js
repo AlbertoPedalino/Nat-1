@@ -1,4 +1,12 @@
-// How a name is capitalized for display, the same way everywhere.
+// How a name is written for display, the same way everywhere: on one line,
+// capitalized, cut to initials.
+
+// Typed text made one line: runs of spaces and newlines become one space,
+// the ends are trimmed, and it is cut at `max` characters. '' when nothing is
+// left — the caller decides what an empty name falls back to.
+export function oneLine(value, max = Infinity) {
+  return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
 
 // First letter upper case, the rest as it is: "beast" -> "Beast".
 export function capitalize(value) {

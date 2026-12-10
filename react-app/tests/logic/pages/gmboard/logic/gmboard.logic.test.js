@@ -33,7 +33,6 @@ const { createDefaultTables } = await import('../../../../../src/shared/gmboard/
 const { createDefaultCoreState, createDefaultResults } = await import('../../../../../src/shared/gmboard/defaultState.js');
 const { gmBoardReducer, createInitialState } = await import('../../../../../src/pages/gmboard/state/reducer.js');
 const { SELECTOR_CONTRACTS } = await import('../../../../../src/shared/gmboard/ui/selectorContracts.js');
-const { confirmAction } = await import('../../../../../src/shared/ui/confirmAction.js');
 const storage = await import('../../../../../src/pages/gmboard/state/storage.js');
 
 function seqRng(values) {
@@ -488,20 +487,6 @@ test('every selector contract dispatches a state value that matches the option i
       );
     }
   }
-});
-
-// --- confirmAction.js ---
-
-test('confirmAction returns false and signals no discard when the injected confirm is declined', () => {
-  let called = null;
-  const declined = confirmAction('Discard?', (msg) => { called = msg; return false; });
-  assert.equal(declined, false);
-  assert.equal(called, 'Discard?');
-});
-
-test('confirmAction returns true when the injected confirm is accepted', () => {
-  const accepted = confirmAction('Discard?', () => true);
-  assert.equal(accepted, true);
 });
 
 // --- no remaining reference to the retired standalone tool ---

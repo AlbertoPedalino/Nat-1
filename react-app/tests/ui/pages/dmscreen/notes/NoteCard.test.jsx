@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { describe, expect, test, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import NoteCard from '../../../../../src/pages/dmscreen/notes/NoteCard.jsx';
+import { AskProvider } from '../../../../../src/shared/ui/AskProvider.jsx';
 
 function renderCard(note, overrides = {}) {
   const props = {
@@ -15,7 +16,7 @@ function renderCard(note, overrides = {}) {
     onResize: vi.fn(),
     ...overrides,
   };
-  render(<NoteCard {...props} />);
+  render(<NoteCard {...props} />, { wrapper: AskProvider });
   return props;
 }
 
@@ -49,19 +50,23 @@ describe('NoteCard', () => {
   });
 
   test('deletes an empty note without confirmation', async () => {
-    const confirmFn = vi.fn();
-    const props = renderCard({ id: 'a', title: '  ', body: '\n' }, { confirmFn });
+    const props = renderCard({ id: 'a', title: '  ', body: '\n' });
     await userEvent.click(screen.getByRole('button', { name: 'Delete note' }));
-    expect(confirmFn).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(props.onRemove).toHaveBeenCalledWith('a');
   });
 
-  test('asks before deleting a filled note and honors decline', async () => {
-    const confirmFn = vi.fn(() => false);
-    const props = renderCard({ id: 'a', title: 'NPCs', body: '' }, { confirmFn });
+  test('asks in the app panel before deleting a filled note, and honors either answer', async () => {
+    const props = renderCard({ id: 'a', title: 'NPCs', body: '' });
     await userEvent.click(screen.getByRole('button', { name: 'Delete note' }));
-    expect(confirmFn).toHaveBeenCalledWith('Delete this note?');
+    const panel = await screen.findByRole('dialog', { name: 'Delete this note?' });
+    await userEvent.click(within(panel).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(props.onRemove).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete note' }));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Delete this note?' })).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(props.onRemove).toHaveBeenCalledWith('a'));
   });
 
   test('keeps HTML-like body input inert in both the preview and the editor', async () => {

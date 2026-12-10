@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
-import { useNoteDragReorder } from '../../../../../src/pages/dmscreen/drag/useNoteDragReorder.js';
+import { useDragReorder } from '../../../../../src/shared/ui/drag/useDragReorder.js';
 import { moveNoteTo } from '../../../../../src/pages/dmscreen/notes/notes.js';
-import { DRAG_TRANSFORM, OFFSET_X_VAR, OFFSET_Y_VAR, SLIDE_VAR } from '../../../../../src/pages/dmscreen/drag/dragMotion.js';
+import { DRAG_TRANSFORM, OFFSET_X_VAR, OFFSET_Y_VAR, SLIDE_VAR } from '../../../../../src/shared/ui/drag/dragMotion.js';
 
 // jsdom lays nothing out, so the board is described by hand: three cards of
 // 180x100 in a row, 20px apart. Centres land at x = 90, 290, 490.
@@ -36,8 +36,8 @@ function stubLayout(container) {
 
 function Harness({ initialNotes, onReorder, onDrop }) {
   const [notes, setNotes] = useState(initialNotes);
-  const { draggingId, registerCard, getHandleProps } = useNoteDragReorder({
-    notes,
+  const { draggingId, registerCard, getHandleProps } = useDragReorder({
+    items: notes,
     onReorder: (id, index) => {
       onReorder?.(id, index);
       setNotes((current) => moveNoteTo(current, id, index));
@@ -113,7 +113,7 @@ async function flushFrame() {
   });
 }
 
-describe('useNoteDragReorder', () => {
+describe('useDragReorder', () => {
   test('pins the dragged card under the pointer', () => {
     renderBoard();
     // Grabbed 20px inside the first card, then moved 100px right and 40px down.

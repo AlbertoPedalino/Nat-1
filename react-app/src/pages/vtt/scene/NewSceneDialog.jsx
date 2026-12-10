@@ -18,6 +18,7 @@ import SectionTitle from '../../../shared/ui/SectionTitle.jsx';
 import { TEXT_STYLES } from '../../../shared/ui/textStyles.js';
 import { CARD_SX } from '../../../shared/ui/interactive.js';
 import BusyDie from '../../../shared/ui/BusyDie.jsx';
+import HiddenFileInput from '../../../shared/ui/HiddenFileInput.jsx';
 import { INK_EDGE } from '../../../shared/ui/shadows.js';
 
 // Starting a scene: empty, or from a generated map.
@@ -204,18 +205,7 @@ export default function NewSceneDialog({ open, campaignId, onClose, onCreate, on
               : 'Several pictures become several scenes, in the order their names number them.'}
           </Typography>
 
-          <Box
-            ref={filesRef}
-            component="input"
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={(event) => {
-              handleFiles(event.target.files);
-              event.target.value = '';
-            }}
-            sx={{ display: 'none' }}
-          />
+          <HiddenFileInput inputRef={filesRef} multiple onPick={handleFiles} />
         </Stack>
       )}
 

@@ -12,10 +12,11 @@ import {
   drawingAtPoint,
   lastDrawing,
   movedPoints,
+  NOTE_TEXT_MAX,
   sanitizeNoteText,
 } from '../../../shared/vtt/map/drawing.js';
 import { areaEffect } from '../../../shared/vtt/map/areas.js';
-import { promptText } from '../../../shared/ui/promptText.js';
+import { useAsk } from '../../../shared/ui/AskProvider.jsx';
 import { failureMessage } from '../../../shared/ui/busyAction.js';
 
 // The scene's marks: freehand strokes, areas of effect, text notes and their
@@ -26,6 +27,7 @@ export function useSceneDrawings({
   setAreaOptions, drawings, setDrawings, beginDrawingWrite, reconcileContent, sendDrag,
   setLasers,
 }) {
+  const { askText } = useAsk();
   const handleDrawEnd = useCallback(async (points) => {
     try {
       const created = await createDrawing(scene.id, {
@@ -38,7 +40,7 @@ export function useSceneDrawings({
     } catch (cause) {
       notify('error', failureMessage('Could not save that stroke.', cause));
     }
-  }, [activeLayer, drawColor, drawWidth, notify, role.isGm, scene.id]);
+  }, [activeLayer, askText, drawColor, drawWidth, notify, role.isGm, scene.id]);
 
   const removeDrawing = useCallback(async (drawing) => {
     if (!drawing) return;
@@ -165,7 +167,9 @@ export function useSceneDrawings({
   // A note is a stroke with words on it, so it takes the same path: same table,
   // same visibility rules, same undo and eraser.
   const handleWriteNote = useCallback(async (point) => {
-    const text = sanitizeNoteText(promptText('Write on the map'));
+    const text = sanitizeNoteText(await askText({
+      title: 'Write on the map', label: 'Note', confirmLabel: 'Write', surface: 'map', maxLength: NOTE_TEXT_MAX,
+    }));
     if (!text) return;
     try {
       const created = await createDrawing(scene.id, {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { ImagePlus, Plus } from 'lucide-react';
 import ColorField from '../../../shared/ui/ColorField.jsx';
@@ -14,6 +14,8 @@ import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 import { DRAG_SOURCE_SX } from '../../../shared/ui/interactive.js';
 import { mapDangerButtonSx } from '../map/battleMapSurface.js';
 import { CloseButton } from '../../../shared/ui/CornerCloseButton.jsx';
+import HiddenFileInput from '../../../shared/ui/HiddenFileInput.jsx';
+import { useObjectUrl } from '../../../shared/ui/useObjectUrl.js';
 
 // A loose piece built by hand: a name, a colour and a picture. Drag the preview
 // onto the map to put it exactly, or press Place to drop it in view. The GM and
@@ -33,17 +35,7 @@ export default function TokenComposer({
   const [name, setName] = useState('Token');
   const [color, setColor] = useState(VTT_COLORS.dungeon);
   const [image, setImage] = useState(null);
-  const [imageUrl, setImageUrl] = useState(null);
-
-  useEffect(() => {
-    if (!image) {
-      setImageUrl(null);
-      return undefined;
-    }
-    const url = URL.createObjectURL(image);
-    setImageUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [image]);
+  const imageUrl = useObjectUrl(image);
 
   const label = name.trim() || emptyLabel;
   const placement = {
@@ -107,13 +99,7 @@ export default function TokenComposer({
             />
             <Button component="label" size="small" startIcon={<ImagePlus size={ICON_SIZES.sm} />}>
               {image ? 'Change image' : 'Image'}
-              <Box
-                component="input"
-                type="file"
-                accept="image/*"
-                hidden
-                onChange={(event) => setImage(event.target.files?.[0] || null)}
-              />
+              <HiddenFileInput onPick={setImage} />
             </Button>
             {image ? (
               <CloseButton onClose={() => setImage(null)} label="Remove token image" iconSize={ICON_SIZES.sm} sx={mapDangerButtonSx} />

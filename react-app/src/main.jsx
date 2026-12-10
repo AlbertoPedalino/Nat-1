@@ -7,6 +7,7 @@ import App from './app/App.jsx';
 import { ThemeChoiceProvider } from './app/ThemeChoiceProvider.jsx';
 import { AuthProvider } from './shared/cloud/auth/AuthProvider.jsx';
 import { ToastProvider } from './shared/ui/ToastProvider.jsx';
+import { AskProvider } from './shared/ui/AskProvider.jsx';
 import { createAppStyleCache } from './shared/ui/hoverOnlyWithHover.js';
 
 // Hover looks only where there is a hover (see hoverOnlyWithHover.js).
@@ -19,11 +20,13 @@ createRoot(document.getElementById('root')).render(
       <ThemeChoiceProvider>
         <CssBaseline />
         <ToastProvider>
-          <BrowserRouter basename={basename}>
-            <AuthProvider>
-              <App />
-            </AuthProvider>
-          </BrowserRouter>
+          <AskProvider>
+            <BrowserRouter basename={basename}>
+              <AuthProvider>
+                <App />
+              </AuthProvider>
+            </BrowserRouter>
+          </AskProvider>
         </ToastProvider>
       </ThemeChoiceProvider>
     </CacheProvider>

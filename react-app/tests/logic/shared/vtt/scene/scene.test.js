@@ -3,8 +3,15 @@ import assert from 'node:assert/strict';
 import {
   DEFAULT_GRID,
   LAYERS,
+  backgroundEntries,
   backgroundRemovalPatch,
+  backgroundTitleFromFile,
+  backgroundsMatching,
+  moveBackground,
+  normalizeBackgroundEntries,
   normalizeBackgrounds,
+  reorderedBackgrounds,
+  withBackgroundEntries,
   sceneView,
   viewBackgroundPath,
   viewImagePath,
@@ -334,6 +341,58 @@ test('removing a background hands the show to its neighbour, and the last one re
     backgrounds: [], backgroundPath: null, shownImage: 'map',
   });
   assert.equal(backgroundRemovalPatch(scene, 'missing'), null);
+});
+
+test('backgrounds carry their titles in the list, untitled ones stay bare paths', () => {
+  const scene = toScene({
+    id: 's',
+    background_path: 'b',
+    backgrounds: ['a', { path: 'b', title: '  Tavern   by night ' }, { path: 'c', title: '' }, { path: 'b', title: 'dup' }, 7],
+  });
+  assert.deepEqual(scene.backgrounds, ['a', 'b', 'c']);
+  assert.deepEqual(scene.backgroundTitles, { b: 'Tavern by night' });
+  assert.deepEqual(backgroundEntries(scene), ['a', { path: 'b', title: 'Tavern by night' }, 'c']);
+  assert.deepEqual(normalizeBackgroundEntries(['a', { path: 'b', title: 'Inn' }, 'a']), ['a', { path: 'b', title: 'Inn' }]);
+  assert.deepEqual(withBackgroundEntries(scene, ['c', { path: 'a', title: 'Day' }]).backgroundTitles, { a: 'Day' });
+});
+
+test('removing a background keeps the titles of the others', () => {
+  const scene = {
+    backgroundPath: 'a', backgrounds: ['a', 'b'], backgroundTitles: { a: 'Day', b: 'Night' }, shownImage: 'background',
+  };
+  assert.deepEqual(backgroundRemovalPatch(scene, 'b').backgrounds, [{ path: 'a', title: 'Day' }]);
+});
+
+test('a reorder is written only as a new order of the same backgrounds, titles kept', () => {
+  const scene = { backgrounds: ['a', 'b', 'c'], backgroundTitles: { c: 'Cellar' } };
+  assert.deepEqual(reorderedBackgrounds(scene, ['c', 'a', 'b']), [{ path: 'c', title: 'Cellar' }, 'a', 'b']);
+  assert.equal(reorderedBackgrounds(scene, ['a', 'b', 'c']), null);
+  assert.equal(reorderedBackgrounds(scene, ['a', 'b']), null);
+  assert.equal(reorderedBackgrounds(scene, ['a', 'b', 'd']), null);
+});
+
+test('moving a background puts it at the drop position', () => {
+  assert.deepEqual(moveBackground(['a', 'b', 'c'], 'a', 2), ['b', 'c', 'a']);
+  assert.deepEqual(moveBackground(['a', 'b', 'c'], 'c', 0), ['c', 'a', 'b']);
+  const same = ['a', 'b'];
+  assert.equal(moveBackground(same, 'a', 0), same);
+  assert.equal(moveBackground(same, 'a', -1), same);
+  assert.equal(moveBackground(same, 'z', 1), same);
+});
+
+test('a new background is offered its file name as a title', () => {
+  assert.equal(backgroundTitleFromFile('tavern_night-2.png'), 'tavern night 2');
+  assert.equal(backgroundTitleFromFile('room'), 'room');
+  assert.equal(backgroundTitleFromFile(undefined), '');
+});
+
+test('the search finds backgrounds by every word of their title', () => {
+  const paths = ['a', 'b', 'c'];
+  const titles = { a: 'Tavern by day', b: 'Tavern by night' };
+  assert.deepEqual(backgroundsMatching(paths, titles, 'tavern'), ['a', 'b']);
+  assert.deepEqual(backgroundsMatching(paths, titles, 'NIGHT tav'), ['b']);
+  assert.deepEqual(backgroundsMatching(paths, titles, 'cellar'), []);
+  assert.equal(backgroundsMatching(paths, titles, '  '), paths);
 });
 
 test('a piece is secret on the GM layer or when hidden on its own', () => {

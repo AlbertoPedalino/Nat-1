@@ -1,7 +1,6 @@
 import { excludeFromSync, includeInSync } from '../../../shared/cloud/sync/cloudSyncExclude.js';
 import { deleteOwnCloudCharacter } from '../../../shared/cloud/api/cloudCharacters.js';
 import { generateCharId } from '../../../shared/character/profile/store.js';
-import { confirmAction } from '../../../shared/ui/confirmAction.js';
 import { NEW_CHARACTER, replaceCharacterIdInUrl } from '../../../shared/character/profile/characterRoutes.js';
 import { extractSheetData, buildImportedCharacter } from './sheetImport.js';
 import { failureMessage } from '../../../shared/ui/busyAction.js';
@@ -11,7 +10,7 @@ import { failureMessage } from '../../../shared/ui/busyAction.js';
 // session refs useBuilderPersistence owns; they are reset here as each action
 // changes which record the builder writes to.
 export function createDraftHandlers({
-  refs, cloudSave, cloudActive, character, setImportDraft, dispatch, notify,
+  refs, cloudSave, cloudActive, character, setImportDraft, dispatch, notify, askConfirm,
 }) {
   const { builderIdRef, cloudCreatedRef, cloudPrevRef, sheetRevisionRef } = refs;
 
@@ -56,7 +55,11 @@ export function createDraftHandlers({
       const imported = buildImportedCharacter(payload);
       const cur = character;
       const hasExisting = cur && (cur.className || (cur.name || '').trim());
-      if (hasExisting && !confirmAction('A character is already open in the builder. Replace it with the imported sheet?')) {
+      if (hasExisting && !(await askConfirm({
+        title: 'Replace the open character?',
+        message: 'A character is already open in the builder. Replace it with the imported sheet?',
+        confirmLabel: 'Replace',
+      }))) {
         notify('info', 'Import cancelled.');
         return;
       }

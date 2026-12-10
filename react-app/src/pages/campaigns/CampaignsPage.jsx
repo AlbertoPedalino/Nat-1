@@ -26,7 +26,7 @@ import { summarizeCharacter } from '../../shared/campaign/sheetSummary.js';
 import { resolveCampaignsPageState } from './campaignsPageState.js';
 import { ensureSheetRuntimeAdapters } from '../../shared/character/sheet/sheetRuntimeAdapters.js';
 import { signed } from '../../shared/ui/numberFormat.js';
-import { confirmAction } from '../../shared/ui/confirmAction.js';
+import { useAsk } from '../../shared/ui/AskProvider.jsx';
 import { UI_FONTS, FONT_SIZES } from '../../shared/ui/fonts.js';
 import { campaignSheetPath } from '../../shared/character/profile/characterRoutes.js';
 import { failureMessage } from '../../shared/ui/busyAction.js';
@@ -64,6 +64,7 @@ export default function CampaignsPage() {
   const [busy, setBusy] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const { notify } = useToast();
+  const { askConfirm } = useAsk();
   const pageState = resolveCampaignsPageState({ cloudEnabled, status });
   // A campaign is found by its name or by a character in it.
   const campaignText = useCallback((c) => [c.name, ...(charsByCampaign[c.id] || []).map((ch) => ch.name)], [charsByCampaign]);
@@ -130,7 +131,7 @@ export default function CampaignsPage() {
   };
 
   const handleLeave = async (campaignId) => {
-    if (!confirmAction('Leave this campaign?')) return;
+    if (!(await askConfirm({ title: 'Leave this campaign?', confirmLabel: 'Leave', danger: true }))) return;
     setBusy(true);
     try { await leaveCampaign(campaignId); await load(); notify('success', 'Left the campaign.'); }
     catch (e) { notify('error', failureMessage('Could not leave the campaign.', e)); }
@@ -138,7 +139,12 @@ export default function CampaignsPage() {
   };
 
   const handleDeleteCampaign = async (c) => {
-    if (!confirmAction(`Delete campaign "${c.name}"? Members are removed and their sheets are detached (not deleted).`)) return;
+    if (!(await askConfirm({
+      title: `Delete campaign "${c.name}"?`,
+      message: 'Members are removed and their sheets are detached (not deleted).',
+      confirmLabel: 'Delete',
+      danger: true,
+    }))) return;
     setBusy(true);
     try { await deleteCampaign(c.id); await load(); notify('success', `Deleted "${c.name}".`); }
     catch (e) { notify('error', failureMessage('Could not delete the campaign.', e)); }

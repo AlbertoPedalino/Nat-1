@@ -16,8 +16,7 @@ import { sectionDeletePlan } from './logic/instanceRows.js';
 import { formatUpdatedAt } from './logic/tools.js';
 import * as s from './styles.js';
 import StatePanel from '../../shared/ui/StatePanel.jsx';
-import { confirmAction } from '../../shared/ui/confirmAction.js';
-import { promptText } from '../../shared/ui/promptText.js';
+import { useAsk } from '../../shared/ui/AskProvider.jsx';
 import { useToast } from '../../shared/ui/ToastProvider.jsx';
 import { failureMessage } from '../../shared/ui/busyAction.js';
 import { LoadingLine, ErrorLine } from '../../shared/ui/LoadStatus.jsx';
@@ -32,6 +31,7 @@ export default function SectionPicker({ meta }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const { notify } = useToast();
+  const { askConfirm, askText } = useAsk();
   const requestRef = useRef(0);
   const filter = useLibraryFilter(meta.sectionKey, rows);
 
@@ -51,7 +51,7 @@ export default function SectionPicker({ meta }) {
   useEffect(() => { refresh(); }, [refresh]);
 
   const handleRename = useCallback(async (row) => {
-    const name = promptText('Save name', row.name);
+    const name = await askText({ title: 'Rename save', label: 'Save name', initial: row.name });
     if (!name || name === row.name) return;
     try {
       if (row.hasLocal) renameInstance(meta.sectionKey, row.id, name);
@@ -61,11 +61,12 @@ export default function SectionPicker({ meta }) {
     } catch (cause) {
       notify('error', failureMessage('Could not rename the save.', cause));
     }
-  }, [meta.sectionKey, notify, refresh]);
+  }, [askText, meta.sectionKey, notify, refresh]);
 
   const handleDelete = useCallback(async (row) => {
     const plan = sectionDeletePlan(row);
-    if (!plan.confirmMessage || !confirmAction(plan.confirmMessage)) return;
+    if (!plan.confirmMessage) return;
+    if (!(await askConfirm({ title: plan.confirmMessage, confirmLabel: 'Delete', danger: true }))) return;
     try {
       await deleteInstance(meta.sectionKey, row.id, { cloud: plan.cloud });
       refresh();
@@ -73,7 +74,7 @@ export default function SectionPicker({ meta }) {
     } catch (cause) {
       notify('error', failureMessage('Could not delete the save.', cause));
     }
-  }, [meta.sectionKey, notify, refresh]);
+  }, [askConfirm, meta.sectionKey, notify, refresh]);
 
   return (
     <>

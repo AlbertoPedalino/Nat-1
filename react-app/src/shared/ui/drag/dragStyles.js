@@ -1,8 +1,8 @@
 import { OFFSET_X_VAR, OFFSET_Y_VAR, SLIDE_VAR } from './dragMotion.js';
-import { writeLiveStyle } from '../../../shared/ui/liveStyle.js';
+import { writeLiveStyle } from '../liveStyle.js';
 
-// The imperative half of the drag: the only place in the page that writes
-// styles on a card outside React (through writeLiveStyle). It writes custom
+// The imperative half of the drag: the only place that writes
+// styles on a dragged item outside React (through writeLiveStyle). It writes custom
 // properties, never `transform`, so the card's own `sx` keeps owning the
 // property itself.
 

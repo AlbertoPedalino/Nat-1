@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
 import { Box, Button, List, ListItemButton, ListItemText, Stack, Typography } from '@mui/material';
-import { Trash2, TriangleAlert } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import BuilderPanel from '../layout/BuilderPanel.jsx';
 import { ExpandableCard } from '../../../shared/ui/ExpandableCard.jsx';
-import SheetDialog, { CancelButton } from '../../../shared/ui/SheetDialog.jsx';
+import { useAsk } from '../../../shared/ui/AskProvider.jsx';
 import { describeMulticlassProficiencies, getMulticlassProficiencies } from '../../../shared/character/progression/multiclassProficiencies.js';
 import { checkMulticlassPrerequisite, multiclassBlockReason } from './multiclassRules.js';
 import { classIcon } from '../../../shared/character/profile/classIcon.js';
@@ -108,8 +107,11 @@ function checkMcPrereq(character, className) {
 }
 
 export default function ClassPanel({ state, character, dispatch }) {
-  // { action, title, confirmLabel, confirmColor?, message, note } — a destructive class edit awaiting confirmation.
-  const [pendingConfirm, setPendingConfirm] = useState(null);
+  // A class edit that loses choices waits for the user's yes.
+  const { askConfirm } = useAsk();
+  const confirmThen = async (action, question) => {
+    if (await askConfirm({ caution: true, ...question })) dispatch(action);
+  };
   const classes = state.data.classes;
   const search = state.search.classes || '';
   const visibleClasses = classes.filter((cls) => matchesQuery(search, cls.name, cls.source));
@@ -122,10 +124,6 @@ export default function ClassPanel({ state, character, dispatch }) {
   const canAddMulticlass = Number(character.level || 1) < 20
     && !character.extraClasses.some((extra) => !extra?.name);
 
-  useEffect(() => {
-    setPendingConfirm(null);
-  }, [character.activeClassTab, character.className, character.classSource, activeExtra?.name, activeExtra?.source]);
-
   const requestRemove = () => {
     const action = { type: 'multiclass/remove', index: character.activeClassTab - 1 };
     // An empty tab holds no choices, so there is nothing to lose.
@@ -133,11 +131,10 @@ export default function ClassPanel({ state, character, dispatch }) {
       dispatch(action);
       return;
     }
-    setPendingConfirm({
-      action,
+    confirmThen(action, {
       title: 'Remove multiclass?',
       confirmLabel: 'Remove class',
-      confirmColor: 'error',
+      danger: true,
       message: (
         <>
           Remove <Box component="strong">{activeExtra.name} Lv {activeExtra.level || 1}</Box> from this character?
@@ -222,8 +219,7 @@ export default function ClassPanel({ state, character, dispatch }) {
                     if (currentName) {
                       const currentLabel = currentSource ? `${currentName} (${currentSource})` : currentName;
                       const nextLabel = cls.source ? `${cls.name} (${cls.source})` : cls.name;
-                      setPendingConfirm({
-                        action,
+                      confirmThen(action, {
                         title: 'Change class?',
                         confirmLabel: 'Change class',
                         message: (
@@ -247,28 +243,6 @@ export default function ClassPanel({ state, character, dispatch }) {
           </List>
         </ScrollWell>
       </Stack>
-      {pendingConfirm && (
-        <SheetDialog
-          open
-          title={pendingConfirm.title}
-          icon={<TriangleAlert size={ICON_SIZES.xl} />}
-          onClose={() => setPendingConfirm(null)}
-          actions={(
-            <>
-              <CancelButton autoFocus onClick={() => setPendingConfirm(null)} />
-              <Button variant="contained" color={pendingConfirm.confirmColor || 'primary'} onClick={() => {
-                dispatch(pendingConfirm.action);
-                setPendingConfirm(null);
-              }}>{pendingConfirm.confirmLabel}</Button>
-            </>
-          )}
-        >
-          <Stack spacing={1.5}>
-            <Typography>{pendingConfirm.message}</Typography>
-            <Typography sx={{ ...BUILDER_TEXT.body, color: 'text.secondary' }}>{pendingConfirm.note}</Typography>
-          </Stack>
-        </SheetDialog>
-      )}
     </BuilderPanel>
   );
 }

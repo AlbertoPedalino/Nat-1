@@ -167,6 +167,26 @@ describe('VTT Storage cleanup', () => {
     now.mockRestore();
   });
 
+  test('a background is added under the title the GM gave it, the others keep theirs', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(5678);
+    const newPath = `c1/s1/${(5678).toString(36)}-room.png`;
+    const single = vi.fn(async () => ({ data: { id: 's1', campaign_id: 'c1', grid: {} }, error: null }));
+    const select = vi.fn(() => ({ single }));
+    const eq = vi.fn(() => ({ select }));
+    const update = vi.fn(() => ({ eq }));
+    mocks.client.from.mockReturnValueOnce({ update });
+
+    await addSceneBackground({
+      id: 's1', campaignId: 'c1', backgroundPath: 'c1/s1/day.webp', backgrounds: ['c1/s1/day.webp'],
+      backgroundTitles: { 'c1/s1/day.webp': 'Day' }, shownImage: 'map',
+    }, { name: 'Room.png' }, { show: false, title: '  Back room ' });
+
+    expect(update).toHaveBeenCalledWith({
+      backgrounds: [{ path: 'c1/s1/day.webp', title: 'Day' }, { path: newPath, title: 'Back room' }],
+    });
+    now.mockRestore();
+  });
+
   test('a background added behind a frozen presentation does not change what is shown', async () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(5678);
     const newPath = `c1/s1/${(5678).toString(36)}-room.png`;

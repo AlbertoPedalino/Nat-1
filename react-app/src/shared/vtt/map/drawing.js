@@ -10,6 +10,7 @@
 
 import { areaGeometry, isPointOnArea, normalizeArea } from './areas.js';
 import { clamp, numberOr } from '../../numbers.js';
+import { oneLine } from '../../ui/textCase.js';
 
 const DEFAULT_TOLERANCE = 0.08; // cells
 
@@ -137,10 +138,13 @@ export function isDrawable(points) {
   return normalizePoints(points).length > 0;
 }
 
+// The longest note written on the map.
+export const NOTE_TEXT_MAX = 120;
+
 export function sanitizeNoteText(value) {
   // One line: a paragraph pinned to a square is unreadable at map scale, and
   // newlines would have to be laid out by hand on the canvas.
-  return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  return oneLine(value, NOTE_TEXT_MAX);
 }
 
 // Which mark is under the pointer, for the eraser, the menu and picking one up.

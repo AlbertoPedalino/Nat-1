@@ -20,8 +20,7 @@ import ListFilterBar from '../../shared/ui/ListFilterBar.jsx';
 import { useLibraryFilter } from './logic/useLibraryFilter.js';
 import * as s from './styles.js';
 import StatePanel from '../../shared/ui/StatePanel.jsx';
-import { confirmAction } from '../../shared/ui/confirmAction.js';
-import { promptText } from '../../shared/ui/promptText.js';
+import { useAsk } from '../../shared/ui/AskProvider.jsx';
 import { campaignSheetPath } from '../../shared/character/profile/characterRoutes.js';
 import { failureMessage } from '../../shared/ui/busyAction.js';
 import { LoadingLine, ErrorLine } from '../../shared/ui/LoadStatus.jsx';
@@ -36,6 +35,7 @@ export default function CharacterPicker() {
   const myId = user?.id;
   const navigate = useNavigate();
   const { notify } = useToast();
+  const { askConfirm, askText } = useAsk();
 
   const [rows, setRows] = useState([]);
   // Starts true: the first render happens before `refresh` resolves, and an
@@ -94,15 +94,15 @@ export default function CharacterPicker() {
     navigate(route);
   }, [cloudEnabled, status, isGm, myId, navigate]);
 
-  const handleRename = useCallback((row) => {
-    const name = promptText('Character name', row.name);
+  const handleRename = useCallback(async (row) => {
+    const name = await askText({ title: 'Rename character', label: 'Character name', initial: row.name });
     if (name && renameRegistryEntry('gb_char_registry', row.id, name)) refresh();
-  }, [refresh]);
+  }, [askText, refresh]);
 
   const handleDelete = useCallback(async (row) => {
     const plan = deletePlanFor(row, { myId, isGm });
     if (!plan.confirmMessage) return;
-    if (!confirmAction(plan.confirmMessage)) return;
+    if (!(await askConfirm({ title: plan.confirmMessage, confirmLabel: 'Delete', danger: true }))) return;
     try {
       if (plan.cloud === 'own') await deleteOwnCloudCharacter(row.id);
       else if (plan.cloud === 'any') await deleteCloudCharacter(row.id);
@@ -112,7 +112,7 @@ export default function CharacterPicker() {
     } catch (e) {
       notify('error', failureMessage('Could not delete the character.', e));
     }
-  }, [myId, isGm, notify, refresh]);
+  }, [askConfirm, myId, isGm, notify, refresh]);
 
   const downloadJson = async (row) => {
     try {

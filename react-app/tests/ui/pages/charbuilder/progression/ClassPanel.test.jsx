@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import ClassPanel from '../../../../../src/pages/charbuilder/progression/ClassPanel.jsx';
+import { AskProvider } from '../../../../../src/shared/ui/AskProvider.jsx';
 
 const fighter = { name: 'Fighter', source: 'XPHB' };
 const wizard = { name: 'Wizard', source: 'XPHB' };
@@ -21,25 +22,25 @@ function setup(overrides = {}) {
   };
   const dispatch = vi.fn();
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-  render(<ClassPanel state={{ data: { classes: [fighter, wizard, rogue] }, search: {} }} character={character} dispatch={dispatch} />);
+  render(<ClassPanel state={{ data: { classes: [fighter, wizard, rogue] }, search: {} }} character={character} dispatch={dispatch} />, { wrapper: AskProvider });
   return { dispatch, confirm };
 }
 
-test.each([0, 1])('changing the class in tab %i requires confirmation and supports cancellation', (activeClassTab) => {
+test.each([0, 1])('changing the class in tab %i requires confirmation and supports cancellation', async (activeClassTab) => {
   const { dispatch, confirm } = setup({ activeClassTab });
   fireEvent.click(screen.getByText('Wizard'));
-  const dialog = screen.getByRole('dialog', { name: 'Change class?' });
+  const dialog = await screen.findByRole('dialog', { name: 'Change class?' });
   expect(dialog).toHaveTextContent(activeClassTab ? 'Rogue (XPHB)' : 'Fighter (XPHB)');
   expect(dialog).toHaveTextContent('Wizard (XPHB)');
   expect(confirm).not.toHaveBeenCalled();
   expect(dispatch).not.toHaveBeenCalled();
 
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   expect(dispatch).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText('Wizard'));
-  fireEvent.click(screen.getByRole('button', { name: 'Change class' }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('button', { name: 'Change class' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   expect(dispatch).toHaveBeenCalledOnce();
   expect(dispatch).toHaveBeenCalledWith({
     type: activeClassTab ? 'extra-class/select' : 'class/select',
@@ -80,20 +81,20 @@ test('adding a multiclass and switching tabs need no confirmation', () => {
   expect(confirm).not.toHaveBeenCalled();
 });
 
-test('removing a multiclass requires confirmation and supports cancellation', () => {
+test('removing a multiclass requires confirmation and supports cancellation', async () => {
   const { dispatch, confirm } = setup({ activeClassTab: 1 });
   fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
-  const dialog = screen.getByRole('dialog', { name: 'Remove multiclass?' });
+  const dialog = await screen.findByRole('dialog', { name: 'Remove multiclass?' });
   expect(dialog).toHaveTextContent('Rogue Lv 1');
   expect(confirm).not.toHaveBeenCalled();
   expect(dispatch).not.toHaveBeenCalled();
 
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   expect(dispatch).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Remove class' }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove class' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   expect(dispatch).toHaveBeenCalledOnce();
   expect(dispatch).toHaveBeenCalledWith({ type: 'multiclass/remove', index: 0 });
 });
@@ -110,10 +111,10 @@ test('the primary class tab has no Remove button', () => {
   expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument();
 });
 
-test('Escape dismisses the confirmation panel without replacing the class', () => {
+test('Escape dismisses the confirmation panel without replacing the class', async () => {
   const { dispatch } = setup();
   fireEvent.click(screen.getByText('Wizard'));
-  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape', code: 'Escape' });
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  fireEvent.keyDown(await screen.findByRole('dialog'), { key: 'Escape', code: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   expect(dispatch).not.toHaveBeenCalled();
 });

@@ -14,7 +14,7 @@ import {
 import { encounterPanel } from '../state/EncounterBuilderContext.jsx';
 import { UI_COLORS, uiAlpha, OPACITY } from '../../../shared/ui/colors.js';
 import { UI_FONTS, FONT_SIZES, FONT_WEIGHTS, LINE_HEIGHTS } from '../../../shared/ui/fonts.js';
-import { confirmAction } from '../../../shared/ui/confirmAction.js';
+import { useAsk } from '../../../shared/ui/AskProvider.jsx';
 import { signed } from '../../../shared/ui/numberFormat.js';
 import { TEXT_STYLES } from '../../../shared/ui/textStyles.js';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
@@ -35,6 +35,7 @@ export default encounterPanel({ state: ['negotiation'], context: ['dispatch'] },
 
 function NegotiationDialogView({ open, onClose, state, dispatch }) {
   const negotiation = state.negotiation;
+  const { askConfirm } = useAsk();
   const attitude = getNpcAttitude(negotiation.attitude);
   const status = negotiationStatus(negotiation);
 
@@ -47,8 +48,8 @@ function NegotiationDialogView({ open, onClose, state, dispatch }) {
     dispatch({ type: 'resolveNegotiation', outcome });
   };
 
-  const reset = () => {
-    if (!confirmAction('Reset this negotiation?')) return;
+  const reset = async () => {
+    if (!(await askConfirm({ title: 'Reset this negotiation?', confirmLabel: 'Reset', danger: true }))) return;
     dispatch({ type: 'resetNegotiation' });
   };
 

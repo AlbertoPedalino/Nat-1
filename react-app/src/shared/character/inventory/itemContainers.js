@@ -3,6 +3,7 @@ import { itemChargeMaximum } from './itemCharges.js';
 import { isItemCarried, itemQty } from './weight.js';
 import { matchKey, splitNameSource } from '../../content/nameKeys.js';
 import { stripMarkup } from '../../content/markupText.js';
+import { oneLine } from '../../ui/textCase.js';
 
 // The slots a weapon is equipped in: one hand, the other, both, or a stack
 // readied to throw (Thrown weapons). `id` is what an item keeps in its
@@ -30,9 +31,7 @@ export function parseInventoryItemRef(ref) {
 }
 
 function cleanItemName(name) {
-  return stripMarkup(name)
-    .replace(/\s+/g, ' ')
-    .trim();
+  return oneLine(stripMarkup(name));
 }
 
 function matchSource(item, source) {

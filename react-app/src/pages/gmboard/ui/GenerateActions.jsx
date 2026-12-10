@@ -1,5 +1,5 @@
 import { Button, Divider, Stack } from '@mui/material';
-import { confirmAction } from '../../../shared/ui/confirmAction.js';
+import { useAsk } from '../../../shared/ui/AskProvider.jsx';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 import ClearButton from '../../../shared/ui/ClearButton.jsx';
@@ -10,8 +10,9 @@ import ClearButton from '../../../shared/ui/ClearButton.jsx';
 export default function GenerateActions({
   canGenerate, onGenerate, hasResult, clearMessage, onClear,
 }) {
-  const clear = () => {
-    if (confirmAction(clearMessage)) onClear();
+  const { askConfirm } = useAsk();
+  const clear = async () => {
+    if (await askConfirm({ title: clearMessage, confirmLabel: 'Clear', danger: true })) onClear();
   };
   return (
     <>

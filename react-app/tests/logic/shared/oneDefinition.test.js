@@ -94,12 +94,11 @@ test('no Italian data field names in code', () => {
   ), []);
 });
 
-test('every text prompt goes through promptText', () => {
-  assert.deepEqual(sourceFilesMatching(/\bprompt\(/, { allow: ['shared/ui/promptText.js'] }), []);
-});
-
-test('every confirmation goes through confirmAction', () => {
-  assert.deepEqual(sourceFilesMatching(/window\.confirm\(/, { allow: ['shared/ui/confirmAction.js'] }), []);
+// Asking the user is the app's own panel (AskProvider: askConfirm, askText),
+// never the browser's alert, confirm or prompt: they look foreign, freeze the
+// page and are not painted over a fullscreen map.
+test('the app asks in its own panel, never with a browser dialog', () => {
+  assert.deepEqual(sourceFilesMatching(/(?<![\w.])(?:window\.)?(?:alert|confirm|prompt)\(/), []);
 });
 
 // "Could not …: reason." is written by failureMessage, not by hand: the bare

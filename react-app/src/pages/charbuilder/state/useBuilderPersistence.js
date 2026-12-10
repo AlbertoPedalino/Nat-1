@@ -16,6 +16,7 @@ import {
 import { useEventListener } from '../../../shared/ui/useEventListener.js';
 import { characterIdFromUrl, replaceCharacterIdInUrl } from '../../../shared/character/profile/characterRoutes.js';
 import { failureMessage } from '../../../shared/ui/busyAction.js';
+import { useAsk } from '../../../shared/ui/AskProvider.jsx';
 import { CLOUD_SAVE_DELAY_MS } from '../../../shared/cloud/sync/cloudSaveQueue.js';
 
 function hasFinishedLoading(loading) {
@@ -127,6 +128,7 @@ export function useBuilderPersistence({ state, dispatch, notify }) {
   // localStorage, no cloud) until the user explicitly saves it from the Sheet
   // step. While true the autosave effect is suppressed. Applies on/offline.
   const [importDraft, setImportDraft] = useState(false);
+  const { askConfirm } = useAsk();
 
   const draftHandlers = createDraftHandlers({
     refs: { builderIdRef, cloudCreatedRef, cloudPrevRef, sheetRevisionRef },
@@ -136,6 +138,7 @@ export function useBuilderPersistence({ state, dispatch, notify }) {
     setImportDraft,
     dispatch,
     notify,
+    askConfirm,
   });
 
   useEffect(() => {

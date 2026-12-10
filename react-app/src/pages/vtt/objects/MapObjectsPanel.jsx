@@ -14,6 +14,7 @@ import { beginPiecePointerDrag } from '../tokens/PiecePreview.jsx';
 import MapObjectGlyph from './MapObjectGlyph.jsx';
 import { loadGameDrawingNames } from './gameDrawings.js';
 import { compareText } from '../../../shared/lists.js';
+import { filterOptions } from '../../../shared/content/searchText.js';
 import ColorField from '../../../shared/ui/ColorField.jsx';
 import { FONT_SIZES, LINE_HEIGHTS } from '../../../shared/ui/fonts.js';
 import { OPACITY } from '../../../shared/ui/colors.js';
@@ -48,11 +49,11 @@ export default function MapObjectsPanel({
     return () => { live = false; };
   }, []);
   const filtered = useMemo(() => {
-    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const matches = (name) => words.every((word) => name.includes(word));
-    // The game drawings first (the app's own look), then Lucide's icons.
-    const drawings = drawingKeys.filter(matches);
-    const icons = [...new Set(iconNames)].filter(matches).sort(compareText);
+    // The game drawings first (the app's own look), then Lucide's icons; every
+    // word typed has to be in the name, as in every search (searchText.js).
+    const named = (name) => name;
+    const drawings = filterOptions(drawingKeys, query, named);
+    const icons = filterOptions([...new Set(iconNames)], query, named).sort(compareText);
     return [...drawings, ...icons];
   }, [query, drawingKeys]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));

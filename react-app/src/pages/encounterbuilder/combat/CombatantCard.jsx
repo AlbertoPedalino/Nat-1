@@ -10,7 +10,7 @@ import MonsterToken from '../../../shared/bestiary/MonsterToken.jsx';
 import { combatantCreature } from '../../../shared/encounter/combat.js';
 import PortraitBadge from '../../../shared/character/profile/PortraitBadge.jsx';
 import { signed } from '../../../shared/ui/numberFormat.js';
-import { confirmAction } from '../../../shared/ui/confirmAction.js';
+import { useAsk } from '../../../shared/ui/AskProvider.jsx';
 import HitPointBars from '../../../shared/character/combat/HitPointBars.jsx';
 import DeathSaveDots from '../../../shared/character/combat/DeathSaveDots.jsx';
 import {
@@ -32,6 +32,7 @@ import { selectFieldText } from '../../../shared/ui/interactive.js';
 
 export default function CombatantCard({ combatant, active }) {
   const dispatch = useEncounterDispatch();
+  const { askConfirm } = useAsk();
   const [hpAmt, setHpAmt] = useState('5');
   const [tempAmt, setTempAmt] = useState('5');
   const [modAmt, setModAmt] = useState('5');
@@ -60,8 +61,8 @@ export default function CombatantCard({ combatant, active }) {
     }
   };
 
-  const remove = () => {
-    if (!confirmAction('Remove this combatant?')) return;
+  const remove = async () => {
+    if (!(await askConfirm({ title: 'Remove this combatant?', confirmLabel: 'Remove', danger: true }))) return;
     dispatch({ type: 'removeCombatant', id: combatant.id });
   };
 

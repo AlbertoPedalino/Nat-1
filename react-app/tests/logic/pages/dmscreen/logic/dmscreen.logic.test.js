@@ -4,10 +4,8 @@ import {
   createNote,
   describeNotePosition,
   normalizeNoteSize,
-  resolveDropIndex,
 } from '../../../../../src/pages/dmscreen/notes/notes.js';
 import { columnUnitWidth, columnsForWidth, rowSpanForHeight } from '../../../../../src/pages/dmscreen/notes/layout.js';
-import { dragTranslate, flipOffsets, grabOffsetFor } from '../../../../../src/pages/dmscreen/drag/dragMotion.js';
 import { nextAnnouncement } from '../../../../../src/pages/dmscreen/notes/announce.js';
 import { filterNotes, noteMatchesTokens, queryTokens } from '../../../../../src/pages/dmscreen/search/search.js';
 import { splitHighlights } from '../../../../../src/pages/dmscreen/search/highlight.js';
@@ -102,65 +100,6 @@ test('reducer resizes one note and ignores a no-op resize', () => {
   assert.deepEqual(resized.notes[0].size, { cols: 7, height: 300 });
   assert.deepEqual(resized.notes[1].size, { cols: 4, height: 0 });
   assert.equal(reduce(resized, { type: 'resizeNote', id: 'a', size: { cols: 7, height: 300 } }).notes, resized.notes);
-});
-
-test('drop index follows the nearest card centre and accounts for the dragged slot', () => {
-  const rects = [
-    { left: 0, top: 0, width: 100, height: 100 },
-    { left: 120, top: 0, width: 100, height: 100 },
-    { left: 240, top: 0, width: 100, height: 100 },
-  ];
-  assert.equal(resolveDropIndex(rects, { x: 10, y: 50 }, 2), 0);
-  assert.equal(resolveDropIndex(rects, { x: 300, y: 50 }, 0), 2);
-  assert.equal(resolveDropIndex(rects, { x: 130, y: 50 }, 0), 0);
-  assert.equal(resolveDropIndex([], { x: 0, y: 0 }, 1), 1);
-});
-
-test('the dragged card stays under the pointer after the grid reflows around it', () => {
-  const grabOffset = grabOffsetFor({ x: 120, y: 60 }, { left: 100, top: 40 });
-  assert.deepEqual(grabOffset, { x: 20, y: 20 });
-
-  // Same slot, pointer moved: the card follows by the pointer delta.
-  assert.deepEqual(
-    dragTranslate({ x: 200, y: 90 }, grabOffset, { left: 100, top: 40 }),
-    { x: 80, y: 30 },
-  );
-  // Pointer unchanged but the note was reordered into another slot: the
-  // translation absorbs the jump instead of the card visibly teleporting.
-  assert.deepEqual(
-    dragTranslate({ x: 120, y: 60 }, grabOffset, { left: 400, top: 240 }),
-    { x: -300, y: -200 },
-  );
-});
-
-test('FLIP offsets invert the slots the other notes just slid into', () => {
-  const previous = new Map([
-    ['a', { left: 0, top: 0 }],
-    ['b', { left: 200, top: 0 }],
-    ['c', { left: 400, top: 0 }],
-  ]);
-  const next = new Map([
-    ['a', { left: 200, top: 40 }],
-    ['b', { left: 200, top: 0 }],
-    ['c', { left: 0, top: 0 }],
-  ]);
-
-  const offsets = flipOffsets(previous, next, 'a');
-  // 'a' is the dragged card: its transform belongs to the pointer, not the FLIP.
-  assert.equal(offsets.has('a'), false);
-  // 'b' never moved, so animating it would only cost a frame.
-  assert.equal(offsets.has('b'), false);
-  assert.deepEqual(offsets.get('c'), { dx: 400, dy: 0 });
-});
-
-test('FLIP ignores cards that appeared or vanished between snapshots', () => {
-  const offsets = flipOffsets(
-    new Map([['a', { left: 0, top: 0 }]]),
-    new Map([['a', { left: 0, top: 100 }], ['new', { left: 300, top: 0 }]]),
-    null,
-  );
-  assert.deepEqual([...offsets.keys()], ['a']);
-  assert.deepEqual(offsets.get('a'), { dx: 0, dy: -100 });
 });
 
 const SEARCHABLE = [

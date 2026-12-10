@@ -12,8 +12,7 @@ import {
 } from '../../../shared/cloud/api/vttScenes.js';
 import { uploadMapImage } from '../../../shared/cloud/api/vttMapImages.js';
 import NewSceneDialog from './NewSceneDialog.jsx';
-import { confirmAction } from '../../../shared/ui/confirmAction.js';
-import { promptText } from '../../../shared/ui/promptText.js';
+import { useAsk } from '../../../shared/ui/AskProvider.jsx';
 import { failureMessage, runBusy } from '../../../shared/ui/busyAction.js';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 import PageHeader from '../../../shared/ui/PageHeader.jsx';
@@ -36,6 +35,7 @@ export default function ScenePicker({
   campaign = null, campaignError = null, onOpen,
 }) {
   const { notify } = useToast();
+  const { askConfirm, askText } = useAsk();
   const campaignId = campaign?.id || '';
   const [scenes, setScenes] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -123,7 +123,7 @@ export default function ScenePicker({
   };
 
   const handleRename = async (scene) => {
-    const next = promptText('Scene name', scene.name);
+    const next = await askText({ title: 'Rename scene', label: 'Scene name', initial: scene.name });
     if (!next || next === scene.name) return;
     try {
       await updateScene(scene.id, { name: next });
@@ -134,7 +134,9 @@ export default function ScenePicker({
   };
 
   const handleDelete = async (scene) => {
-    if (!confirmAction(`Delete "${scene.name}"? Its tokens and fog go with it.`)) return;
+    if (!(await askConfirm({
+      title: `Delete "${scene.name}"?`, message: 'Its tokens and fog go with it.', confirmLabel: 'Delete', danger: true,
+    }))) return;
     try {
       const { cleanupError } = await deleteScene(scene.id, scene.campaignId);
       await refresh();

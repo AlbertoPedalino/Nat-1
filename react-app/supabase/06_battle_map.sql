@@ -29,6 +29,8 @@ create table if not exists public.map_scenes (
   -- switches between them without uploading again. `background_path` is the
   -- background on show and always one of `backgrounds` (a scene made before
   -- the list may have only the path: the client reads it as a list of one).
+  -- `backgrounds` is in the GM's order; an entry is the path, or
+  -- `{ "path": …, "title": … }` once the GM has named it.
   image_path      text,
   background_path text,
   backgrounds     jsonb not null default '[]'::jsonb,
