@@ -12,6 +12,16 @@ import { TextField } from '@mui/material';
 // or a wider or narrower one, says so itself.
 export const SPIN_FIELD_SX = { width: 92, flexShrink: 0 };
 
+// Fields that share a narrow panel's width in `columns` equal columns instead
+// of each taking SPIN_FIELD_SX: three of those in a row ran past a phone-sized
+// panel and were cut off.
+export const spinFieldGridSx = (columns) => ({
+  display: 'grid',
+  gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+  gap: 0.75,
+  '& > *': { minWidth: 0 },
+});
+
 export default function SpinField({ value, onChange, ...props }) {
   return (
     <TextField

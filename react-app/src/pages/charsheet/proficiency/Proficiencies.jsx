@@ -1,7 +1,6 @@
 import { Box, Typography } from '@mui/material';
 import { collectAllProficiencies } from '../../../shared/character/proficiency/allProficiencies.js';
 import { useProficiencySets } from './ProficiencySetsContext.jsx';
-import PanelHeader, { sectionLabelSx } from '../../../shared/ui/PanelHeader.jsx';
 import { FONT_SIZES, LINE_HEIGHTS } from '../../../shared/ui/fonts.js';
 import { PANEL_TONES } from '../../../shared/ui/entityColors.js';
 import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';

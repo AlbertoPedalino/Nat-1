@@ -2,7 +2,6 @@ import { Box, Stack } from '@mui/material';
 import { MapPin } from 'lucide-react';
 import { placedCharacterIds } from '../../../shared/campaign/roster.js';
 import { usePortraits } from '../../../shared/character/profile/usePortraits.js';
-import PiecePreview from '../tokens/PiecePreview.jsx';
 import TokenComposer from '../tokens/TokenComposer.jsx';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 import EmptyLine from '../../../shared/ui/EmptyLine.jsx';
@@ -69,7 +68,6 @@ export default function PlayerPanel({
     </Box>
   );
 }
-
 
 const panelInnerSx = { p: 0, bgcolor: 'transparent', backgroundImage: 'none' };
 

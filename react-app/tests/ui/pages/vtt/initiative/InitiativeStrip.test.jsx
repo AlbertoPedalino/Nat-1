@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, vi } from 'vitest';
+import { LONG_PRESS_AFTERMATH_MS, LONG_PRESS_MS } from '../../../../../src/shared/ui/longPress.js';
 import InitiativeStrip, { InitiativeButton } from '../../../../../src/pages/vtt/initiative/InitiativeStrip.jsx';
 
 const entries = [
@@ -50,8 +51,11 @@ test('the GM steps the turn and picks or hides the shown fight', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Choose the fight shown' }));
   fireEvent.click(screen.getByRole('menuitem', { name: 'Bridge' }));
   expect(onChoose).toHaveBeenLastCalledWith(choices[1]);
+  // Hiding is its own button, not a choice in the fight menu.
   fireEvent.click(screen.getByRole('button', { name: 'Choose the fight shown' }));
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Hide initiative' }));
+  expect(screen.queryByRole('menuitem', { name: 'Hide initiative' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Ambush' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Hide initiative' }));
   expect(onChoose).toHaveBeenLastCalledWith(null);
 });
 
@@ -121,4 +125,59 @@ test('players get the menu on the entries too, without making them buttons', () 
   expect(screen.queryByRole('button', { name: 'Hero' })).not.toBeInTheDocument();
   fireEvent.contextMenu(screen.getByText('Hero'));
   expect(onEntryContextMenu).toHaveBeenCalledWith(entries[2], { x: 0, y: 0 });
+});
+
+// jsdom has no PointerEvent: a finger's events are built by hand.
+function touch(type, props = {}) {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  return Object.assign(event, { button: 0, pointerType: 'touch', pointerId: 1, clientX: 50, clientY: 20, ...props });
+}
+
+describe('a finger held on a turn', () => {
+  afterEach(() => vi.useRealTimers());
+
+  test('opens its menu, and the tap the release makes is the hold\'s', () => {
+    vi.useFakeTimers();
+    const onEntryClick = vi.fn();
+    const onEntryContextMenu = vi.fn();
+    render(<InitiativeStrip entries={entries} onEntryClick={onEntryClick} onEntryContextMenu={onEntryContextMenu} />);
+    const entry = screen.getByRole('button', { name: 'Goblin Boss' });
+    act(() => { fireEvent(entry, touch('pointerdown')); });
+    act(() => { vi.advanceTimersByTime(LONG_PRESS_MS); });
+    expect(onEntryContextMenu).toHaveBeenCalledWith(entries[1], { x: 50, y: 20 });
+
+    // Android's own menu and click as the finger lifts open nothing more.
+    fireEvent.contextMenu(entry, { clientX: 52, clientY: 22 });
+    act(() => { fireEvent(entry, touch('pointerup')); });
+    fireEvent.click(entry);
+    expect(onEntryContextMenu).toHaveBeenCalledOnce();
+    expect(onEntryClick).not.toHaveBeenCalled();
+
+    // A later tap is a tap.
+    act(() => { vi.advanceTimersByTime(LONG_PRESS_AFTERMATH_MS); });
+    act(() => { fireEvent(entry, touch('pointerdown')); });
+    act(() => { fireEvent(entry, touch('pointerup')); });
+    fireEvent.click(entry);
+    expect(onEntryClick).toHaveBeenCalledWith(entries[1]);
+  });
+
+  test('swiping the order along is no hold', () => {
+    vi.useFakeTimers();
+    const onEntryContextMenu = vi.fn();
+    render(<InitiativeStrip entries={entries} onEntryContextMenu={onEntryContextMenu} />);
+    const entry = screen.getByText('Goblin A');
+    act(() => {
+      fireEvent(entry, touch('pointerdown'));
+      fireEvent(entry, touch('pointermove', { clientX: 90 }));
+      vi.advanceTimersByTime(LONG_PRESS_MS);
+    });
+    expect(onEntryContextMenu).not.toHaveBeenCalled();
+  });
+});
+
+test('the one acting is named in full', () => {
+  render(<InitiativeStrip entries={entries} />);
+  const acting = screen.getByText('Goblin Boss');
+  expect(acting).toHaveStyle({ overflow: 'visible' });
+  expect(screen.getByText('Goblin A')).toHaveStyle({ overflow: 'hidden' });
 });

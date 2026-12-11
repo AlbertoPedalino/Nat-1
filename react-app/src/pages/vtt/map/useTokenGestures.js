@@ -3,7 +3,7 @@ import {
   cellSize, dropPosition, resizedSpan, screenToWorld, tokenWorldRect,
 } from '../../../shared/vtt/map/geometry.js';
 import { isMapPiece } from '../../../shared/vtt/map/mapObjects.js';
-import { LONG_PRESS_SLOP } from '../../../shared/ui/longPress.js';
+import { wanderedFrom } from '../../../shared/ui/longPress.js';
 import { roundToTenth } from '../../../shared/numbers.js';
 
 const DRAG_BROADCAST_MS = 40;
@@ -136,7 +136,7 @@ export function useTokenGestures({
     // the snap happens once, on drop.
     state.lastPoint = point;
     // Carried away and brought back is a drag, not a click.
-    if (Math.hypot(point.x - state.from.x, point.y - state.from.y) > LONG_PRESS_SLOP) state.wandered = true;
+    if (wanderedFrom(state.from, point)) state.wandered = true;
     const next = dropPosition({
       pointerWorld: screenToWorld(point, view),
       grabOffset: state.grabOffset,
@@ -198,7 +198,7 @@ export function useTokenGestures({
       // A hand on a mouse never releases on the exact pixel it pressed: the
       // long press's slop decides what was a click.
       if (state.mouse && !state.wandered && releasedAt && event.type !== 'pointercancel'
-        && Math.hypot(releasedAt.x - state.from.x, releasedAt.y - state.from.y) <= LONG_PRESS_SLOP) {
+        && !wanderedFrom(state.from, releasedAt)) {
         onTokenClick?.(state.token);
       }
     }

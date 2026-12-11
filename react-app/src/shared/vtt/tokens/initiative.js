@@ -187,14 +187,14 @@ export function sceneFightChoices(tokens, fights = {}) {
   return [...choices.values()].sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-// The fight a creature placed on this scene joins (user decision 2026-12-10:
-// the map's own, never one picked beforehand): the one the scene shows, else
-// the most recent of its pieces' fights, else none — a new one is made. Only
-// a fight with a creature on the board counts, as for the strip: a fight
-// whose pieces were all taken off is over for the map, even while the scene
-// still names it.
-export function sceneJoinTarget(turns, tokens, fights = {}) {
-  if (showsFight(turns) && fightOnBoard(tokens, turns)) return { instanceId: turns.instanceId, fightId: turns.fightId };
-  const [latest] = sceneFightChoices(tokens, fights);
-  return latest ? { instanceId: latest.instanceId, fightId: latest.fightId } : null;
+// The fight a creature placed on this scene joins: the one whose initiative
+// the map shows, else none — a new one is made (user decision 2026-12-11: with
+// no initiative up, other fights' pieces on the board are not the fight being
+// added to; until then it joined the latest of them). Only a fight with a
+// creature on the board counts, as for the strip: a fight whose pieces were
+// all taken off is over for the map, even while the scene still names it.
+export function sceneJoinTarget(turns, tokens) {
+  return showsFight(turns) && fightOnBoard(tokens, turns)
+    ? { instanceId: turns.instanceId, fightId: turns.fightId }
+    : null;
 }

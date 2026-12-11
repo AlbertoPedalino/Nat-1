@@ -1,12 +1,4 @@
-import {
-  ALL_TOOLS,
-  ARTISAN_TOOLS,
-  EXOTIC_LANGUAGES,
-  GAMING_SETS,
-  MUSICAL_INSTRUMENTS,
-  SKILL_NAMES,
-  STANDARD_LANGUAGES,
-} from '../../../shared/content/rulesVocabulary.js';
+import { ALL_TOOLS, SKILL_NAMES } from '../../../shared/content/rulesVocabulary.js';
 import { choiceFromBlock, specUniq } from '../../../shared/character/progression/choiceBlocks.js';
 
 // Building blocks of the builder's choice specs: proficiency choose-blocks

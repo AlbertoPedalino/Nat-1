@@ -3,6 +3,8 @@ import { pieceFace } from '../../../shared/vtt/tokens/pieceFace.js';
 import { useArtworkRetry } from './useArtworkRetry.js';
 import { VTT_COLORS, vttAlpha } from '../../../shared/vtt/colors.js';
 import { suppressGestureSelection } from '../../../shared/vtt/map/gestureSelection.js';
+import { DRAG_START_PX, startHold } from '../../../shared/ui/longPress.js';
+import { swallowNextClick } from '../../../shared/ui/swallowNextClick.js';
 import { FONT_SIZES, FONT_WEIGHTS } from '../../../shared/ui/fonts.js';
 import { tokenInitials } from '../../../shared/ui/textCase.js';
 import { TEXT_STYLES } from '../../../shared/ui/textStyles.js';
@@ -11,8 +13,6 @@ import { CONTROL_HEIGHTS } from '../../../shared/ui/controlHeights.js';
 import { characterPieceSx } from './tokenSpriteStyles.js';
 
 export const PIECE_POINTER_DRAG_EVENT = 'gb:vtt-piece-pointer-drag';
-const POINTER_DRAG_THRESHOLD = 7;
-export const PIECE_TOUCH_HOLD_MS = 360;
 
 // One pointer path for mouse, touch and pen avoids native HTML drag-and-drop
 // losing its source when a floating tool panel fades during placement. A short
@@ -34,7 +34,9 @@ export function beginPiecePointerDrag(event, placement, {
   const source = event.currentTarget;
   const waitsForHold = event.pointerType === 'touch';
   let dragging = false;
-  let holdTimer = null;
+  // A finger first holds (the app's long press, startHold); a mouse or a pen
+  // drags at once.
+  let hold = null;
 
   // A mobile long press can start native selection outside the source row,
   // especially once the placement panel fades. Protect the whole gesture,
@@ -51,10 +53,6 @@ export function beginPiecePointerDrag(event, placement, {
       },
     }));
   };
-  const blockClick = (clickEvent) => {
-    clickEvent.preventDefault();
-    clickEvent.stopPropagation();
-  };
   const blockTouchScroll = (touchEvent) => {
     if (dragging) touchEvent.preventDefault();
   };
@@ -66,7 +64,7 @@ export function beginPiecePointerDrag(event, placement, {
     }
   };
   const cleanup = () => {
-    if (holdTimer !== null) clearTimeout(holdTimer);
+    hold?.cancel();
     releaseSelection();
     window.removeEventListener('blur', cancelOnBlur);
     window.removeEventListener('pointermove', move);
@@ -81,7 +79,6 @@ export function beginPiecePointerDrag(event, placement, {
   };
   const activate = (pointerEvent) => {
     dragging = true;
-    holdTimer = null;
     window.getSelection()?.removeAllRanges();
     capturePointer();
     onPlacementDragStart?.(placement);
@@ -89,12 +86,14 @@ export function beginPiecePointerDrag(event, placement, {
   };
   const move = (pointerEvent) => {
     if (pointerEvent.pointerId !== pointerId) return;
-    const distance = Math.hypot(pointerEvent.clientX - origin.x, pointerEvent.clientY - origin.y);
     if (!dragging && waitsForHold) {
-      if (distance >= POINTER_DRAG_THRESHOLD) cleanup();
+      // A finger that wanders first is scrolling the list, not picking the
+      // piece up.
+      if (!hold?.moved(pointerEvent)) cleanup();
       return;
     }
-    if (!dragging && distance < POINTER_DRAG_THRESHOLD) return;
+    const distance = Math.hypot(pointerEvent.clientX - origin.x, pointerEvent.clientY - origin.y);
+    if (!dragging && distance < DRAG_START_PX) return;
     if (!dragging) return activate(pointerEvent);
     pointerEvent.preventDefault();
     emit('move', pointerEvent);
@@ -107,8 +106,7 @@ export function beginPiecePointerDrag(event, placement, {
     emit('drop', pointerEvent);
     // A pointer drag otherwise produces a click after pointerup, which would also
     // run the source's quick-place action and create a duplicate piece.
-    source.addEventListener('click', blockClick, { capture: true, once: true });
-    setTimeout(() => source.removeEventListener('click', blockClick, true), 0);
+    swallowNextClick(source);
     onPlacementDragEnd?.();
   };
   const cancel = (pointerEvent) => {
@@ -131,10 +129,7 @@ export function beginPiecePointerDrag(event, placement, {
     // ordinary scrolling until the hold activates, then keeps vertical motion
     // attached to the piece instead of handing it to the page.
     window.addEventListener('touchmove', blockTouchScroll, { passive: false });
-    holdTimer = setTimeout(() => activate({
-      clientX: origin.x,
-      clientY: origin.y,
-    }), PIECE_TOUCH_HOLD_MS);
+    hold = startHold(event, (at) => activate({ clientX: at.x, clientY: at.y }));
   }
 }
 

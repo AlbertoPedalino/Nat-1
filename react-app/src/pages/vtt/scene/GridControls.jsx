@@ -1,4 +1,4 @@
-import { Stack } from '@mui/material';
+import { Box, Stack } from '@mui/material';
 import { Grid3x3, Hexagon } from 'lucide-react';
 import ColorField from '../../../shared/ui/ColorField.jsx';
 import { DEFAULT_GRID } from '../../../shared/vtt/scene/scene.js';
@@ -7,7 +7,7 @@ import ToggleRow from '../../../shared/ui/ToggleRow.jsx';
 import { gridCellWord, gridShape } from '../../../shared/vtt/map/hexGeometry.js';
 import { capitalize } from '../../../shared/ui/textCase.js';
 import ChoiceToggle from '../../../shared/ui/ChoiceToggle.jsx';
-import SpinField, { SPIN_FIELD_SX } from '../../../shared/ui/SpinField.jsx';
+import SpinField, { SPIN_FIELD_SX, spinFieldGridSx } from '../../../shared/ui/SpinField.jsx';
 
 // The scene panel's Grid section: shape, calibration over the picture, how the
 // lines look, and whether scenery snaps to the cells.
@@ -40,26 +40,23 @@ export function GridControls({ grid, onGridChange }) {
       />
 
       <SectionTitle hint="The cell size almost never matches the image, so all three numbers are editable: set Cell to the width of one square on the picture, then nudge the offsets until the lines sit on it.">Alignment</SectionTitle>
-      <Stack direction="row" spacing={0.75}>
+      <Box sx={spinFieldGridSx(3)}>
         <SpinField
           label="Cell"
           value={grid.size}
           onChange={(typed) => setGrid({ size: Number(typed) })}
-          sx={SPIN_FIELD_SX}
         />
         <SpinField
           label="Offset X"
           value={grid.offsetX}
           onChange={(typed) => setGrid({ offsetX: Number(typed) })}
-          sx={SPIN_FIELD_SX}
         />
         <SpinField
           label="Offset Y"
           value={grid.offsetY}
           onChange={(typed) => setGrid({ offsetY: Number(typed) })}
-          sx={SPIN_FIELD_SX}
         />
-      </Stack>
+      </Box>
 
       {/* How the lines look: a printed battlemap already has squares of its
           own, and gold over a snowfield is not the same read as gold over a

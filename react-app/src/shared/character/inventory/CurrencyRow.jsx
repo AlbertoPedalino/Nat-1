@@ -7,7 +7,6 @@ import { useIsPhone } from '../../ui/useIsPhone.js';
 import { FONT_SIZES, LETTER_SPACINGS, FONT_WEIGHTS, LINE_HEIGHTS } from '../../ui/fonts.js';
 import { ICON_SIZES } from '../../ui/iconSizes.js';
 import { DURATIONS, motionTime } from '../../ui/motion.js';
-import { UI_COLORS } from '../../../shared/ui/colors.js';
 import TipIconButton from '../../ui/TipIconButton.jsx';
 import { INK_EDGE } from '../../ui/shadows.js';
 

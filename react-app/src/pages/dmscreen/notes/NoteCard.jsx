@@ -13,7 +13,7 @@ import { columnUnitWidth, columnsForWidth, rowSpanForHeight } from './layout.js'
 import { DRAG_TRANSFORM, DRAG_TRANSITION } from '../../../shared/ui/drag/dragMotion.js';
 import NoteMarkdown from './NoteMarkdown.jsx';
 import HighlightedText from '../search/HighlightedText.jsx';
-import { OPACITY, UI_COLORS } from '../../../shared/ui/colors.js';
+import { OPACITY } from '../../../shared/ui/colors.js';
 import { FONT_WEIGHTS } from '../../../shared/ui/fonts.js';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 import { CONTROL_HEIGHTS } from '../../../shared/ui/controlHeights.js';

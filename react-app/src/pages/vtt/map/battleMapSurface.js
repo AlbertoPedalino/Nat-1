@@ -14,13 +14,23 @@ import { UI_COLORS } from '../../../shared/ui/colors.js';
 // corner toggles, the folded background strip): one raised control.
 // Round, the board's own controls' shape (every other icon button is the
 // theme's rounded square): a circle on a square button, a pill on a wider one
-// (the dice pill, the folded backgrounds strip) — never an ellipse.
-export const mapIconButtonSx = iconButtonLook(999, { surface: VTT_COLORS.surface, tone: VTT_COLORS.accent, solidHover: true });
+// (the dice pill, the folded backgrounds strip) — never an ellipse, so it
+// never shrinks in a crowded row either.
+export const mapIconButtonSx = {
+  ...iconButtonLook(999, { surface: VTT_COLORS.surface, tone: VTT_COLORS.accent, solidHover: true }),
+  flexShrink: 0,
+};
+
+// A floating panel's width (the scene corner's, the tool rail's): the width
+// its rows of fields are laid out for, or what a phone leaves once `reserved`
+// pixels beside it are taken (the map's margins, the rail). A fixed width ran
+// off a narrow phone, a narrower one cut its rows off.
+export const mapPanelWidth = (reserved) => `min(320px, calc(100vw - ${reserved}px))`;
 
 // A panel floating over the board (the scene and hexcrawl corners, the tool
 // rail's panel): the map's glass, padded, scrolling inside its own height
 // rather than running off the bottom of a fullscreen map. Its caller only
-// places and sizes it.
+// places and sizes it (mapPanelWidth).
 export const mapPanelSx = {
   ...SURFACES.map,
   borderRadius: 1,

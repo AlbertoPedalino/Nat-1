@@ -12,11 +12,14 @@ import { OPACITY } from '../../../shared/ui/colors.js';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 import { CONTROL_HEIGHTS } from '../../../shared/ui/controlHeights.js';
 import { DURATIONS, motionTime } from '../../../shared/ui/motion.js';
-import { BARE_BUTTON_SX, focusRingSx } from '../../../shared/ui/interactive.js';
+import { BARE_BUTTON_SX, CARD_PART_RULE_SX, focusRingSx } from '../../../shared/ui/interactive.js';
 import TipIconButton from '../../../shared/ui/TipIconButton.jsx';
+import { CloseButton } from '../../../shared/ui/CornerCloseButton.jsx';
 import { mapIconButtonSx } from '../map/battleMapSurface.js';
 import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 import { centerInScroller } from '../../../shared/ui/scrollReveal.js';
+import { useLongPress } from '../../../shared/ui/useLongPress.js';
+import { SIDEWAYS_SCROLLER_SX, useMouseDragScroll } from '../../../shared/ui/sidewaysScroller.js';
 import BusyDie from '../../../shared/ui/BusyDie.jsx';
 import { tokenInitials } from '../../../shared/ui/textCase.js';
 import { pieceFace } from '../../../shared/vtt/tokens/pieceFace.js';
@@ -26,8 +29,8 @@ import { useArtworkRetry } from '../tokens/useArtworkRetry.js';
 // the pieces the viewer can see (players, projector) or the whole shown fight
 // (the GM). Only the GM gets the controls — next/previous turn and the choice
 // of which fight the scene shows. `onEntryClick(entry)` makes the entries
-// buttons; `onEntryContextMenu(entry, { x, y })` answers a right click, like
-// the piece's own menu; `onEntryPointerDown(entry, event)` lets an entry marked
+// buttons; `onEntryContextMenu(entry, { x, y })` answers a right click or a
+// finger's long press, like the piece's own menu; `onEntryPointerDown(entry, event)` lets an entry marked
 // `placeable` be dragged onto the board.
 export default function InitiativeStrip({
   entries = [],
@@ -52,19 +55,56 @@ export default function InitiativeStrip({
   useEffect(() => {
     centerInScroller(listRef.current, activeRef.current, { axis: 'x', smooth: true });
   }, [activeKey]);
+  // A mouse drags a long order along, as a finger swipes it; a piece still to
+  // be placed is dragged onto the map instead.
+  const dragScroll = useMouseDragScroll(listRef, { skip: '[data-board-drag]' });
+  // A finger has no right button: held on a turn, it opens the turn's menu,
+  // as a right click does (the app's long press). A turn still to be placed is
+  // held to drag it onto the map instead, so it is never armed here.
+  const {
+    armLongPress, cancelLongPressIfMoved, endLongPress, claimLongPress, swallowLongPressAftermath,
+  } = useLongPress();
+  const armEntryMenu = (entry, event) => armLongPress(event, onEntryContextMenu
+    ? (at) => onEntryContextMenu(entry, at)
+    : null);
 
   if (!entries.length) return null;
 
   return (
     <Box data-viewport-control sx={stripRootSx}>
-      <Stack direction="row" spacing={0.5} sx={[{ alignItems: 'center' }, stripSx]}>
-        {controls ? (
-          <TipIconButton title="Previous turn" size="small" disabled={busy} onClick={() => onStep?.(-1)} sx={turnArrowSx}>
-            <ChevronLeft size={ICON_SIZES.md} />
-          </TipIconButton>
+      <Stack sx={stripSx}>
+        {controls || round ? (
+          <Box sx={headerSx}>
+            <Stack direction="row" spacing={0.25} sx={headerMiddleSx}>
+              {controls ? (
+                <TipIconButton title="Previous turn" size="small" disabled={busy} onClick={() => onStep?.(-1)} sx={mapIconButtonSx}>
+                  <ChevronLeft size={ICON_SIZES.md} />
+                </TipIconButton>
+              ) : null}
+              {round ? <Typography sx={roundSx}>Round {round}</Typography> : null}
+              {controls ? (
+                <TipIconButton title="Next turn" size="small" disabled={busy} onClick={() => onStep?.(1)} sx={mapIconButtonSx}>
+                  {busy ? <BusyDie size={14} /> : <ChevronRight size={ICON_SIZES.md} />}
+                </TipIconButton>
+              ) : null}
+            </Stack>
+            {controls ? (
+              <Stack direction="row" spacing={0.25} sx={headerEndSx}>
+                <TipIconButton title="Which fight this scene shows" size="small" ariaLabel="Choose the fight shown" onClick={(event) => setMenuAnchor(event.currentTarget)} sx={mapIconButtonSx}>
+                  <GAME_ICONS.encounter size={ICON_SIZES.sm} />
+                </TipIconButton>
+                <CloseButton label="Hide initiative" iconSize={ICON_SIZES.sm} onClose={() => onChoose?.(null)} sx={mapIconButtonSx} />
+              </Stack>
+            ) : null}
+          </Box>
         ) : null}
-        {round ? <Typography sx={roundSx}>Round {round}</Typography> : null}
-        <Box component="ol" ref={listRef} aria-label="Initiative order" sx={listSx}>
+        <Box
+          component="ol"
+          ref={listRef}
+          aria-label="Initiative order"
+          onPointerDown={dragScroll.onPointerDown}
+          sx={[listSx, (controls || round) && underHeaderSx, dragScroll.dragging && draggingListSx]}
+        >
           {entries.map((entry) => (
             <Box
               component="li"
@@ -78,21 +118,31 @@ export default function InitiativeStrip({
                 component={onEntryClick ? 'button' : 'span'}
                 type={onEntryClick ? 'button' : undefined}
                 aria-label={onEntryClick ? entry.name : undefined}
-                onClick={onEntryClick ? () => onEntryClick(entry) : undefined}
+                onClick={onEntryClick
+                  ? (event) => { if (!swallowLongPressAftermath(event)) onEntryClick(entry); }
+                  : undefined}
                 onContextMenu={onEntryContextMenu
                   ? (event) => {
                     event.preventDefault();
                     event.stopPropagation();
+                    // The phone's own menu as a long press ends: the hold
+                    // has already opened ours (or, first, opens it instead).
+                    if (swallowLongPressAftermath(event)) return;
+                    claimLongPress();
                     onEntryContextMenu(entry, { x: event.clientX, y: event.clientY });
                   }
                   : undefined}
                 onPointerDown={onEntryPointerDown && entry.placeable
                   ? (event) => onEntryPointerDown(entry, event)
-                  : undefined}
+                  : (event) => armEntryMenu(entry, event)}
+                onPointerMove={cancelLongPressIfMoved}
+                onPointerUp={endLongPress}
+                onPointerCancel={endLongPress}
+                data-board-drag={onEntryPointerDown && entry.placeable ? '' : undefined}
                 sx={[entryBodySx, onEntryClick && entryButtonSx, entry.placeable && onEntryPointerDown && placeableSx]}
               >
               <EntryAvatar entry={entry} />
-              <Typography component="span" sx={[nameSx, !entry.active && compactNameSx]}>{entry.name}</Typography>
+              <Typography component="span" sx={[nameSx, entry.active ? fullNameSx : compactNameSx]}>{entry.name}</Typography>
               {controls && entry.hiddenFromPlayers ? (
                 <Box component="span" aria-label="Hidden from players" sx={hiddenBadgeSx}><EyeOff size={ICON_SIZES.xxs} /></Box>
               ) : null}
@@ -100,16 +150,6 @@ export default function InitiativeStrip({
             </Box>
           ))}
         </Box>
-        {controls ? (
-          <>
-            <TipIconButton title="Next turn" size="small" disabled={busy} onClick={() => onStep?.(1)} sx={turnArrowSx}>
-              {busy ? <BusyDie size={14} /> : <ChevronRight size={ICON_SIZES.md} />}
-            </TipIconButton>
-            <TipIconButton title="Which fight this scene shows" size="small" ariaLabel="Choose the fight shown" onClick={(event) => setMenuAnchor(event.currentTarget)} sx={turnArrowSx}>
-              <GAME_ICONS.encounter size={ICON_SIZES.sm} />
-            </TipIconButton>
-          </>
-        ) : null}
       </Stack>
       {controls ? (
         <FightMenu
@@ -157,11 +197,6 @@ function FightMenu({ anchor, choices, selectedKey = null, onChoose, onClose }) {
           {choice.key === selectedKey ? <Check size={ICON_SIZES.sm} /> : null}
         </MenuItem>
       ))}
-      {selectedKey ? (
-        <MenuItem onClick={() => { onClose(); onChoose?.(null); }}>
-          <ListItemText primary="Hide initiative" />
-        </MenuItem>
-      ) : null}
     </MapMenu>
   );
 }
@@ -182,7 +217,7 @@ function EntryAvatar({ entry }) {
       ]}
     >
       {showArtwork ? (
-        <Box component="img" src={entry.imageUrl} alt="" onError={markArtworkFailed} sx={avatarImageSx} />
+        <Box component="img" src={entry.imageUrl} alt="" draggable={false} onError={markArtworkFailed} sx={avatarImageSx} />
       ) : ClassIcon ? (
         <ClassIcon size="50%" />
       ) : tokenInitials(entry.name, 1)}
@@ -221,13 +256,36 @@ const stripSx = {
   minWidth: 0,
   maxWidth: '100%',
   boxShadow: UI_SHADOWS.float,
+  gap: 0.5,
 };
 
-// Its own line box, centred on the faces beside it: a serif's default line
-// height left the words riding above the middle of the strip.
+// The round and the GM's buttons on a line of their own above the faces, so
+// neither crowds the order: the turn arrows flank the round in the middle,
+// the fight picker and the hide button keep to the right. Three columns keep
+// the middle centred over the faces whether or not they are there.
+const headerSx = {
+  display: 'grid',
+  gridTemplateColumns: '1fr auto 1fr',
+  alignItems: 'center',
+};
+
+const headerMiddleSx = {
+  gridColumn: 2,
+  alignItems: 'center',
+  justifyContent: 'center',
+};
+
+// The fight picker and the button that takes the initiative off the map.
+const headerEndSx = {
+  gridColumn: 3,
+  justifySelf: 'end',
+  alignItems: 'center',
+};
+
+// Its own line box, centred on the arrows beside it: a serif's default line
+// height left the words riding above their middle.
 const roundSx = {
   flexShrink: 0,
-  alignSelf: 'center',
   display: 'flex',
   alignItems: 'center',
   height: CONTROL_HEIGHTS.md,
@@ -239,16 +297,27 @@ const roundSx = {
   whiteSpace: 'nowrap',
 };
 
+// While a mouse drags the order along: the hand closes, and no face lights up
+// under it as it passes.
+const draggingListSx = {
+  cursor: 'grabbing',
+  '& *': { cursor: 'grabbing', pointerEvents: 'none' },
+};
+
+// The faces under the header, ruled off from it.
+const underHeaderSx = { ...CARD_PART_RULE_SX, pt: 0.5 };
+
 const listSx = {
   display: 'flex',
   gap: 0.5,
   m: 0,
   p: 0,
   listStyle: 'none',
-  minWidth: 0,
-  overflowX: 'auto',
-  scrollbarWidth: 'none',
-  '&::-webkit-scrollbar': { display: 'none' },
+  ...SIDEWAYS_SCROLLER_SX,
+  // Centred under a wider header, yet a long order still scrolls from its
+  // first face (justify-content: center would cut the start off).
+  '& > li:first-of-type': { ml: 'auto' },
+  '& > li:last-of-type': { mr: 'auto' },
 };
 
 const entrySx = {
@@ -291,6 +360,8 @@ const placeableSx = {
 // The same colour as the halo on the acting piece, so the two read as one:
 // washed over the strip's own surface, so the entry stays solid.
 const activeEntrySx = {
+  // The one acting is named in full; the others are cut to fit.
+  maxWidth: 'none',
   ...tintedSurfaceSx(VTT_COLORS.turnActive, { amount: OPACITY.fill, base: VTT_COLORS.surface }),
   borderColor: VTT_COLORS.turnActive,
   color: VTT_COLORS.text,
@@ -320,10 +391,13 @@ const offBoardAvatarSx = {
   border: `1px dashed ${vttAlpha(VTT_COLORS.accent, OPACITY.veil)}`,
 };
 
+// The picture takes no touches: a long press lands on the turn, never on an
+// image the phone would offer to save.
 const avatarImageSx = {
   width: '100%',
   height: '100%',
   objectFit: 'cover',
+  pointerEvents: 'none',
 };
 
 const nameSx = {
@@ -334,6 +408,13 @@ const nameSx = {
 };
 
 // On a phone only the one acting keeps a name; the rest are faces.
+// The one acting: the whole name, never cut short (PIECE_LABEL_MAX keeps it
+// sane); the order scrolls if it is wider than the strip.
+const fullNameSx = {
+  overflow: 'visible',
+  textOverflow: 'clip',
+};
+
 const compactNameSx = {
   display: { xs: 'none', sm: 'block' },
 };
@@ -341,11 +422,5 @@ const compactNameSx = {
 const hiddenBadgeSx = {
   display: 'inline-flex',
   color: 'gmboard.vtt.accent',
-  flexShrink: 0,
-};
-
-// The strip's turn arrows.
-const turnArrowSx = {
-  ...mapIconButtonSx,
   flexShrink: 0,
 };

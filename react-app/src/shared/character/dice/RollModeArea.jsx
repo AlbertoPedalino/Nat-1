@@ -16,12 +16,6 @@ import { FONT_SIZES, FONT_WEIGHTS } from '../../ui/fonts.js';
 // prop goes to it. `sources` is { adv, disadv } before this roll's extra one;
 // `onPick(advArg)` rolls with the folded result.
 
-// How long after the finger lifts a click still belongs to the long press.
-const SWALLOW_CLICK_MS = 700;
-
-// The tick a phone gives as a hold takes, ms.
-const HOLD_TICK_MS = 10;
-
 // A roller is pressed, not read: no text selection and no iOS callout, which a
 // long press would otherwise open over the menu.
 const pressSx = { userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' };
@@ -37,13 +31,11 @@ export default function RollModeArea({
 }) {
   const [anchor, setAnchor] = useState(null);
   // The app's one press-and-hold (useLongPress), armed by a finger's touch.
-  const { armLongPress, cancelLongPress, cancelLongPressIfMoved } = useLongPress();
-  // A long press may end in a click (Android does, iOS mostly does not); that
-  // click must not also roll the ordinary way. Only a click right after the
-  // finger lifts is the long press's own: a flag left standing would swallow
-  // the next ordinary tap instead.
-  const longPressRef = useRef(false);
-  const swallowUntilRef = useRef(0);
+  // The click a long press may end in is its own: it must not also roll the
+  // ordinary way (swallowLongPressAftermath).
+  const {
+    armLongPress, cancelLongPress, cancelLongPressIfMoved, endLongPress, swallowLongPressAftermath,
+  } = useLongPress();
   // An unselectable roller is not enough: held down, some browsers (iOS Safari
   // above all) select the nearest text that is selectable instead, in practice
   // the whole page, and they start a moment after the menu opens. So no
@@ -89,13 +81,7 @@ export default function RollModeArea({
       const touch = event.touches?.[0];
       if (!touch || event.touches.length > 1) return;
       selectionGuardRef.current ||= suppressGestureSelection({ restyle: false });
-      longPressRef.current = false;
-      armLongPress(touch, (at) => {
-        longPressRef.current = true;
-        // A tick under the finger where the phone can (Android): the hold took.
-        globalThis.navigator?.vibrate?.(HOLD_TICK_MS);
-        open(at.x, at.y);
-      });
+      armLongPress(touch, (at) => open(at.x, at.y));
     },
     onTouchMove: (event) => {
       onTouchMove?.(event);
@@ -104,12 +90,8 @@ export default function RollModeArea({
     },
     onTouchEnd: (event) => {
       onTouchEnd?.(event);
-      cancelLongPress();
+      endLongPress();
       if (!menuOpenRef.current) releaseSelection();
-      if (longPressRef.current) {
-        longPressRef.current = false;
-        swallowUntilRef.current = Date.now() + SWALLOW_CLICK_MS;
-      }
     },
     onTouchCancel: (event) => {
       onTouchCancel?.(event);
@@ -117,12 +99,7 @@ export default function RollModeArea({
       if (!menuOpenRef.current) releaseSelection();
     },
     onClick: (event) => {
-      if (Date.now() < swallowUntilRef.current) {
-        swallowUntilRef.current = 0;
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
+      if (swallowLongPressAftermath(event)) return;
       onClick?.(event);
     },
   };

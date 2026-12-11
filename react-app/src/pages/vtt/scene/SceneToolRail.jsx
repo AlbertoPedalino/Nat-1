@@ -7,7 +7,9 @@ import { FONT_SIZES, LINE_HEIGHTS } from '../../../shared/ui/fonts.js';
 import { TEXT_STYLES } from '../../../shared/ui/textStyles.js';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 import { DURATIONS, motionTime } from '../../../shared/ui/motion.js';
+import { LAYERS } from '../../../shared/ui/layers.js';
 import MapFloatingPanel from '../map/MapFloatingPanel.jsx';
+import { mapPanelWidth } from '../map/battleMapSurface.js';
 import { toggleSx } from '../../../shared/ui/pressable.js';
 
 // A vertical rail of icons down the right edge of the map; clicking one opens
@@ -132,12 +134,16 @@ const railLabelSx = {
 
 // Immediately to the left of the rail, and scrollable rather than tall: a panel
 // that runs past the bottom of the map would be unreachable in fullscreen.
+// Over the rest of the board's controls (the turn order, the background
+// strip), like the scene corner's panel: under them, on a phone, they covered
+// what the panel offers.
 const panelSx = {
   position: 'absolute',
   top: 48,
   right: 80,
-  zIndex: 6,
-  width: { xs: 260, sm: 330 },
+  zIndex: LAYERS.mapFloating,
+  // Beside the rail (80) and the map's margin.
+  width: mapPanelWidth(96),
   maxHeight: 'calc(100% - 104px)',
   transition: `opacity ${motionTime(DURATIONS.fast)} ease`,
 };

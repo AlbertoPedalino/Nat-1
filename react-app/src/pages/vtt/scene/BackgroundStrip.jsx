@@ -17,7 +17,7 @@ import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 import { CONTROL_HEIGHTS } from '../../../shared/ui/controlHeights.js';
 import { DURATIONS, motionTime } from '../../../shared/ui/motion.js';
 import { mapIconButtonSx } from '../map/battleMapSurface.js';
-import { focusRingSx } from '../../../shared/ui/interactive.js';
+import { CARD_PART_RULE_SX, DRAG_SOURCE_SX, focusRingSx } from '../../../shared/ui/interactive.js';
 import TipIconButton from '../../../shared/ui/TipIconButton.jsx';
 import { centerInScroller } from '../../../shared/ui/scrollReveal.js';
 import BusyDie from '../../../shared/ui/BusyDie.jsx';
@@ -76,18 +76,15 @@ export default function BackgroundStrip({
   const handleDragMove = useCallback((path, to) => {
     setDragOrder((current) => moveBackground(current ?? backgrounds, path, to));
   }, [backgrounds]);
-  // A drop that moved something must not also count as a click on the
-  // thumbnail it was let go over: that would put it on show.
-  const droppedRef = useRef(false);
+  // The click the drop makes is the drag's (useDragReorder): the thumbnail let
+  // go over is not put on show.
   const handleDrop = useCallback(() => {
     const order = dragOrderRef.current;
     setDragOrder(null);
     if (order) onReorder?.(order);
-    droppedRef.current = true;
-    setTimeout(() => { droppedRef.current = false; }, 0);
   }, [onReorder]);
   const { draggingId, registerCard, getHandleProps } = useDragReorder({
-    items, onReorder: handleDragMove, onDrop: handleDrop,
+    items, onReorder: handleDragMove, onDrop: handleDrop, touchHold: true,
   });
 
   // Alt+arrow on a thumbnail moves it one place, for the keyboard.
@@ -145,29 +142,39 @@ export default function BackgroundStrip({
 
   return (
     <Stack
-      direction="row"
       spacing={0.5}
       role="group"
       aria-label="Backgrounds"
       onKeyDown={handleKeyDown}
       sx={rootSx}
     >
-      {backgrounds.length > 1 ? (
-        <SearchField
-          density="compact"
-          value={query}
-          onChange={(next) => { setArmed(null); setQuery(next); }}
-          placeholder="Title…"
-          ariaLabel="Search backgrounds by title"
-          sx={searchSx}
-        />
-      ) : null}
-
-      {shown.length > 1 ? (
-        <TipIconButton title="Previous background" size="small" disabled={busy} onClick={() => step(-1)} sx={arrowSx}>
-          <ChevronLeft size={ICON_SIZES.md} />
+      {/* The search and the buttons on a line of their own above the
+          thumbnails, so neither crowds the pictures. */}
+      <Stack direction="row" spacing={0.5} sx={headerSx}>
+        {backgrounds.length > 1 ? (
+          <SearchField
+            density="compact"
+            value={query}
+            onChange={(next) => { setArmed(null); setQuery(next); }}
+            placeholder="Title…"
+            ariaLabel="Search backgrounds by title"
+            sx={searchSx}
+          />
+        ) : <Box sx={{ flex: 1 }} />}
+        {shown.length > 1 ? (
+          <>
+            <TipIconButton title="Previous background" size="small" disabled={busy} onClick={() => step(-1)} sx={mapIconButtonSx}>
+              <ChevronLeft size={ICON_SIZES.md} />
+            </TipIconButton>
+            <TipIconButton title="Next background" size="small" disabled={busy} onClick={() => step(1)} sx={mapIconButtonSx}>
+              <ChevronRight size={ICON_SIZES.md} />
+            </TipIconButton>
+          </>
+        ) : null}
+        <TipIconButton title="Fold the slider" ariaLabel="Hide the backgrounds" size="small" onClick={toggleCollapsed} sx={mapIconButtonSx}>
+          <ChevronDown size={ICON_SIZES.md} />
         </TipIconButton>
-      ) : null}
+      </Stack>
 
       <Stack ref={trackRef} direction="row" spacing={0.75} sx={trackSx}>
         {searching && !shown.length ? (
@@ -192,14 +199,14 @@ export default function BackgroundStrip({
                 aria-label={`Show ${name}`}
                 aria-pressed={isSelected}
                 aria-keyshortcuts={reorderable ? 'Alt+ArrowLeft Alt+ArrowRight' : undefined}
-                title={reorderable ? 'Click to show · drag to reorder' : undefined}
+                title={reorderable ? 'Click to show · drag to reorder (hold first on a touch screen)' : undefined}
                 disabled={busy}
                 onClick={() => {
-                  if (droppedRef.current) return;
                   setArmed(null);
                   if (!isSelected) onSelect(path);
                 }}
                 onKeyDown={(event) => moveByKey(event, path)}
+                onContextMenu={(event) => event.preventDefault()}
                 {...(reorderable ? getHandleProps(path) : null)}
                 sx={thumbSx(isSelected, reorderable)}
               >
@@ -255,16 +262,6 @@ export default function BackgroundStrip({
         </ButtonBase>
       </Stack>
 
-      {shown.length > 1 ? (
-        <TipIconButton title="Next background" size="small" disabled={busy} onClick={() => step(1)} sx={arrowSx}>
-          <ChevronRight size={ICON_SIZES.md} />
-        </TipIconButton>
-      ) : null}
-
-      <TipIconButton title="Fold the slider" ariaLabel="Hide the backgrounds" size="small" onClick={toggleCollapsed} sx={arrowSx}>
-        <ChevronDown size={ICON_SIZES.md} />
-      </TipIconButton>
-
       <HiddenFileInput inputRef={fileRef} onPick={onAdd} />
     </Stack>
   );
@@ -275,7 +272,6 @@ const THUMB_H = 52;
 
 const rootSx = {
   ...SURFACES.mapControl,
-  alignItems: 'center',
   p: 0.75,
   borderRadius: 1,
   boxShadow: 6,
@@ -283,7 +279,14 @@ const rootSx = {
   minWidth: 0,
 };
 
+const headerSx = {
+  alignItems: 'center',
+  minWidth: 0,
+};
+
+// Ruled off from the header above it.
 const trackSx = {
+  ...CARD_PART_RULE_SX,
   minWidth: 0,
   overflowX: 'auto',
   overflowY: 'hidden',
@@ -300,6 +303,15 @@ const thumbWrapSx = (dragging) => ({
   transition: DRAG_TRANSITION,
   // Lifted over its neighbours while it rides under the pointer.
   zIndex: dragging ? 1 : 'auto',
+  // The long press that picks a thumbnail up on a phone is the app's, not the
+  // browser's: no text selection, no "save image" callout. The picture takes
+  // no touches of its own, so the press lands on the button under it. Set
+  // here, before the press: Safari reads the callout rule as the touch starts
+  // and never sends the context menu event a script could refuse.
+  ...DRAG_SOURCE_SX,
+  // The row scrolls sideways, so a sideways swipe is still the row's.
+  touchAction: 'pan-x',
+  '& img': { pointerEvents: 'none' },
   '&:hover .bg-action, &:focus-within .bg-action': { opacity: dragging ? 0 : 1 },
 });
 
@@ -390,9 +402,10 @@ const removeSx = (armed) => ({
   } : null),
 });
 
+// The search takes what the buttons leave of the line.
 const searchSx = {
-  flexShrink: 0,
-  width: { xs: 96, sm: 150 },
+  flex: 1,
+  minWidth: 0,
 };
 
 const emptySx = {
@@ -421,9 +434,4 @@ const collapsedSx = {
   height: CONTROL_HEIGHTS.xl,
   px: 1.25,
   fontSize: FONT_SIZES.sm,
-};
-
-const arrowSx = {
-  ...mapIconButtonSx,
-  flexShrink: 0,
 };

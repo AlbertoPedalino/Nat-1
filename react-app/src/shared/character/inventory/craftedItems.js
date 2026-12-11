@@ -2,7 +2,6 @@ import { ENTITY_COLORS, ITEM_ATTUNEMENT } from '../../ui/entityColors.js';
 import { featOriginKind } from '../progression/selectedFeats.js';
 import { CRAFTED_FLAG_META, craftedFlagOf } from './craftedItemState.js';
 import { replicatedItemProperty } from './replicateMagicItem.js';
-import { OPACITY } from '../../ui/colors.js';
 
 // Public facade for crafted item state plus provenance-aware presentation.
 // State transitions live in craftedItemState.js so they remain data-only and

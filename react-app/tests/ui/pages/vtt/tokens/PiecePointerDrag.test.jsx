@@ -1,8 +1,7 @@
 import { fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import {
-  beginPiecePointerDrag, PIECE_TOUCH_HOLD_MS,
-} from '../../../../../src/pages/vtt/tokens/PiecePreview.jsx';
+import { beginPiecePointerDrag } from '../../../../../src/pages/vtt/tokens/PiecePreview.jsx';
+import { LONG_PRESS_MS } from '../../../../../src/shared/ui/longPress.js';
 
 let source;
 let outside;
@@ -53,7 +52,7 @@ test('a touch hold blocks page selection and the native menu, then restores them
   expect(getComputedStyle(outside).userSelect).toBe('none');
   expect(prevented('touchmove')).toBe(false);
 
-  vi.advanceTimersByTime(PIECE_TOUCH_HOLD_MS);
+  vi.advanceTimersByTime(LONG_PRESS_MS);
   expect(window.getSelection().rangeCount).toBe(0);
   expect(prevented('selectstart')).toBe(true);
   expect(prevented('touchmove')).toBe(true);
@@ -69,7 +68,7 @@ test.each(['pointerup', 'pointermove', 'pointercancel', 'blur'])(
     const onPlacementDragStart = vi.fn();
     begin(source, { onPlacementDragStart });
     end(type);
-    vi.advanceTimersByTime(PIECE_TOUCH_HOLD_MS);
+    vi.advanceTimersByTime(LONG_PRESS_MS);
 
     expect(onPlacementDragStart).not.toHaveBeenCalled();
     expect(prevented('selectstart')).toBe(false);
@@ -82,7 +81,7 @@ test.each(['pointerup', 'pointermove', 'pointercancel', 'blur'])(
 test.each(['pointercancel', 'blur'])('%s during dragging releases the selection guard', (type) => {
   const onPlacementDragEnd = vi.fn();
   begin(source, { onPlacementDragEnd });
-  vi.advanceTimersByTime(PIECE_TOUCH_HOLD_MS);
+  vi.advanceTimersByTime(LONG_PRESS_MS);
   end(type);
 
   expect(onPlacementDragEnd).toHaveBeenCalledOnce();
@@ -97,7 +96,7 @@ test('nested editing controls keep native selection and do not start placement',
   source.appendChild(input);
   const onPlacementDragStart = vi.fn();
   begin(input, { onPlacementDragStart });
-  vi.advanceTimersByTime(PIECE_TOUCH_HOLD_MS);
+  vi.advanceTimersByTime(LONG_PRESS_MS);
 
   expect(onPlacementDragStart).not.toHaveBeenCalled();
   expect(prevented('selectstart')).toBe(false);

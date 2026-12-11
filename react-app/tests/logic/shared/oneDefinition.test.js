@@ -353,7 +353,8 @@ test('panel title bars are PanelHeader (or SheetDialog, built on its bar)', () =
 // A component or hook listens to the DOM through useEventListener. The files
 // left are not straight equivalents: listeners added for the length of a
 // gesture (ResourceBar, PiecePreview, the resize hint in TokenSprite), plain
-// modules (recoveryTriggers, gestureSelection, reminderHistory), and effects
+// modules (recoveryTriggers, gestureSelection, swallowNextClick,
+// reminderHistory), and effects
 // whose listeners share a closure or a lifecycle with other work in the same
 // effect (render loops, realtime channels, store subscriptions, cancellable
 // refreshes, the projector link, the pinch guards).
@@ -366,6 +367,7 @@ test('DOM listeners in components and hooks go through useEventListener', () => 
       'pages/vtt/tokens/TokenSprite.jsx',
       'shared/cloud/sync/recoveryTriggers.js',
       'shared/vtt/map/gestureSelection.js',
+      'shared/ui/swallowNextClick.js',
       'shared/character/combat/reminderHistory.js',
       'pages/vtt/atmosphere/AtmosphereOverlay.jsx',
       'pages/vtt/atmosphere/webglCanvas.js',
@@ -1288,4 +1290,25 @@ test('public files are addressed through publicAsset', () => {
   assert.deepEqual(sourceFilesMatching(/\bBASE_URL\b/, {
     allow: ['shared/publicAsset.js', 'main.jsx', 'shared/character/profile/characterRoutes.js'],
   }), []);
+});
+
+// A press that holds or drags feels the same everywhere: the tick a hold gives
+// is longPressTick, and the click a drag's release makes is stopped by
+// swallowNextClick (shared/ui/longPress.js, shared/ui/swallowNextClick.js).
+test('a hold buzzes only through longPressTick', () => {
+  assert.deepEqual(sourceFilesMatching(/\.vibrate\b/, { allow: ['shared/ui/longPress.js'] }), []);
+});
+
+test("a drag's release click is stopped only by swallowNextClick", () => {
+  assert.deepEqual(sourceFilesMatching(/addEventListener\('click'/, { allow: ['shared/ui/swallowNextClick.js'] }), []);
+});
+
+// One press-and-hold: its timer is startHold and "the finger wandered" is
+// wanderedFrom, both in shared/ui/longPress.js (useLongPress wraps the first
+// for components, a piece pulled out of a list calls it directly).
+test('a hold is timed and its slop measured only in longPress.js', () => {
+  assert.deepEqual(sourceFilesMatching(/\bLONG_PRESS_SLOP\b/, {
+    allow: ['shared/ui/longPress.js', 'shared/ui/useLongPress.js'],
+  }), []);
+  assert.deepEqual(sourceFilesMatching(/setTimeout\([^;]*LONG_PRESS_MS/, { allow: ['shared/ui/longPress.js'] }), []);
 });

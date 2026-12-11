@@ -3,7 +3,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 import RosterPanel from '../../../../../src/pages/vtt/tokens/RosterPanel.jsx';
-import { PIECE_TOUCH_HOLD_MS } from '../../../../../src/pages/vtt/tokens/PiecePreview.jsx';
+import { LONG_PRESS_MS } from '../../../../../src/shared/ui/longPress.js';
 
 afterEach(() => vi.useRealTimers());
 
@@ -130,7 +130,7 @@ test('a character row starts placement only after a touch hold', () => {
   expect(onPlacementDragStart).not.toHaveBeenCalled();
   expect(row.setPointerCapture).not.toHaveBeenCalled();
 
-  act(() => vi.advanceTimersByTime(PIECE_TOUCH_HOLD_MS));
+  act(() => vi.advanceTimersByTime(LONG_PRESS_MS));
   expect(row.setPointerCapture).toHaveBeenCalledWith(7);
   expect(onPlacementDragStart).toHaveBeenCalledWith(expect.objectContaining({
     kind: 'character', characterId: 'hero-1',
@@ -172,7 +172,7 @@ test('moving a touch before the hold keeps normal panel scrolling', () => {
   const row = screen.getByText('Aria').parentElement;
   fireEvent(row, pointer('pointerdown', { clientX: 260, clientY: 80 }));
   fireEvent(window, pointer('pointermove', { clientX: 260, clientY: 100 }));
-  act(() => vi.advanceTimersByTime(PIECE_TOUCH_HOLD_MS));
+  act(() => vi.advanceTimersByTime(LONG_PRESS_MS));
 
   expect(onPlacementDragStart).not.toHaveBeenCalled();
   const touchMove = new Event('touchmove', { bubbles: true, cancelable: true });

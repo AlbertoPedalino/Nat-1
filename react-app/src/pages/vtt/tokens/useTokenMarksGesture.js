@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEventListener } from '../../../shared/ui/useEventListener.js';
-import { LONG_PRESS_MS, LONG_PRESS_SLOP } from '../../../shared/ui/longPress.js';
+import { LONG_PRESS_MS, wanderedFrom } from '../../../shared/ui/longPress.js';
 
 // When a piece's conditions and extra reminders are open: while a mouse hovers
 // it, or after a still tap on touch, and never while it is being dragged.
@@ -59,7 +59,7 @@ export function useTokenMarksGesture({ tokenId, movable, expandable, onInspectio
     },
     onPointerMove: (event) => {
       const touch = touchRef.current;
-      if (!touch || Math.hypot(event.clientX - touch.x, event.clientY - touch.y) <= LONG_PRESS_SLOP) return;
+      if (!touch || !wanderedFrom(touch, event)) return;
       // Became a drag: the open pills would only be dragged along.
       touchRef.current = null;
       if (pinned) unpin();
@@ -71,7 +71,7 @@ export function useTokenMarksGesture({ tokenId, movable, expandable, onInspectio
       // A tap neither moved nor lasted long enough to be the long press that
       // opens the token menu.
       if (!touch || !expandable || event.timeStamp - touch.at >= LONG_PRESS_MS) return;
-      if (Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > LONG_PRESS_SLOP) return;
+      if (wanderedFrom(touch, event)) return;
       if (pinned) {
         unpin();
       } else {

@@ -18,13 +18,13 @@ import { builderQuestNames, fightRowCardWithMonsters, sendEncounterToBuilder } f
 // Builder. This is the one way a creature joins: placed from Pieces, or a piece
 // placed before this rule added to the encounter from its menu.
 //
-// It joins the scene's fight (sceneJoinTarget), and the encounter's card in
-// the builder lists it with the others (fightRowCardWithMonsters). A scene with none
-// starts one — named and filed under a quest by the GM first (`newEncounter`,
-// asked for when `needsNewEncounter()`) — in the campaign's Encounter
-// Builder, which is made and linked if the campaign has none yet; the scene
-// then shows it as soon as a piece of it is placed (guard_token_turn,
-// routines/01_fights.sql).
+// It joins the fight whose initiative the map shows (sceneJoinTarget), and the
+// encounter's card in the builder lists it with the others
+// (fightRowCardWithMonsters). With no initiative up it starts one — named and
+// filed under a quest by the GM first (`newEncounter`, asked for when
+// `needsNewEncounter()`) — in the campaign's Encounter Builder, which is made
+// and linked if the campaign has none yet; the scene then shows it as soon as
+// a piece of it is placed (guard_token_turn, routines/01_fights.sql).
 
 // A join races only another join or a builder save of the same fight, so a
 // couple of fresh reads settle it.
@@ -98,10 +98,11 @@ export function useSceneEncounter({
     };
   }, [encounterBuilder, monsters, notify, roster, scene.name]);
 
-  // Whether a creature placed now starts a new encounter: the scene has none.
+  // Whether a creature placed now starts a new encounter: the map shows no
+  // initiative.
   const needsNewEncounter = useCallback(
-    () => !sceneJoinTarget(sceneTurns.turns, tokens, gmVitals.fights),
-    [gmVitals.fights, sceneTurns.turns, tokens],
+    () => !sceneJoinTarget(sceneTurns.turns, tokens),
+    [sceneTurns.turns, tokens],
   );
 
   // The quests the campaign's builder files its encounters under, to offer
@@ -115,10 +116,10 @@ export function useSceneEncounter({
   // combatants that joined it.
   const joinCreatures = useCallback(async (monster, count, { piece = null, newEncounter = null } = {}) => {
     if (!monster?.name) throw new Error('That creature is not in the bestiary.');
-    const target = sceneJoinTarget(sceneTurns.turns, tokens, gmVitals.fights);
+    const target = sceneJoinTarget(sceneTurns.turns, tokens);
     const joined = target ? await joinStanding(target, monster, count, piece) : null;
     return joined || startFight(monster, count, piece, newEncounter);
-  }, [gmVitals.fights, joinStanding, sceneTurns.turns, startFight, tokens]);
+  }, [joinStanding, sceneTurns.turns, startFight, tokens]);
 
   return { joinCreatures, needsNewEncounter, questOptions };
 }

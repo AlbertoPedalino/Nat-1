@@ -104,31 +104,34 @@ test('in the GM order a character is dead or alive as their sheet says', () => {
   assert.deepEqual(turnEntriesFromFight(fightRow, tokens, turns).map((entry) => entry.dead), [true, false, true]);
 });
 
-// A creature placed on the map joins the map's own fight: the one shown, else
-// the latest its pieces belong to, else a new one (null).
-test('a creature placed on the map joins the scene\'s fight', () => {
-  const fights = {
-    f1: { id: 'f1', instance_id: 'enc', name: 'Old', updated_at: '2026-12-01T00:00:00Z', fight: {} },
-    f2: { id: 'f2', instance_id: 'enc', name: 'New', updated_at: '2026-12-09T00:00:00Z', fight: {} },
-  };
+// A creature placed on the map joins the fight whose initiative is shown,
+// else a new one (null).
+test('a creature placed on the map joins the fight the scene shows', () => {
   const tokens = [{ sourceRef: 'enc:f1:0' }, { sourceRef: 'enc:f2:3' }, { label: 'picture' }];
   assert.deepEqual(
-    sceneJoinTarget({ instanceId: 'enc', fightId: 'f1' }, tokens, fights),
+    sceneJoinTarget({ instanceId: 'enc', fightId: 'f1' }, tokens),
     { instanceId: 'enc', fightId: 'f1' },
     'the fight the scene shows',
   );
-  assert.deepEqual(sceneJoinTarget(null, tokens, fights), { instanceId: 'enc', fightId: 'f2' });
-  assert.equal(sceneJoinTarget({ instanceId: null, fightId: null }, [{ label: 'picture' }], fights), null);
+  assert.equal(sceneJoinTarget({ instanceId: null, fightId: null }, [{ label: 'picture' }]), null);
+});
+
+// User decision 2026-12-11: with no initiative up, a creature placed on the
+// map joined the latest fight among the pieces already there; it starts its
+// own instead.
+test('with no initiative shown, a creature starts a new fight', () => {
+  const tokens = [{ sourceRef: 'enc:f1:0' }, { sourceRef: 'enc:f2:3' }];
+  assert.equal(sceneJoinTarget(null, tokens), null);
+  assert.equal(sceneJoinTarget({ instanceId: null, fightId: null }, tokens), null);
 });
 
 // Bug 2026-12-10: every creature of the shown fight taken off the map, the
 // scene still named it, and the next creature joined that old fight.
 test('a fight with no creature left on the board is not joined, even while the scene shows it', () => {
-  const fights = { f1: { id: 'f1', instance_id: 'enc', name: 'Old', updated_at: '2026-12-01T00:00:00Z', fight: {} } };
   const shown = { instanceId: 'enc', fightId: 'f1' };
-  assert.equal(sceneJoinTarget(shown, [{ label: 'picture' }], fights), null, 'a new encounter is started');
-  assert.equal(sceneJoinTarget(shown, [{ characterId: 'pc' }], fights), null, 'the party alone is no fight');
-  assert.deepEqual(sceneJoinTarget(shown, [{ sourceRef: 'enc:f1:2' }], fights), shown);
+  assert.equal(sceneJoinTarget(shown, [{ label: 'picture' }]), null, 'a new encounter is started');
+  assert.equal(sceneJoinTarget(shown, [{ characterId: 'pc' }]), null, 'the party alone is no fight');
+  assert.deepEqual(sceneJoinTarget(shown, [{ sourceRef: 'enc:f1:2' }]), shown);
 });
 
 // The strip shows only while a creature of the fight stands on the board

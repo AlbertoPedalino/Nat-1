@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { panBy, screenToWorld } from '../../../shared/vtt/map/geometry.js';
 import { isTokenInPlay } from '../../../shared/vtt/scene/scene.js';
 import { isHexGrid, worldToHex } from '../../../shared/vtt/map/hexGeometry.js';
-import { LONG_PRESS_SLOP } from '../../../shared/ui/longPress.js';
+import { wanderedFrom } from '../../../shared/ui/longPress.js';
 import { imageBox, playAreaBox, pointInBox } from './viewportGeometry.js';
 
 // The tools that paint an area rather than acting on one point.
@@ -199,9 +199,7 @@ export function useViewportPointer({
       // A pan that went nowhere was a click on a hex or a mark. Same slop as a
       // long press: a hand on a trackpad never releases on the exact pixel it
       // pressed.
-      const at = screenPoint(event);
-      const moved = Math.hypot(at.x - state.from.x, at.y - state.from.y);
-      if (event.type === 'pointercancel' || moved > LONG_PRESS_SLOP) return;
+      if (event.type === 'pointercancel' || wanderedFrom(state.from, screenPoint(event))) return;
       if (state.mark !== undefined) onSelectDrawing?.(state.mark?.id ?? null);
       if (state.hex) onHexClick(state.hex);
       return;

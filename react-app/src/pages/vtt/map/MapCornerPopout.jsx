@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import TipIconButton from '../../../shared/ui/TipIconButton.jsx';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 import MapFloatingPanel from './MapFloatingPanel.jsx';
-import { mapIconButtonSx } from './battleMapSurface.js';
+import { mapIconButtonSx, mapPanelWidth } from './battleMapSurface.js';
 
 // How far under the top of the corner strip a panel starts: the icon button,
 // plus the gap that keeps it from touching one.
@@ -35,7 +35,7 @@ export default function MapCornerPopout({
         {open ? <X size={ICON_SIZES.md} /> : <Icon size={ICON_SIZES.md} />}
       </TipIconButton>
       {open ? (
-        <MapFloatingPanel title={title} actions={actions} sx={panelSx}>
+        <MapFloatingPanel data-corner-panel title={title} actions={actions} sx={panelSx}>
           {children}
         </MapFloatingPanel>
       ) : null}
@@ -64,6 +64,6 @@ const panelSx = {
   top: ICON_STRIP,
   left: 0,
   zIndex: 2,
-  width: { xs: 240, sm: 290 },
+  width: mapPanelWidth(24),
   maxHeight: `calc(100% - ${ICON_STRIP}px)`,
 };

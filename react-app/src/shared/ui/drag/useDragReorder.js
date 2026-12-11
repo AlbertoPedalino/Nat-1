@@ -8,6 +8,9 @@ import {
 } from './dragMotion.js';
 import { clearOffset, writeOffset } from './dragStyles.js';
 import { useEventListener } from '../useEventListener.js';
+import { useLongPress } from '../useLongPress.js';
+import { swallowNextClick } from '../swallowNextClick.js';
+import { suppressGestureSelection } from '../../vtt/map/gestureSelection.js';
 
 // Pointer-events drag reorder: works with mouse, pen, and touch without pulling
 // in a drag-and-drop dependency. The dragged card is moved by writing custom
@@ -22,7 +25,8 @@ import { useEventListener } from '../useEventListener.js';
 // custom-property writes, which cost no layout flush.
 // `items` are `{ id }` in their order on screen; `onReorder(id, index)` moves
 // one while the drag is on, `onDrop(id)` follows a drag that moved something.
-export function useDragReorder({ items, onReorder, onDrop }) {
+// `touchHold` makes a finger wait for a long press first (see useLongPress).
+export function useDragReorder({ items, onReorder, onDrop, touchHold = false }) {
   const cardsRef = useRef(new Map());
   // { id, pointer, grabOffset } while a drag is in flight.
   const dragRef = useRef(null);
@@ -93,7 +97,24 @@ export function useDragReorder({ items, onReorder, onDrop }) {
 
   useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
 
+  // With `touchHold`, a finger has to stay on the handle for the app's long
+  // press (useLongPress) before the drag starts: until then the touch is the
+  // browser's, so a handle inside a scrolling row still scrolls it under a
+  // swipe and still answers a tap. Without the wait the browser would take the
+  // swipe for a scroll and cancel the drag at once. The press is followed on
+  // the handle itself, which a finger's pointer is held to until it lifts.
+  const { armLongPress, cancelLongPress, cancelLongPressIfMoved } = useLongPress();
+  // No page selection, callout or context menu while the finger presses.
+  const pressGuardRef = useRef(null);
+  const releasePress = useCallback(() => {
+    cancelLongPress();
+    pressGuardRef.current?.();
+    pressGuardRef.current = null;
+  }, [cancelLongPress]);
+  useEffect(() => releasePress, [releasePress]);
+
   const endDrag = useCallback(() => {
+    releasePress();
     const drag = dragRef.current;
     dragRef.current = null;
     if (!drag) return;
@@ -101,8 +122,11 @@ export function useDragReorder({ items, onReorder, onDrop }) {
     // Let the card glide back into its slot instead of teleporting there.
     clearOffset(cardsRef.current.get(drag.id), FLIP_DURATION_MS);
     // A press that never reordered anything is not a drop worth reporting.
-    if (drag.moved) onDrop?.(drag.id);
-  }, [onDrop]);
+    if (!drag.moved) return;
+    // Nor is the click the release makes a click on the card (swallowNextClick).
+    swallowNextClick(cardsRef.current.get(drag.id));
+    onDrop?.(drag.id);
+  }, [onDrop, releasePress]);
 
   const handlePointerMove = useCallback((event) => {
     const drag = dragRef.current;
@@ -134,21 +158,39 @@ export function useDragReorder({ items, onReorder, onDrop }) {
   useEventListener(window, 'pointerup', endDrag, { enabled: dragging });
   useEventListener(window, 'pointercancel', endDrag, { enabled: dragging });
 
+  const startDrag = useCallback((id, pointer) => {
+    const natural = measureNatural().get(id) ?? { left: pointer.x, top: pointer.y };
+    dragRef.current = { id, pointer, grabOffset: grabOffsetFor(pointer, natural), moved: false };
+    setDraggingId(id);
+  }, [measureNatural]);
+
+  // Once a finger has picked the card up, it moves the card, not the row or
+  // the page under it.
+  useEventListener(window, 'touchmove', (event) => event.preventDefault(), { enabled: dragging, passive: false });
+
   const getHandleProps = useCallback((id) => ({
     onPointerDown: (event) => {
       // Left button / touch only: right-click and middle-click must not start a drag.
       if (event.button !== 0) return;
+      if (touchHold && event.pointerType === 'touch') {
+        releasePress();
+        pressGuardRef.current = suppressGestureSelection({ touch: true, restyle: false });
+        armLongPress(event, (at) => startDrag(id, at));
+        return;
+      }
       // preventDefault stops text selection mid-drag; it also swallows the click
       // focus, so the handle is focused explicitly to keep arrow-key reordering
       // available right after a drag.
       event.preventDefault();
       event.currentTarget.focus?.();
-      const pointer = { x: event.clientX, y: event.clientY };
-      const natural = measureNatural().get(id) ?? { left: pointer.x, top: pointer.y };
-      dragRef.current = { id, pointer, grabOffset: grabOffsetFor(pointer, natural), moved: false };
-      setDraggingId(id);
+      startDrag(id, { x: event.clientX, y: event.clientY });
     },
-  }), [measureNatural]);
+    ...(touchHold ? {
+      onPointerMove: cancelLongPressIfMoved,
+      onPointerUp: releasePress,
+      onPointerCancel: releasePress,
+    } : null),
+  }), [armLongPress, cancelLongPressIfMoved, releasePress, startDrag, touchHold]);
 
   return { draggingId, registerCard, getHandleProps };
 }

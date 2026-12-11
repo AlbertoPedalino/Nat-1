@@ -4,7 +4,7 @@ import { mapIconButtonSx } from './battleMapSurface.js';
 import { FONT_SIZES, FONT_WEIGHTS } from '../../../shared/ui/fonts.js';
 import { UI_SHADOWS, INK_EDGE, inkEdge } from '../../../shared/ui/shadows.js';
 import { TEXT_STYLES } from '../../../shared/ui/textStyles.js';
-import { OPACITY, UI_COLORS } from '../../../shared/ui/colors.js';
+import { OPACITY } from '../../../shared/ui/colors.js';
 import { CONTROL_HEIGHTS } from '../../../shared/ui/controlHeights.js';
 
 // Styles of the battle-map viewport: host, covering overlay, play area,
@@ -186,6 +186,10 @@ export const imageSwitchSx = {
   // parent whose height is definite, and that is the whole trick here.
   alignItems: 'stretch',
   zIndex: 6,
+  // With a corner's panel open, over everything else on the board (the turn
+  // order, the background strip, the tool rail, the corner buttons): left
+  // under them, on a phone they covered the very controls being reached for.
+  '&:has([data-corner-panel])': { zIndex: LAYERS.mapFloating },
   // Now that it runs the height of the map, the strip must not take the clicks
   // along it: it is a place to stand, not a control. What it holds opts back in.
   pointerEvents: 'none',

@@ -1,7 +1,6 @@
 import { Box, Button, Stack } from '@mui/material';
 import { placedCharacterIds } from '../../../shared/campaign/roster.js';
 import { usePortraits } from '../../../shared/character/profile/usePortraits.js';
-import PiecePreview from './PiecePreview.jsx';
 import TokenComposer from './TokenComposer.jsx';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
 import EmptyLine from '../../../shared/ui/EmptyLine.jsx';
@@ -95,7 +94,6 @@ export default function RosterPanel({
     </Box>
   );
 }
-
 
 const panelInnerSx = { p: 0, bgcolor: 'transparent', backgroundImage: 'none' };
 

@@ -10,7 +10,6 @@ export function askBackgroundTitle(askText, { file = null, path = null, initial 
   return askText({
     title: adding ? 'New background' : 'Rename background',
     label: 'Title',
-    note: 'The strip at the bottom of the map finds backgrounds by title. It can stay empty.',
     initial,
     allowEmpty: true,
     maxLength: MAX_BACKGROUND_TITLE,

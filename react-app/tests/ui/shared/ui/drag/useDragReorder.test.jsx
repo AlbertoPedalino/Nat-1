@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
 import { useDragReorder } from '../../../../../src/shared/ui/drag/useDragReorder.js';
 import { moveNoteTo } from '../../../../../src/pages/dmscreen/notes/notes.js';
+import { LONG_PRESS_MS } from '../../../../../src/shared/ui/longPress.js';
 import { DRAG_TRANSFORM, OFFSET_X_VAR, OFFSET_Y_VAR, SLIDE_VAR } from '../../../../../src/shared/ui/drag/dragMotion.js';
 
 // jsdom lays nothing out, so the board is described by hand: three cards of
@@ -34,7 +35,7 @@ function stubLayout(container) {
   });
 }
 
-function Harness({ initialNotes, onReorder, onDrop }) {
+function Harness({ initialNotes, onReorder, onDrop, touchHold = false }) {
   const [notes, setNotes] = useState(initialNotes);
   const { draggingId, registerCard, getHandleProps } = useDragReorder({
     items: notes,
@@ -43,6 +44,7 @@ function Harness({ initialNotes, onReorder, onDrop }) {
       setNotes((current) => moveNoteTo(current, id, index));
     },
     onDrop,
+    touchHold,
   });
 
   return (
@@ -191,6 +193,16 @@ describe('useDragReorder', () => {
     expect(cardFor('a')).toHaveAttribute('data-dragging', 'yes');
   });
 
+  test('the click the release makes after a reorder does not reach the card', () => {
+    renderBoard();
+    const handle = drag('a', [{ x: 20, y: 20 }, { x: 500, y: 50 }]);
+    act(() => { fireEvent(handle, pointer('pointerup')); });
+    const onClick = vi.fn();
+    handle.addEventListener('click', onClick);
+    fireEvent.click(handle);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   test('a press that reorders nothing is not reported as a drop', () => {
     const { onDrop } = renderBoard();
     // Grabbed and released inside its own slot: nothing moved, so the live
@@ -209,5 +221,41 @@ describe('useDragReorder', () => {
     });
     expect(onReorder).not.toHaveBeenCalled();
     expect(offsetOf(cardFor('a'))).toEqual(['', '']);
+  });
+
+  describe('touchHold', () => {
+    afterEach(() => vi.useRealTimers());
+
+    test('a finger picks the card up only after a long press', () => {
+      vi.useFakeTimers();
+      const { onReorder } = renderBoard({ touchHold: true });
+      const handle = handleFor('a');
+      act(() => { fireEvent(handle, pointer('pointerdown', { pointerType: 'touch', clientX: 20, clientY: 20 })); });
+      expect(cardFor('a')).toHaveAttribute('data-dragging', 'no');
+
+      act(() => { vi.advanceTimersByTime(LONG_PRESS_MS); });
+      expect(cardFor('a')).toHaveAttribute('data-dragging', 'yes');
+      act(() => { fireEvent(handle, pointer('pointermove', { pointerType: 'touch', clientX: 500, clientY: 50 })); });
+      expect(onReorder).toHaveBeenCalledWith('a', 2);
+    });
+
+    test('a swipe before the hold is the row scrolling, not a drag', () => {
+      vi.useFakeTimers();
+      const { onReorder } = renderBoard({ touchHold: true });
+      const handle = handleFor('a');
+      act(() => {
+        fireEvent(handle, pointer('pointerdown', { pointerType: 'touch', clientX: 20, clientY: 20 }));
+        fireEvent(handle, pointer('pointermove', { pointerType: 'touch', clientX: 80, clientY: 20 }));
+        vi.advanceTimersByTime(LONG_PRESS_MS);
+      });
+      expect(cardFor('a')).toHaveAttribute('data-dragging', 'no');
+      expect(onReorder).not.toHaveBeenCalled();
+    });
+
+    test('a mouse still drags at once', () => {
+      renderBoard({ touchHold: true });
+      drag('a', [{ x: 20, y: 20 }, { x: 120, y: 60 }]);
+      expect(cardFor('a')).toHaveAttribute('data-dragging', 'yes');
+    });
   });
 });

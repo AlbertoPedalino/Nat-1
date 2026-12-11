@@ -15,7 +15,6 @@ import DiceToast from '../../shared/character/dice/DiceToast.jsx';
 import CriticalFumblesDialog from './rolls/CriticalFumblesDialog.jsx';
 import NegotiationDialog from './negotiation/NegotiationDialog.jsx';
 import { EncounterBuilderProvider, useEncounterBuilder } from './state/EncounterBuilderContext.jsx';
-import { FONT_SIZES } from '../../shared/ui/fonts.js';
 import { ICON_SIZES } from '../../shared/ui/iconSizes.js';
 import { GAME_ICONS } from '../../shared/ui/gameIcons.js';
 

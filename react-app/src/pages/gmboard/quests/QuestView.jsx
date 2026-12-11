@@ -12,7 +12,6 @@ import { boardCardGridSx, boardInsetSx } from '../../../shared/gmboard/ui/surfac
 import GenerateActions from '../ui/GenerateActions.jsx';
 import { TEXT_STYLES } from '../../../shared/ui/textStyles.js';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
-import { UI_COLORS } from '../../../shared/ui/colors.js';
 import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 import { INK_EDGE } from '../../../shared/ui/shadows.js';
 

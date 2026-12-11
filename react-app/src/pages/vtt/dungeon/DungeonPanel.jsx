@@ -13,14 +13,13 @@ import { FONT_SIZES, LINE_HEIGHTS } from '../../../shared/ui/fonts.js';
 import { encounterDetail } from '../../../shared/gmboard/resultText.js';
 import { TEXT_STYLES } from '../../../shared/ui/textStyles.js';
 import { ICON_SIZES } from '../../../shared/ui/iconSizes.js';
-import { UI_COLORS } from '../../../shared/ui/colors.js';
 import { DRAG_SOURCE_SX } from '../../../shared/ui/interactive.js';
 import SelectField from '../../../shared/ui/SelectField.jsx';
 import { GAME_ICONS } from '../../../shared/ui/gameIcons.js';
 import BusyDie from '../../../shared/ui/BusyDie.jsx';
 import { INK_EDGE } from '../../../shared/ui/shadows.js';
 import ClearButton from '../../../shared/ui/ClearButton.jsx';
-import SpinField, { SPIN_FIELD_SX } from '../../../shared/ui/SpinField.jsx';
+import SpinField, { spinFieldGridSx } from '../../../shared/ui/SpinField.jsx';
 
 // The dungeon this map is being played as.
 //
@@ -45,23 +44,15 @@ export default function DungeonPanel({
 
   return (
     <Stack spacing={1}>
-      <Stack direction="row" spacing={0.75}>
+      {/* The two figures share a line; how busy, whose choices are long,
+          takes the next one whole: three in a row ran past a phone's panel. */}
+      <Box sx={spinFieldGridSx(2)}>
         <SpinField
           label="Rooms"
           value={rooms}
           disabled={busy}
           onChange={setRooms}
           slotProps={{ htmlInput: { min: MIN_ROOM_COUNT, max: MAX_ROOM_COUNT } }}
-          sx={SPIN_FIELD_SX}
-        />
-        <SelectField
-          label="How busy"
-          value={popMode}
-          disabled={busy}
-          onChange={setPopMode}
-          options={DUNGEON_POPULATION_OPTIONS.map((option) => ({ value: option.id, label: `${option.label} · ${option.sub}` }))}
-          fullWidth={false}
-          sx={{ flex: 1 }}
         />
         <SelectField
           label="Tier"
@@ -69,10 +60,15 @@ export default function DungeonPanel({
           disabled={busy}
           onChange={(value) => setTier(Number(value))}
           options={TIER_OPTIONS.map((option) => ({ value: option.tier, label: option.shortLabel }))}
-          fullWidth={false}
-          sx={{ width: 92 }}
         />
-      </Stack>
+      </Box>
+      <SelectField
+        label="How busy"
+        value={popMode}
+        disabled={busy}
+        onChange={setPopMode}
+        options={DUNGEON_POPULATION_OPTIONS.map((option) => ({ value: option.id, label: `${option.label} · ${option.sub}` }))}
+      />
 
       <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
         <Button
@@ -282,7 +278,6 @@ const numberSx = {
 };
 
 const roomMetaSx = { fontSize: FONT_SIZES.sm, color: 'text.secondary' };
-
 
 const dragSx = {
   ...DRAG_SOURCE_SX,
