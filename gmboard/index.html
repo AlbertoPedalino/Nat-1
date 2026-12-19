@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <!-- The viewer's theme (src/app/themeChoice.js, key gb:theme) before the app draws, so the first paint is in its scheme. -->
+    <script>
+      try {
+        var theme = JSON.parse(localStorage.getItem('gb:theme') || 'null') || {};
+        var mode = theme.mode || theme.colors;
+        if (mode === 'system') mode = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        if (mode === 'light') document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'light');
+      } catch (_) {}
+    </script>
+    <link rel="icon" type="image/png" sizes="192x192" href="/Nat-1/favicon.png" />
+    <link rel="icon" type="image/svg+xml" href="/Nat-1/favicon.svg" />
+    <!-- The app's paper (shared/ui/stickerPaper.js): fetched with the page, so it is there at the first paint. -->
+    <link rel="preload" as="image" type="image/webp" href="/Nat-1/paper/sticker-paper.webp" imagesrcset="/Nat-1/paper/sticker-paper.webp 1x, /Nat-1/paper/sticker-paper@2x.webp 2x" />
+    <title>Nat-1 D&amp;D 5.5e</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..900;1,400..900&family=Alegreya+SC:wght@700&family=Germania+One&family=Grenze+Gotisch:wght@700;900&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>@media (max-width:599px){input,textarea{font-size:16px}}</style>
+    <script type="module" crossorigin src="/Nat-1/assets/index-BpIDyRHv.js"></script>
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/react-DiWusYPq.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/vendor-Y14LcfjQ.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/supabase-BaiRLH_S.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/mui-uGv3B3Ax.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/lucide-icons-s-BnCly6OH.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/lucide-icons-r-BW_zN35s.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/lucide-icons-f-DGowxTDs.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/lucide-icons-l-C2WrbIVh.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/lucide-icons-t-CMrDbhLk.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/lucide-icons-c-BX6ZXkEf.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/lucide-icons-g-o4KKEz6t.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/lucide-icons-b-C9Oe1knt.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/lucide-icons-m-CY3xwmMK.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/lucide-icons-u-DT4qS8Xp.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/lucide-icons-d-BOkn_2ZP.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/lucide-icons-h-BnnDSQqS.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/lucide-icons-p-uvXvAYoJ.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/lucide-icons-a-qFpZpP6g.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/lucide-icons-w-BDqzJmnq.js">
+    <link rel="modulepreload" crossorigin href="/Nat-1/assets/lucide-icons-x-Bs386GKH.js">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

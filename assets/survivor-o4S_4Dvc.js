@@ -1,0 +1,1 @@
+function t({registerFeatSheetActions:e,registerFeatSheetResources:r}){e("Survivor",[{name:"Steel Yourself",cat:"reaction",resKey:"survivor_steel"}]),r("Survivor",[{key:"survivor_steel",name:"Steel Yourself",recharge:"LR",max:1}])}export{t as default};

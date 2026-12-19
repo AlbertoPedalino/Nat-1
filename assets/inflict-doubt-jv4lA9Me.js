@@ -1,0 +1,1 @@
+import{i as a}from"./spellAdapterHelpers--JS6zyFK.js";function n(t){a(t,"Inflict Doubt",{concentration:!0})}export{n as default};

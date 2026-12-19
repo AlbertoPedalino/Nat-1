@@ -1,0 +1,1 @@
+function i({registerSpeciesSheetEffects:e,registerSpeciesSheetCommonChoiceMeta:l}){l("Elf_XPHB",{labels:{species_version:"Elven Lineage",species_spell_ability:"Spellcasting Ability (Elf)"}}),e("Elf_XPHB",[{type:"advantage",target:"save",conditions:["Charmed"],minLevel:1,note:"Fey Ancestry"}])}export{i as default};

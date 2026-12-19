@@ -1,0 +1,1 @@
+import{i as a}from"./spellAdapterHelpers--JS6zyFK.js";function t(e){a(e,"Summon Dinosaur",{concentration:!0,summonedCreature:{name:"Dinosaur Spirit",source:"AU",minimumSpellLevel:6}})}export{t as default};

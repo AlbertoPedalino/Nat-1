@@ -1,0 +1,1 @@
+function n({registerSubclassSheetActions:e,registerSubclassSheetEffects:i}){e("Monk_Mystic Brews",[{name:"Redirect Attack",cat:"reaction",resKey:"ki",minLevel:6}]),i("Monk_Mystic Brews",[{type:"skill",values:["Performance"],minLevel:3,note:"Bonus Proficiencies"},{type:"tool",values:["Brewer's Supplies"],minLevel:3,note:"Bonus Proficiencies"}])}export{n as default};

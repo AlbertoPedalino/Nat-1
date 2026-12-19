@@ -1,0 +1,1 @@
+function c({registerFeatAdapter:i}){i("Skilled",function(o){return{...o,entries:["You gain proficiency in any combination of three skills or tools of your choice."],choiceUi:{...o.choiceUi&&typeof o.choiceUi=="object"?o.choiceUi:{},skillOrToolProficiency:{count:3,label:"Skilled — Skills or Tools"}}}})}export{c as default};

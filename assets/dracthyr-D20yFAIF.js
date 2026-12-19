@@ -1,0 +1,1 @@
+function e({registerSpeciesSheetActions:a,registerSpeciesSheetResources:r}){a("Dracthyr_WoW",[{name:"Draconic Flight",cat:"bonus",resKey:"dracthyr_flight",minLevel:5}]),r("Dracthyr_WoW",[{key:"dracthyr_flight",name:"Draconic Flight",recharge:"LR",minLevel:5,max:1}])}export{e as default};

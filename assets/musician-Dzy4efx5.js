@@ -1,0 +1,1 @@
+function e({_MUSICAL_INSTRUMENTS:c,registerFeatAdapter:n}){n("Musician",function(i){return{...i,choiceUi:{...i.choiceUi&&typeof i.choiceUi=="object"?i.choiceUi:{},instrumentProficiency:{keySuffix:"instrument",label:"Musical Instrument Proficiency",instruments:c||[],count:3}}}})}export{e as default};

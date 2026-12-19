@@ -1,0 +1,1 @@
+function o({registerSpeciesAdapter:n,registerSpeciesSheetActions:e,registerSpeciesSheetResources:r,registerSpeciesSheetEffects:a}){e("Reborn_RHW",[{name:"Knowledge from a Past Life",cat:"special",resKey:"reborn_knowledge",minLevel:1}]),r("Reborn_RHW",[{key:"reborn_knowledge",name:"Knowledge from a Past Life",recharge:"LR",max:"proficiencyBonus"}])}export{o as default};

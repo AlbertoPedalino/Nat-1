@@ -1,0 +1,1 @@
+function n({registerSubclassSheetActions:e,registerSubclassSheetResources:a}){e("Paladin_Holy",[{name:"Beacon of Light",cat:"action",resKey:"paladin_channel_div",minLevel:3},{name:"Holy Deliverance",cat:"bonus",resKey:"holy_deliverance",minLevel:20}]),a("Paladin_Holy",[{key:"holy_deliverance",name:"Holy Deliverance",recharge:"LR",max:1,minLevel:20}])}export{n as default};

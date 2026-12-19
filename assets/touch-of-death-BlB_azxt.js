@@ -1,0 +1,1 @@
+function o({registerFeatAdapter:e}){e("Touch of Death",function(t){return{...t,spellGrantOverrides:{"Chill Touch":{spell:{components:"none"},modifiers:[{key:"touch-of-death-resistance",tagLabel:"Ignore Resistance",detailTitle:"Touch of Death",detailText:"The spell's Necrotic damage ignores Resistance."}]}}}})}export{o as default};

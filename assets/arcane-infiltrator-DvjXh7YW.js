@@ -1,0 +1,1 @@
+import{i}from"./featAdapterHelpers-CM3ppuLu.js";function a(n){i(n,{name:"Arcane Infiltrator",actions:[{name:"Cunning Diversion",cat:"bonus",resKey:"arcane_infiltrator_diversion"}],resources:[{key:"arcane_infiltrator_diversion",name:"Cunning Diversion",recharge:"LR",max:"proficiencyBonus"}]})}export{a as default};

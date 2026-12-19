@@ -1,0 +1,1 @@
+function n({registerSpeciesSheetActions:e,registerSpeciesSheetResources:r}){e("Draenei_WoW",[{name:"Heroic Presence",cat:"special",resKey:"draenei_heroic_presence",minLevel:1}]),r("Draenei_WoW",[{key:"draenei_heroic_presence",name:"Heroic Presence",recharge:"SR+LR",max:1}])}export{n as default};

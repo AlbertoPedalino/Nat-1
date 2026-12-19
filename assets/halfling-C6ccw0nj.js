@@ -1,0 +1,1 @@
+function n({registerSpeciesAdapter:a,registerSpeciesSheetEffects:e,registerSpeciesSheetCommonChoiceMeta:t}){t("Halfling_XPHB"),e("Halfling_XPHB",[{type:"advantage",target:"save",conditions:["Frightened"],minLevel:1,note:"Brave"}])}export{n as default};

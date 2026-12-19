@@ -1,0 +1,1 @@
+function i({registerFeatSheetActions:e,registerFeatSheetResources:n}){n("Inspiring Leader",[{key:"inspiring_speech",name:"Inspiring Speech",recharge:"LR",max:function(){return 1}}]),e("Inspiring Leader",[{name:"Inspiring Speech",cat:"special",resKey:"inspiring_speech"}])}export{i as default};

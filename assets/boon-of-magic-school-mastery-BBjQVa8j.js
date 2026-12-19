@@ -1,0 +1,1 @@
+import{i as t}from"./featAdapterHelpers-CM3ppuLu.js";function n(a){t(a,{name:"Boon of Magic School Mastery",actions:[{name:"Rote Casting",cat:"special"},{name:"Signature Arcanum",cat:"special"}]})}export{n as default};

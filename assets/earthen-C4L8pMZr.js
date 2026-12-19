@@ -1,0 +1,1 @@
+function t({registerSpeciesSheetActions:e,registerSpeciesSheetEffects:a}){e("Earthen_WoW",[{name:"Azerite Surge",cat:"special",minLevel:1,rollers:[{kind:"heal",formula:"1d10"},{kind:"damage",formula:"1d10",label:({formula:n})=>`${n} radiant`}]}]),a("Earthen_WoW",[{type:"advantage",target:"save",conditions:["Poisoned"],minLevel:1,note:"Earthen Resilience"}])}export{t as default};

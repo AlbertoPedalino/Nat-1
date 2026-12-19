@@ -1,0 +1,1 @@
+import{i}from"./featAdapterHelpers-CM3ppuLu.js";function r(a){i(a,{name:"Arcane Artist",actions:[{name:"Inspiring Magic",cat:"special",resKey:"arcane_artist_inspiration"}],resources:[{key:"arcane_artist_inspiration",name:"Inspiring Magic",recharge:"LR",max:1}]})}export{r as default};

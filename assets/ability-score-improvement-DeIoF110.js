@@ -1,0 +1,1 @@
+function e({registerFeatAdapter:c}){c("Ability Score Improvement",function(i){return{...i,choiceUi:{...i.choiceUi&&typeof i.choiceUi=="object"?i.choiceUi:{},abilityScoreIncrease:{modes:["double","split"]}}}})}export{e as default};

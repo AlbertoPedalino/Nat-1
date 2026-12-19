@@ -1,0 +1,1 @@
+import{i as l}from"./featAdapterHelpers-CM3ppuLu.js";function a(e){l(e,{name:"Boon of Erupting Spellpower",actions:[{name:"Spell Overload",cat:"special",resKey:"boon_erupting_spellpower"}],resources:[{key:"boon_erupting_spellpower",name:"Spell Overload",recharge:"SR+LR",max:1}]})}export{a as default};

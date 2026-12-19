@@ -1,0 +1,1 @@
+function r({registerFeatSheetActions:e,registerFeatSheetResources:a}){e("Sharp Eye",[{name:"Sharp Eye",cat:"special",resKey:"sharp_eye"}]),a("Sharp Eye",[{key:"sharp_eye",name:"Sharp Eye",recharge:"LR",max:"proficiencyBonus"}])}export{r as default};

@@ -1,0 +1,1 @@
+function m({registerClassSheetActions:e,registerClassSheetResources:a}){e("Shaman",[{name:"Totems",cat:"bonus",minLevel:3,resKey:"shaman_primal_knowledge_totem",resLabel:"Primal Knowledge"}]),a("Shaman",[{key:"shaman_primal_knowledge_totem",name:"Primal Knowledge Totem",recharge:"LR",max:1,minLevel:3}])}export{m as default};

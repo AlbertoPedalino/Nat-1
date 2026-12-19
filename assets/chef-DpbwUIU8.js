@@ -1,0 +1,1 @@
+function t({registerFeatSheetActions:e,registerFeatSheetResources:a}){a("Chef",[{key:"chef_treats",name:"Bolstering Treats",recharge:"LR",max:"proficiencyBonus"}]),e("Chef",[{name:"Replenishing Meal",cat:"special"},{name:"Bolstering Treats",cat:"bonus",resKey:"chef_treats"}])}export{t as default};

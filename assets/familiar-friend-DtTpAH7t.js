@@ -1,0 +1,1 @@
+import{i as a}from"./featAdapterHelpers-CM3ppuLu.js";function r(e){a(e,{name:"Familiar Friend",actions:[{name:"Helpful Friend",cat:"special",resKey:"familiar_friend_helpful"}],resources:[{key:"familiar_friend_helpful",name:"Helpful Friend",recharge:"LR",max:"proficiencyBonus"}]})}export{r as default};

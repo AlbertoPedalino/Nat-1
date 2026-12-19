@@ -1,0 +1,1 @@
+import{i as a}from"./featAdapterHelpers-CM3ppuLu.js";function r(e){a(e,{name:"Otherworldly Familiar",effects:[{type:"reminder",note:"Otherworldly Familiar: the familiar gains a selected Resistance and can move through creatures and objects."}]})}export{r as default};

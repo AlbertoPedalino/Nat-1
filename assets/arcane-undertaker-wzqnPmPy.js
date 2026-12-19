@@ -1,0 +1,1 @@
+import{i as e}from"./featAdapterHelpers-CM3ppuLu.js";function r(a){e(a,{name:"Arcane Undertaker",actions:[{name:"Understanding of Death",cat:"special",resKey:"arcane_undertaker_inspiration"}],resources:[{key:"arcane_undertaker_inspiration",name:"Understanding of Death",recharge:"LR",max:1}]})}export{r as default};

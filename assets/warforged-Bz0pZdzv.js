@@ -1,0 +1,1 @@
+function a({registerSpeciesAdapter:n,registerSpeciesSheetEffects:e,registerSpeciesSheetCommonChoiceMeta:t}){t("Warforged_EFA"),e("Warforged_EFA",[{type:"acBonus",value:1,minLevel:1,note:"Integrated Protection"},{type:"advantage",target:"save",conditions:["Poisoned"],minLevel:1,note:"Constructed Resilience"}])}export{a as default};

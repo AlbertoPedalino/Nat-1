@@ -1,0 +1,1 @@
+import{i as e}from"./featAdapterHelpers-CM3ppuLu.js";function n(a){e(a,{name:"Elemental Familiar",actions:[{name:"Energy Pulse",cat:"bonus",rollers:[{kind:"damage",formula:"2d4",label:"Elemental damage"}]}]})}export{n as default};

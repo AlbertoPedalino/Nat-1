@@ -1,0 +1,1 @@
+import{i as a}from"./featAdapterHelpers-CM3ppuLu.js";function t(e){a(e,{name:"Soothing Familiar",effects:[{type:"reminder",note:"Healing Beacon: nearby allies can treat healing-die rolls of 1 or 2 as 3 while the familiar is within 120 feet."}]})}export{t as default};

@@ -1,0 +1,1 @@
+function r({registerSpeciesSheetActions:e,registerSpeciesSheetResources:n}){e("Worgen_WoW",[{name:"Darkflight",cat:"bonus",resKey:"worgen_darkflight",minLevel:1}]),n("Worgen_WoW",[{key:"worgen_darkflight",name:"Darkflight",recharge:"LR",max:"proficiencyBonus"}])}export{r as default};

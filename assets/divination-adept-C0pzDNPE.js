@@ -1,0 +1,1 @@
+import{i as n}from"./featAdapterHelpers-CM3ppuLu.js";function i(e){n(e,{name:"Divination Adept",actions:[{name:"Prescient Intervention",cat:"reaction",resKey:"divination_adept_intervention"}],resources:[{key:"divination_adept_intervention",name:"Prescient Intervention",recharge:"LR",max:1}]})}export{i as default};

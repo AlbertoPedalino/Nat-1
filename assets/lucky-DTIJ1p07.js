@@ -1,0 +1,1 @@
+function a({registerFeatSheetActions:c,registerFeatSheetResources:e}){e("Lucky",[{key:"lucky_points",name:"Lucky",recharge:"LR",max:"proficiencyBonus"}]),c("Lucky",[{name:"Lucky",cat:"special",resKey:"lucky_points"}])}export{a as default};

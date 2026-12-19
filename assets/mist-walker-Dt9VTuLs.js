@@ -1,0 +1,1 @@
+function t({registerFeatSheetActions:a,registerFeatSheetResources:e}){a("Mist Walker",[{name:"Mist Walk",cat:"reaction",resKey:"mist_walker_walk"}]),e("Mist Walker",[{key:"mist_walker_walk",name:"Mist Walk",recharge:"LR",max:"proficiencyBonus"}])}export{t as default};

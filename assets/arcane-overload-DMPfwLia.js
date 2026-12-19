@@ -1,0 +1,1 @@
+import{i as a}from"./featAdapterHelpers-CM3ppuLu.js";function o(e){a(e,{name:"Arcane Overload",actions:[{name:"Power Surge",cat:"special",resKey:"arcane_overload_surge"}],resources:[{key:"arcane_overload_surge",name:"Power Surge",recharge:"LR",max:1}]})}export{o as default};

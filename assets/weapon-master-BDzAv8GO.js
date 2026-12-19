@@ -1,0 +1,1 @@
+function a({registerFeatAdapter:o,getWeaponMasteryChoiceNames:i,allItemsDb:c}){o("Weapon Master",function(e,n={}){return{...e,choiceUi:{...e.choiceUi&&typeof e.choiceUi=="object"?e.choiceUi:{},weaponMastery:{keySuffix:"weapon_mastery",label:"Weapon Mastery",weapons:i(n.items,c)}}}})}export{a as default};

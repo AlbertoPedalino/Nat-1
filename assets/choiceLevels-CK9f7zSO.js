@@ -1,0 +1,1 @@
+const r=[];function s(e){!e||typeof e.test!="function"||typeof e.level!="function"||r.push({test:e.test,level:e.level,source:e.source||""})}function a(e){if(!e)return null;for(var t=0;t<r.length;t++)try{var n=r[t].test(e);if(n){var u=r[t].level(n);if(u!=null&&Number.isFinite(Number(u)))return Number(u)}}catch{continue}return null}export{a as g,s as r};

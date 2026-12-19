@@ -1,0 +1,1 @@
+function e({registerFeatSheetActions:i,registerFeatSheetResources:s}){i("Symbiotic Being",[{name:"Sustained Symbiosis",cat:"reaction",resKey:"symbiotic_sustain"}]),s("Symbiotic Being",[{key:"symbiotic_sustain",name:"Sustained Symbiosis",recharge:"LR",max:"proficiencyBonus"}])}export{e as default};

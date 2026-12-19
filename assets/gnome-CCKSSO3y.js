@@ -1,0 +1,1 @@
+function n({registerSpeciesSheetEffects:e,registerSpeciesSheetCommonChoiceMeta:i}){i("Gnome_XPHB",{labels:{species_version:"Gnomish Lineage",species_spell_ability:"Spellcasting Ability (Gnome)"}}),e("Gnome_XPHB",[{type:"advantage",target:"save",abilities:["int","wis","cha"],minLevel:1,note:"Gnomish Cunning"}])}export{n as default};

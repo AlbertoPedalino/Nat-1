@@ -1,0 +1,1 @@
+function r({registerSpeciesAdapter:n,registerSpeciesSheetActions:e,registerSpeciesSheetResources:i,registerSpeciesSheetEffects:l}){e("Lupin_RHW",[{name:"Howl",cat:"bonus",resKey:"lupin_howl",minLevel:1}]),i("Lupin_RHW",[{key:"lupin_howl",name:"Howl",recharge:"LR",max:"proficiencyBonus"}])}export{r as default};
