@@ -1,1 +1,0 @@
-import{a4 as n,eX as e}from"./SystemField-5O9FyaMF.js";function s(r,t){if(typeof r!="string")return null;const i=r.toLowerCase();return i==="proficiencybonus"||i==="pb"?n(t):i.startsWith("abilitymod:")?e(t,i.split(":")[1]):null}export{s as r};
