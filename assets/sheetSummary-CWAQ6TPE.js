@@ -1,1 +1,0 @@
-import{d as i,g as o,p as n}from"./sheetState-BhouO3KY.js";import{z as c}from"./ac-D2L5qCrj.js";import{aq as m}from"./SystemField-B7jLucqC.js";function h(t){if(!t)return null;try{const e=i(t),r=c(t).value,a=o(t,e),s=n(t,"Perception");return{...m(e),maxHP:e.maxHP,ac:r,passivePerception:s,initiative:a}}catch{return null}}export{h as s};
