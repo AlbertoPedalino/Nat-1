@@ -1,1 +1,0 @@
-import{bc as d}from"./AddButton-DdAlZAbK.js";const m=/^(\d+)d(\d+)([+-]\d+)?$/i;function u(t,n){const r=Number(n)||0;if(!t||!r)return t;const e=String(t).replace(/\s+/g,"").match(m);if(!e)return t;const[,c,i,o]=e;return d(`${Number(c)}d${Number(i)}`,Number(o||0)+r)}export{u as a};
