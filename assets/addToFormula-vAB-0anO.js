@@ -1,1 +1,0 @@
-import{dm as d}from"./index-C-Do8tCT.js";const m=/^(\d+)d(\d+)([+-]\d+)?$/i;function u(t,n){const r=Number(n)||0;if(!t||!r)return t;const e=String(t).replace(/\s+/g,"").match(m);if(!e)return t;const[,i,o,c]=e;return d(`${Number(i)}d${Number(o)}`,Number(c||0)+r)}export{u as a};
