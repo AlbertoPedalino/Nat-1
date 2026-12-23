@@ -1,1 +1,0 @@
-import{i as e}from"./featAdapterHelpers-CM3ppuLu.js";function n(a){e(a,{name:"Arcane Safeguard",actions:[{name:"Quick Resistance",cat:"bonus",resKey:"arcane_safeguard_resistance"}],resources:[{key:"arcane_safeguard_resistance",name:"Quick Resistance",recharge:"LR",max:"proficiencyBonus"}]})}export{n as default};

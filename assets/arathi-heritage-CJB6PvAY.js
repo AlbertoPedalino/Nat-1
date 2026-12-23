@@ -1,1 +1,0 @@
-import{i as e}from"./featAdapterHelpers-CM3ppuLu.js";function n(t){e(t,{name:"Arathi Heritage",effects:[{type:"advantage",target:"save",conditions:["Charmed"],note:"Fey Ancestry"}]})}export{n as default};

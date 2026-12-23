@@ -1,1 +1,0 @@
-import{i as n}from"./featAdapterHelpers-CM3ppuLu.js";function a(e){n(e,{name:"Arcane Omens",actions:[{name:"Helpful Premonition",cat:"reaction",resKey:"arcane_omens_premonition",rollers:[{kind:"bonus",formula:"1d4",label:"Saving throw bonus"}]}],resources:[{key:"arcane_omens_premonition",name:"Helpful Premonition",recharge:"LR",max:"proficiencyBonus"}]})}export{a as default};

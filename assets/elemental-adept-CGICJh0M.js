@@ -1,0 +1,1 @@
+function c({registerFeatAdapter:i}){i("Elemental Adept",function(e){return{...e,choiceUi:{...e.choiceUi&&typeof e.choiceUi=="object"?e.choiceUi:{},damageType:{keySuffix:"damage_type",label:"Energy Mastery",options:["Acid","Cold","Fire","Lightning","Thunder"]}}}})}export{c as default};
