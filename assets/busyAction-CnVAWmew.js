@@ -1,0 +1,1 @@
+import{l as t}from"./index-BqkRgTnq.js";async function g({setBusy:a,notify:r,report:s},c,m,{success:l}={}){a(!0);try{const e=await c();return l&&(r==null||r("success",l)),e}catch(e){const u=t(m,e);return s?s(u):r==null||r("error",u),null}finally{a(!1)}}export{g as r};
