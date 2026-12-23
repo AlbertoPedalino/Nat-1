@@ -1,1 +1,0 @@
-import{b as a}from"./react-DiWusYPq.js";import{S as n,f,aR as i}from"./AddButton-D-81uetn.js";function O(e,{getText:s=i,minOptions:o=n}={}){const[t,u]=a.useState(""),r=e.length>=o,c=a.useMemo(()=>r?f(e,t,s):e,[r,e,t,s]);return{query:t,setQuery:u,showSearch:r,visibleOptions:c}}export{O as u};

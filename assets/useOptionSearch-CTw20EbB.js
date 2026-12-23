@@ -1,0 +1,1 @@
+import{b as a}from"./react-DiWusYPq.js";import{b as n,f,aL as i}from"./filterFields-9xDpucQL.js";function S(e,{getText:s=i,minOptions:o=n}={}){const[t,u]=a.useState(""),r=e.length>=o,c=a.useMemo(()=>r?f(e,t,s):e,[r,e,t,s]);return{query:t,setQuery:u,showSearch:r,visibleOptions:c}}export{S as u};
