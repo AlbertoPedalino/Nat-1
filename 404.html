@@ -13,6 +13,13 @@
         if (mode === 'light') document.querySelector('meta[name="color-scheme"]').setAttribute('content', 'light');
       } catch (_) {}
     </script>
+    <!-- The cursors last drawn (src/shared/ui/cursors/cursorPictures.ts, key gb:cursors), worn from the first paint. -->
+    <script>
+      try {
+        var cursors = JSON.parse(localStorage.getItem('gb:cursors') || 'null').variables;
+        for (var name in cursors) document.documentElement.style.setProperty(name, cursors[name]);
+      } catch (_) {}
+    </script>
     <link rel="icon" type="image/png" sizes="192x192" href="/Nat-1/favicon.png" />
     <link rel="icon" type="image/svg+xml" href="/Nat-1/favicon.svg" />
     <!-- The app's paper (shared/ui/stickerPaper.ts): fetched with the page, so it is there at the first paint. -->
@@ -21,8 +28,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..900;1,400..900&family=Alegreya+SC:wght@700&family=Germania+One&family=Grenze+Gotisch:wght@700;900&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <style>@media (max-width:599px){input,textarea{font-size:16px}}</style>
-    <script type="module" crossorigin src="/Nat-1/assets/index-B0ZUVvN9.js"></script>
+    <style>html{cursor:var(--gb-cursor-default,default)}@media (max-width:599px){input,textarea{font-size:16px}}</style>
+    <script type="module" crossorigin src="/Nat-1/assets/index-9Nc4wAZs.js"></script>
     <link rel="modulepreload" crossorigin href="/Nat-1/assets/react-DiWusYPq.js">
     <link rel="modulepreload" crossorigin href="/Nat-1/assets/vendor-nOZexR8G.js">
     <link rel="modulepreload" crossorigin href="/Nat-1/assets/supabase-BYE3AVEr.js">
