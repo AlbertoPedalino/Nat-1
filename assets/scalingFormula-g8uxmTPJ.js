@@ -1,0 +1,1 @@
+import{g as o}from"./proficiency-Cv8XX_lK.js";import{p as n}from"./abilityScores-D81WAH9U.js";function f(r,t){if(typeof r!="string")return null;const i=r.toLowerCase();return i==="proficiencybonus"||i==="pb"?o(t):i.startsWith("abilitymod:")?n(t,i.split(":")[1]):null}export{f as r};
