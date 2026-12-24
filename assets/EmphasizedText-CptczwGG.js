@@ -1,0 +1,1 @@
+import{j as i}from"./react-DiWusYPq.js";import{B as e}from"./mui-Npl6P35c.js";function l({text:n,Code:t=null}){return n.split(t?/(\*\*[^*]+\*\*|`[^`]+`)/:/(\*\*[^*]+\*\*)/).map((s,r)=>s.startsWith("**")?i.jsx(e,{component:"strong",children:s.slice(2,-2)},r):t&&s.startsWith("`")?i.jsx(t,{children:s.slice(1,-1)},r):s)}export{l as E};
