@@ -1,0 +1,1 @@
+import{b as a}from"./react-DiWusYPq.js";import{b as f,f as n,bf as i}from"./filterFields-DZwdsajW.js";function S(e,{getText:s=i,minOptions:o=f}={}){const[t,u]=a.useState(""),r=e.length>=o,c=a.useMemo(()=>r?n(e,t,s):e,[r,e,t,s]);return{query:t,setQuery:u,showSearch:r,visibleOptions:c}}export{S as u};
