@@ -1,0 +1,1 @@
+import{b as e}from"./react-D_pjTCig.js";import{D as t,gT as o}from"./index-CW8-6fw8.js";const a=e.createContext(null),n=()=>e.useContext(a);function r(){var s;return((s=n())==null?void 0:s.key)||t}const c=()=>o(r()).books;export{a as G,c as a,r as b,n as u};

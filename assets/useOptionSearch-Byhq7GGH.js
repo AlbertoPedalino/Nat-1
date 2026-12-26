@@ -1,0 +1,1 @@
+import{b as a}from"./react-D_pjTCig.js";import{S as n,f,b2 as i}from"./scene-J3JSGsEd.js";function O(e,{getText:s=i,minOptions:o=n}={}){const[t,u]=a.useState(""),r=e.length>=o,c=a.useMemo(()=>r?f(e,t,s):e,[r,e,t,s]);return{query:t,setQuery:u,showSearch:r,visibleOptions:c}}export{O as u};
