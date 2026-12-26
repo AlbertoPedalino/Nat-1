@@ -1,0 +1,1 @@
+import{k as o,aM as c,aH as i,cv as f}from"./index-BXcyxZ8A.js";const a=Object.freeze({current:"notes:v2",legacy:"notes:v1"});function d(n,t){const s=e=>t[f("dmscreen",n,e)],{notes:r}=o(c(s(a.current)??s(a.legacy),null));return(Array.isArray(r)?i(r):[]).map(({title:e})=>typeof e=="string"?e.trim():"")}export{a as N,d as s};
