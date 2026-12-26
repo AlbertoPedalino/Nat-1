@@ -1,0 +1,1 @@
+import{j as l}from"./react-D_pjTCig.js";import{B as r}from"./mui-_7f4zzWG.js";function s({inputRef:n,accept:o="image/*",...e}){return l.jsx(r,{component:"input",ref:n,type:"file",accept:o,multiple:e.multiple,hidden:!0,onChange:i=>{const t=[...i.target.files||[]];i.target.value="",e.multiple?t.length&&e.onPick(t):t[0]&&e.onPick(t[0])}})}export{s as H};
