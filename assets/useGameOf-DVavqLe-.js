@@ -1,0 +1,1 @@
+import{b as n}from"./react-D_pjTCig.js";import{cy as e,cd as o}from"./index-DjPZHRVQ.js";import{j as u}from"./GameSystemContext-DkmPPL6v.js";import{_ as f}from"./useMadeGame-5nikFq-H.js";function S(s){const m=f(s),t=s!=null&&e(s),a=o(s==null?void 0:s.system);return n.useMemo(()=>t?u(a,m):null,[t,m,a])}export{S as u};
